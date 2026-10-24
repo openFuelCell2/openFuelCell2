@@ -33,33 +33,23 @@ namespace Foam
 {
 namespace wallDampingModels
 {
-    defineTypeNameAndDebug(cosine, 0);
-    addToRunTimeSelectionTable
-    (
-        wallDampingModel,
-        cosine,
-        dictionary
-    );
+defineTypeNameAndDebug(cosine, 0);
+addToRunTimeSelectionTable(wallDampingModel, cosine, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::wallDampingModels::cosine::limiter() const
+Foam::tmp<Foam::volScalarField> Foam::wallDampingModels::cosine::limiter() const
 {
-    return
-    (
-        0.5*
-        (
-            1
-          - cos
-            (
-                constant::mathematical::pi
+    return (
+        0.5
+        *(1
+           - cos
+           (
+               constant::mathematical::pi
                *min(yWall()/(Cd_*pair_.dispersed().d()), scalar(1))
-            )
-        )
+           ))
     );
 }
 
@@ -74,13 +64,15 @@ Foam::wallDampingModels::cosine::cosine
 :
     interpolated(dict, pair),
     Cd_("Cd", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallDampingModels::cosine::~cosine()
-{}
+{
+}
 
 
 // ************************************************************************* //

@@ -53,7 +53,6 @@ namespace diameterModels
 class binaryBreakupModel
 {
 protected:
-
     // Protected data
 
         //- Reference to the populationBalanceModel
@@ -61,77 +60,77 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("binaryBreakupModel");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            binaryBreakupModel,
-            dictionary,
-            (
-                const populationBalanceModel& popBal,
-                const dictionary& dict
-            ),
-            (popBal, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        binaryBreakupModel,
+        dictionary,
+        (const populationBalanceModel& popBal, const dictionary& dict),
+        (popBal, dict)
+    );
 
-
-    //- Class used for the read-construction of
-    //  PtrLists of binary breakup models
-    class iNew
-    {
-        const populationBalanceModel& popBal_;
-
-    public:
-
-        iNew(const populationBalanceModel& popBal)
-        :
-            popBal_(popBal)
-        {}
-
-        autoPtr<binaryBreakupModel> operator()(Istream& is) const
+        //- Class used for the read-construction of
+        //  PtrLists of binary breakup models
+        class iNew
         {
-            word type(is);
-            dictionary dict(is);
-            return binaryBreakupModel::New(type, popBal_, dict);
-        }
-    };
+                //- Population-balance model owning this sub-model or stream factory.
+                const populationBalanceModel& popBal_;
 
+        public:
+                //- Construct a stream factory bound to its owning model.
+                iNew(const populationBalanceModel& popBal)
+                :
+                    popBal_(popBal)
+                {
+                }
 
-    // Constructor
+                //- Construct the selected model from stream data.
+                autoPtr<binaryBreakupModel> operator()(Istream& is) const
+                {
+                    word type(is);
+                    dictionary dict(is);
+                    return binaryBreakupModel::New(type, popBal_, dict);
+                }
+        };
 
+        // Constructor
+
+        //- Construct the model from field data and dictionary settings.
         binaryBreakupModel
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
+        //- Copy the patch field with the supplied internal-field reference.
         autoPtr<binaryBreakupModel> clone() const
         {
             NotImplemented;
             return autoPtr<binaryBreakupModel>(nullptr);
         }
 
+        // Selector
 
-    // Selector
-
-        static autoPtr<binaryBreakupModel> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<binaryBreakupModel>
+        New
         (
             const word& type,
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~binaryBreakupModel()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -146,7 +145,6 @@ public:
             const label j
         ) = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

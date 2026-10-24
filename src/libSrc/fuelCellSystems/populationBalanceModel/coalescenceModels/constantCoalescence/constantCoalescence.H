@@ -62,23 +62,22 @@ class constantCoalescence
 
 
 public:
-
     //- Runtime type information
     TypeName("constant");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         constantCoalescence
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~constantCoalescence()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -90,7 +89,6 @@ public:
             const label j
         );
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

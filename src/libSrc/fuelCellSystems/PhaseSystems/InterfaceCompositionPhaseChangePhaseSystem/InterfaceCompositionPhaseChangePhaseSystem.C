@@ -27,7 +27,6 @@ License
 #include "interfaceCompositionModel.H"
 #include "massTransferModel.H"
 
-
 // * * * * * * * * * * * * Private Member Functions * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
@@ -45,11 +44,21 @@ Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::iDmdt
         this->phases()[key.second()]
     );
 
-    forAllConstIter(phasePair, unorderedPair, iter)
+    forAllConstIter
+    (
+        phasePair,
+        unorderedPair,
+        iter
+    )
     {
         const phaseModel& phase = iter();
         const phaseModel& otherPhase = iter.otherPhase();
-        const phasePair pair(phase, otherPhase, true);
+        const phasePair pair
+        (
+            phase,
+            otherPhase,
+            true
+        );
 
         if (interfaceCompositionModels_.found(pair))
         {
@@ -70,12 +79,9 @@ Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::iDmdt
                     IOobject::groupName(member, otherPhase.name())
                 );
 
-                tIDmdt.ref() +=
-                    iDmdtSign
-                   *(
-                        *(*iDmdtSu_[pair])[member]
-                      + *(*iDmdtSp_[pair])[member]*phase.Y(member)
-                    );
+                tIDmdt.ref() += iDmdtSign
+                    *(*(*iDmdtSu_[pair])[member]
+                       + *(*iDmdtSp_[pair])[member]*phase.Y(member));
             }
         }
     }
@@ -84,15 +90,11 @@ Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::iDmdt
 }
 
 
-
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
 Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::
-InterfaceCompositionPhaseChangePhaseSystem
-(
-    const fvMesh& mesh
-)
+InterfaceCompositionPhaseChangePhaseSystem(const fvMesh& mesh)
 :
     BasePhaseSystem(mesh),
     nInterfaceCorrectors_
@@ -106,12 +108,7 @@ InterfaceCompositionPhaseChangePhaseSystem
         interfaceCompositionModels_
     );
 
-    this->generatePairsAndSubModels
-    (
-        "massTransfer",
-        massTransferModels_,
-        false
-    );
+    this->generatePairsAndSubModels("massTransfer", massTransferModels_, false);
 
     // Check that models have been specified in the correct combinations
     forAllConstIter
@@ -121,8 +118,8 @@ InterfaceCompositionPhaseChangePhaseSystem
         interfaceCompositionModelIter
     )
     {
-        const phasePair& pair =
-            this->phasePairs_[interfaceCompositionModelIter.key()];
+        const phasePair& pair
+            = this->phasePairs_[interfaceCompositionModelIter.key()];
 
         if (!pair.ordered())
         {
@@ -132,8 +129,7 @@ InterfaceCompositionPhaseChangePhaseSystem
                 << "apply to ordered pairs. A entry for an "
                 << phasePairKey("A", "B", true) << " pair means a model for "
                 << "the A side of the A-B interface; i.e., \"A in the presence "
-                << "of B\""
-                << exit(FatalError);
+                << "of B\"" << exit(FatalError);
         }
 
         const phasePairKey key(pair.phase1().name(), pair.phase2().name());
@@ -154,16 +150,14 @@ InterfaceCompositionPhaseChangePhaseSystem
         massTransferModelIter
     )
     {
-        const phasePair& pair =
-            this->phasePairs_[massTransferModelIter.key()];
+        const phasePair& pair = this->phasePairs_[massTransferModelIter.key()];
 
         if (!this->heatTransferModels_.found(pair))
         {
-             FatalErrorInFunction
-                 << "A heat transfer model for " << pair << " pair is not "
-                 << "specified. This is required by the corresponding species "
-                 << "transfer model"
-                 << exit(FatalError);
+            FatalErrorInFunction
+                << "A heat transfer model for " << pair << " pair is not "
+                << "specified. This is required by the corresponding species "
+                << "transfer model" << exit(FatalError);
         }
     }
 
@@ -175,11 +169,11 @@ InterfaceCompositionPhaseChangePhaseSystem
         interfaceCompositionModelIter
     )
     {
-        const interfaceCompositionModel& compositionModel =
-            interfaceCompositionModelIter();
+        const interfaceCompositionModel& compositionModel
+            = interfaceCompositionModelIter();
 
-        const phasePair& pair =
-            this->phasePairs_[interfaceCompositionModelIter.key()];
+        const phasePair& pair
+            = this->phasePairs_[interfaceCompositionModelIter.key()];
         const phasePair unorderedPair(pair.phase1(), pair.phase2());
 
         iDmdtSu_.set(pair, new HashPtrTable<volScalarField>());
@@ -228,9 +222,11 @@ InterfaceCompositionPhaseChangePhaseSystem
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::
+Foam::InterfaceCompositionPhaseChangePhaseSystem<
+    BasePhaseSystem>::
 ~InterfaceCompositionPhaseChangePhaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -259,11 +255,11 @@ Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::dmdts() const
         interfaceCompositionModelIter
     )
     {
-        const interfaceCompositionModel& compositionModel =
-            interfaceCompositionModelIter();
+        const interfaceCompositionModel& compositionModel
+            = interfaceCompositionModelIter();
 
-        const phasePair& pair =
-            this->phasePairs_[interfaceCompositionModelIter.key()];
+        const phasePair& pair
+            = this->phasePairs_[interfaceCompositionModelIter.key()];
         const phaseModel& phase = pair.phase1();
         const phaseModel& otherPhase = pair.phase2();
 
@@ -280,11 +276,11 @@ Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::dmdts() const
             const volScalarField iDmdt
             (
                 *(*iDmdtSu_[pair])[member]
-              + *(*iDmdtSp_[pair])[member]*phase.Y(member)
+                + *(*iDmdtSp_[pair])[member]*phase.Y(member)
             );
 
             this->addField(phase, "dmdt", iDmdt, dmdts);
-            this->addField(otherPhase, "dmdt", - iDmdt, dmdts);
+            this->addField(otherPhase, "dmdt", -iDmdt, dmdts);
         }
     }
 
@@ -294,11 +290,12 @@ Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::dmdts() const
 
 template<class BasePhaseSystem>
 Foam::autoPtr<Foam::phaseSystem::massTransferTable>
-Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::
+Foam::InterfaceCompositionPhaseChangePhaseSystem<
+    BasePhaseSystem>::
 massTransfer() const
 {
-    autoPtr<phaseSystem::massTransferTable> eqnsPtr =
-        BasePhaseSystem::massTransfer();
+    autoPtr<phaseSystem::massTransferTable> eqnsPtr
+        = BasePhaseSystem::massTransfer();
 
     phaseSystem::massTransferTable& eqns = eqnsPtr();
 
@@ -310,11 +307,11 @@ massTransfer() const
         interfaceCompositionModelIter
     )
     {
-        const interfaceCompositionModel& compositionModel =
-            interfaceCompositionModelIter();
+        const interfaceCompositionModel& compositionModel
+            = interfaceCompositionModelIter();
 
-        const phasePair& pair =
-            this->phasePairs_[interfaceCompositionModelIter.key()];
+        const phasePair& pair
+            = this->phasePairs_[interfaceCompositionModelIter.key()];
         const phaseModel& phase = pair.phase1();
         const phaseModel& otherPhase = pair.phase2();
         const phasePair unorderedPair(phase, otherPhase);
@@ -346,20 +343,17 @@ massTransfer() const
             volScalarField& iDmdtSu(*(*iDmdtSu_[pair])[member]);
             volScalarField& iDmdtSp(*(*iDmdtSp_[pair])[member]);
 
-            iDmdtSu = (1 - iDmdtRelax)*iDmdtSu + iDmdtRelax*phase.rho()*KD*Yf;
-            iDmdtSp = (1 - iDmdtRelax)*iDmdtSp - iDmdtRelax*phase.rho()*KD;
+            iDmdtSu = (1 - iDmdtRelax)*iDmdtSu
+                + iDmdtRelax*phase.rho()*KD*Yf;
+            iDmdtSp
+                = (1 - iDmdtRelax)*iDmdtSp - iDmdtRelax*phase.rho()*KD;
 
             const fvScalarMatrix eqn
             (
-                iDmdtSu
-              + fvm::Sp(iDmdtSp, phase.Y(member))
+                iDmdtSu + fvm::Sp(iDmdtSp, phase.Y(member))
             );
 
-            const volScalarField iDmdt
-            (
-                iDmdtSu
-              + iDmdtSp*phase.Y(member)
-            );
+            const volScalarField iDmdt(iDmdtSu + iDmdtSp*phase.Y(member));
 
             // Implicit transport through this phase
             *eqns[name] += eqn;
@@ -377,7 +371,8 @@ massTransfer() const
 
 
 template<class BasePhaseSystem>
-void Foam::InterfaceCompositionPhaseChangePhaseSystem<BasePhaseSystem>::
+void Foam::InterfaceCompositionPhaseChangePhaseSystem<
+    BasePhaseSystem>::
 correctInterfaceThermo()
 {
     // This loop solves for the interface temperatures, Tf, and updates the
@@ -399,8 +394,7 @@ correctInterfaceThermo()
         heatTransferModelIter
     )
     {
-        const phasePair& pair =
-            this->phasePairs_[heatTransferModelIter.key()];
+        const phasePair& pair = this->phasePairs_[heatTransferModelIter.key()];
 
         const phasePairKey key12(pair.first(), pair.second(), true);
         const phasePairKey key21(pair.second(), pair.first(), true);
@@ -411,16 +405,11 @@ correctInterfaceThermo()
 
         volScalarField& Tf = *this->Tf_[pair];
 
-        for (label i = 0; i < nInterfaceCorrectors_; ++ i)
+        for (label i = 0; i < nInterfaceCorrectors_; ++i)
         {
             volScalarField mDotL
             (
-                IOobject
-                (
-                    "mDotL",
-                    this->mesh().time().timeName(),
-                    this->mesh()
-                ),
+                IOobject("mDotL", this->mesh().time().timeName(), this->mesh()),
                 this->mesh(),
                 dimensionedScalar("zero", dimEnergy/dimVolume/dimTime, 0)
             );
@@ -433,7 +422,12 @@ correctInterfaceThermo()
                     this->mesh()
                 ),
                 this->mesh(),
-                dimensionedScalar("zero", mDotL.dimensions()/dimTemperature, 0)
+                dimensionedScalar
+                (
+                    "zero",
+                    mDotL.dimensions()/dimTemperature,
+                    0
+                )
             );
 
             // Add latent heats from forward and backward models
@@ -460,23 +454,16 @@ correctInterfaceThermo()
 
             // Update the interface temperature by applying one step of newton's
             // method to the interface relation
-            Tf -=
-                (
-                    H1*(Tf - pair.phase1().thermo().T())
-                  + H2*(Tf - pair.phase2().thermo().T())
-                  + mDotL
-                )
-               /(
-                    max(H1 + H2 + mDotLPrime, HSmall)
-                );
+            Tf -= (H1*(Tf - pair.phase1().thermo().T())
+                   + H2*(Tf - pair.phase2().thermo().T()) + mDotL)
+                /(max(H1 + H2 + mDotLPrime, HSmall));
 
             Tf.correctBoundaryConditions();
 
             Info<< "Tf." << pair.name()
                 << ": min = " << min(Tf.primitiveField())
                 << ", mean = " << average(Tf.primitiveField())
-                << ", max = " << max(Tf.primitiveField())
-                << endl;
+                << ", max = " << max(Tf.primitiveField()) << endl;
 
             // Update the interface compositions
             if (this->interfaceCompositionModels_.found(key12))

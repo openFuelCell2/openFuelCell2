@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "phasePair.H"
@@ -29,16 +13,11 @@ License
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField> Foam::phasePair::EoH
-(
-    const volScalarField& d
-) const
+Foam::tmp<Foam::volScalarField>
+Foam::phasePair::EoH(const volScalarField& d) const
 {
-    return
-        mag(dispersed().rho() - continuous().rho())
-       *mag(g())
-       *sqr(d)
-       /sigma();
+    return mag(dispersed().rho() - continuous().rho())*mag(g())*sqr(d)
+        /sigma();
 }
 
 
@@ -55,21 +34,22 @@ Foam::phasePair::phasePair
     phase1_(phase1),
     phase2_(phase2),
     g_(phase1.mesh().time().lookupObject<uniformDimensionedVectorField>("g"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::phasePair::~phasePair()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 const Foam::phaseModel& Foam::phasePair::dispersed() const
 {
-    FatalErrorInFunction
-        << "Requested dispersed phase from an unordered pair."
+    FatalErrorInFunction << "Requested dispersed phase from an unordered pair."
         << exit(FatalError);
 
     return phase1_;
@@ -78,8 +58,7 @@ const Foam::phaseModel& Foam::phasePair::dispersed() const
 
 const Foam::phaseModel& Foam::phasePair::continuous() const
 {
-    FatalErrorInFunction
-        << "Requested continuous phase from an unordered pair."
+    FatalErrorInFunction << "Requested continuous phase from an unordered pair."
         << exit(FatalError);
 
     return phase1_;
@@ -128,10 +107,7 @@ Foam::tmp<Foam::volScalarField> Foam::phasePair::Re() const
 
 Foam::tmp<Foam::volScalarField> Foam::phasePair::Pr() const
 {
-    return
-         continuous().nu()
-        *continuous().thermo().Cpv()
-        *continuous().rho()
+    return continuous().nu()*continuous().thermo().Cpv()*continuous().rho()
         /continuous().kappa();
 }
 
@@ -144,47 +120,29 @@ Foam::tmp<Foam::volScalarField> Foam::phasePair::Eo() const
 
 Foam::tmp<Foam::volScalarField> Foam::phasePair::EoH1() const
 {
-    return
-        EoH
-        (
-            dispersed().d()
-           *cbrt(1 + 0.163*pow(Eo(), 0.757))
-        );
+    return EoH(dispersed().d()*cbrt(1 + 0.163*pow(Eo(), 0.757)));
 }
 
 
 Foam::tmp<Foam::volScalarField> Foam::phasePair::EoH2() const
 {
-    return
-        EoH
-        (
-            dispersed().d()
-           /cbrt(E())
-        );
+    return EoH(dispersed().d()/cbrt(E()));
 }
 
 
 Foam::tmp<Foam::volScalarField> Foam::phasePair::sigma() const
 {
-    return
-        phase1().fluid().lookupSubModel<surfaceTensionModel>
-        (
-            phasePair(phase1(), phase2())
-        ).sigma();
+    return phase1()
+        .fluid()
+        .lookupSubModel<surfaceTensionModel>(phasePair(phase1(), phase2()))
+        .sigma();
 }
 
 
 Foam::tmp<Foam::volScalarField> Foam::phasePair::Mo() const
 {
-    return
-        mag(g())
-       *continuous().nu()
-       *pow3
-        (
-            continuous().nu()
-           *continuous().rho()
-           /sigma()
-        );
+    return mag(g())*continuous().nu()
+        *pow3(continuous().nu()*continuous().rho()/sigma());
 }
 
 

@@ -1,3 +1,20 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+Description
+    Apply the consistent single-phase pressure correction using the modified
+    momentum diagonal.
+
+Usage
+    Textual include fragment; use within the owning solver scope after
+    declaring its required fields and controls.
+\*---------------------------------------------------------------------------*/
+
 if (!pimple_.SIMPLErho())
 {
     rho = thermo.rho();
@@ -5,7 +22,7 @@ if (!pimple_.SIMPLErho())
 
 // Thermodynamic density needs to be updated by psi*d(p) after the
 // pressure solution
-const volScalarField psip0(psi*p);
+const volScalarField psip0(psi* p);
 
 volScalarField rAU(1.0/UEqn.A());
 volScalarField rAtU(1.0/(1.0/rAU - UEqn.H1()));
@@ -22,14 +39,11 @@ surfaceScalarField phig(-rhorAUf*ghf*fvc::snGrad(rho)*mesh.magSf());
 surfaceScalarField phiHbyA
 (
     "phiHbyA",
+    (fvc::interpolate(rho)*fvc::flux(HbyA)
+     + MRF_.zeroFilter
     (
-        fvc::interpolate(rho)*fvc::flux(HbyA)
-      + MRF_.zeroFilter
-        (
-            fvc::interpolate(rho*rAU)*fvc::ddtCorr(rho, U, phi, rhoUf)
-        )
-    )
-  + phig
+        fvc::interpolate(rho*rAU)*fvc::ddtCorr(rho, U, phi, rhoUf)
+    )) + phig
 );
 
 fvc::makeRelative(phiHbyA, rho, U);
@@ -41,16 +55,14 @@ volScalarField rhorAtU("rhorAtU", rho*rAtU);
 constrainPressure(p_rgh_, rho, U, phiHbyA, rhorAtU, MRF_);
 
 {
-    phiHbyA += fvc::interpolate(rho*(rAtU - rAU))*fvc::snGrad(p_rgh_)*mesh.magSf();
+    phiHbyA += fvc::interpolate(rho*(rAtU - rAU))*fvc::snGrad(p_rgh_)
+        *mesh.magSf();
     HbyA -= (rAU - rAtU)*fvc::grad(p_rgh_);
 
     fvScalarMatrix pDDtEqn
     (
-        fvc::ddt(rho) + psi*correction(fvm::ddt(p_rgh_))
-      + fvc::div(phiHbyA)
-     ==
-        fvOptions(psi, p_rgh_, rho.name())
-      + dmdt
+        fvc::ddt(rho) + psi*correction(fvm::ddt(p_rgh_)) + fvc::div(phiHbyA)
+        == fvOptions(psi, p_rgh_, rho.name()) + dmdt
     );
 
     while (pimple_.correctNonOrthogonal())
@@ -81,7 +93,7 @@ U = HbyA - rAtU*fvc::grad(p_rgh_);
 U.correctBoundaryConditions();
 fvOptions.correct(U);
 
-thermo.correctRho(psi*p - psip0, rhoMin, rhoMax) ;
+thermo.correctRho(psi*p - psip0, rhoMin, rhoMax);
 rho = thermo.rho();
 
 if (thermo.dpdt())

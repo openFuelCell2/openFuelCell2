@@ -77,7 +77,6 @@ class LopezDeBertodano
 
 
 public:
-
     //- Runtime type information
     TypeName("LopezDeBertodano");
 
@@ -85,11 +84,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        LopezDeBertodano
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        LopezDeBertodano(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -102,7 +97,6 @@ public:
         //  multiplying the gradient of the phase-fraction
         virtual tmp<volScalarField> D() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

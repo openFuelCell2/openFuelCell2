@@ -49,8 +49,7 @@ SourceFiles
 namespace Foam
 {
 
-template<class modelType>
-class BlendedInterfacialModel;
+template<class modelType> class BlendedInterfacialModel;
 
 class blendingMethod;
 class heatTransferModel;
@@ -65,15 +64,13 @@ class TwoResistanceHeatTransferPhaseSystem
     public BasePhaseSystem
 {
 protected:
-
     // Protected typedefs
 
-        typedef HashTable
-        <
+        typedef HashTable<
             Pair<autoPtr<BlendedInterfacialModel<heatTransferModel>>>,
             phasePairKey,
-            phasePairKey::hash
-        > heatTransferModelTable;
+            phasePairKey::hash>
+            heatTransferModelTable;
 
 
     // Protected data
@@ -83,12 +80,11 @@ protected:
 
         // Sub Models
 
-            //- Heat transfer models
-            heatTransferModelTable heatTransferModels_;
+        //- Heat transfer models
+        heatTransferModelTable heatTransferModels_;
 
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -107,11 +103,8 @@ public:
         virtual autoPtr<phaseSystem::heatTransferTable> heatTransfer() const;
 
         //- Return the heat transfer matrices
-        virtual autoPtr<fvScalarMatrix> heatTransfer
-        (
-            volScalarField& T,
-            const labelList& cellMap
-        ) const;
+        virtual autoPtr<fvScalarMatrix>
+        heatTransfer(volScalarField& T, const labelList& cellMap) const;
 
         //- Correct the thermodynamics
         virtual void correctThermo();
@@ -123,7 +116,6 @@ public:
         virtual bool read();
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
@@ -131,7 +123,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "TwoResistanceHeatTransferPhaseSystem.C"
+#include "TwoResistanceHeatTransferPhaseSystem.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

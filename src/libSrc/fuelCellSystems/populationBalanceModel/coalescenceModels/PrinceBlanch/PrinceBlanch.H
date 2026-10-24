@@ -162,23 +162,22 @@ class PrinceBlanch
 
 
 public:
-
     //- Runtime type information
     TypeName("PrinceBlanch");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         PrinceBlanch
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~PrinceBlanch()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -190,7 +189,6 @@ public:
             const label j
         );
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

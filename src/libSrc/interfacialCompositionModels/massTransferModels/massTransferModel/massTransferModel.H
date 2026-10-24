@@ -52,7 +52,6 @@ class phasePair;
 class massTransferModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -60,24 +59,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("massTransferModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            massTransferModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        massTransferModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
 
     // Static data members
@@ -89,11 +85,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        massTransferModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        massTransferModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -102,11 +94,9 @@ public:
 
     // Selectors
 
-        static autoPtr<massTransferModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<massTransferModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -115,7 +105,6 @@ public:
         //  Note: this has had the species mass diffusivity factored out
         virtual tmp<volScalarField> K() const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

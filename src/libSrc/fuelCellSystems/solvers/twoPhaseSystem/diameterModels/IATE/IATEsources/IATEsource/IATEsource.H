@@ -25,12 +25,11 @@ Class
     Foam::diameterModels::IATEsource
 
 Description
-    IATE (Interfacial Area Transport Equation) bubble diameter model
-    run-time selectable sources.
+    Runtime-selected source interface for the interfacial-area transport
+    equation.
 
 SourceFiles
     IATEsource.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef IATEsource_H
@@ -55,7 +54,6 @@ class IATEsource
 {
 
 protected:
-
     // Protected data
 
         //- Reference to the IATE this source applies to
@@ -63,94 +61,99 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("IATEsource");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            IATEsource,
-            dictionary,
-            (
-                const IATE& iate,
-                const dictionary& dict
-            ),
-            (iate, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        IATEsource,
+        dictionary,
+        (const IATE& iate, const dictionary& dict),
+        (iate, dict)
+    );
 
-
-    //- Class used for the read-construction of
-    //  PtrLists of IATE sources
-    class iNew
-    {
-        const IATE& iate_;
-
-    public:
-
-        iNew(const IATE& iate)
-        :
-            iate_(iate)
-        {}
-
-        autoPtr<IATEsource> operator()(Istream& is) const
+        //- Class used for the read-construction of
+        //  PtrLists of IATE sources
+        class iNew
         {
-            word type(is);
-            dictionary dict(is);
-            return IATEsource::New(type, iate_, dict);
-        }
-    };
+                //- Interfacial-area transport model owning this source.
+                const IATE& iate_;
 
+        public:
+                //- Construct a stream factory bound to its owning model.
+                iNew(const IATE& iate)
+                :
+                    iate_(iate)
+                {
+                }
+
+                //- Construct the selected model from stream data.
+                autoPtr<IATEsource> operator()(Istream& is) const
+                {
+                    word type(is);
+                    dictionary dict(is);
+                    return IATEsource::New(type, iate_, dict);
+                }
+        };
 
     // Constructors
 
+        //- Construct from the supplied model or field components.
         IATEsource(const IATE& iate)
         :
             iate_(iate)
-        {}
+        {
+        }
 
+        //- Copy the patch field with the supplied internal-field reference.
         autoPtr<IATEsource> clone() const
         {
             NotImplemented;
             return autoPtr<IATEsource>(nullptr);
         }
 
-
     // Selectors
 
-        static autoPtr<IATEsource> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<IATEsource>
+        New
         (
             const word& type,
             const IATE& iate,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~IATEsource()
-    {}
-
+    {
+    }
 
     // Member Functions
 
+        //- Return the phase associated with this source model.
         const phaseModel& phase() const
         {
             return iate_.phase();
         }
 
+        //- Return the two-phase fluid system owning this IATE source.
         const twoPhaseSystem& fluid() const
         {
             return refCast<const twoPhaseSystem>(iate_.phase().fluid());
         }
 
+        //- Return the other phase associated with this pair or system.
         const phaseModel& otherPhase() const
         {
             return fluid().otherPhase(phase());
         }
 
+        //- Return the phase or main-mesh face-flux field.
         scalar phi() const
         {
             return 1.0/(36*constant::mathematical::pi);
@@ -177,13 +180,10 @@ public:
         //- Return the bubble Webber number
         tmp<volScalarField> We() const;
 
-        virtual tmp<fvScalarMatrix> R
-        (
-            const volScalarField& alphai,
-            volScalarField& kappai
-        ) const = 0;
+        //- Return the source matrix for the transported field.
+        virtual tmp<fvScalarMatrix>
+        R(const volScalarField& alphai, volScalarField& kappai) const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

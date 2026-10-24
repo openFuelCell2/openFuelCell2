@@ -28,8 +28,7 @@ Description
     Constant dispersed-phase particle diameter model.
 
 SourceFiles
-    constant.C
-
+    constantDiameter.C
 \*---------------------------------------------------------------------------*/
 
 #ifndef constantDiameter_H
@@ -59,7 +58,6 @@ class constant
 
 
 public:
-
     //- Runtime type information
     TypeName("constant");
 
@@ -67,11 +65,7 @@ public:
     // Constructors
 
         //- Construct from components
-        constant
-        (
-            const dictionary& diameterProperties,
-            const phaseModel& phase
-        );
+        constant(const dictionary& diameterProperties, const phaseModel& phase);
 
 
     //- Destructor
@@ -86,7 +80,6 @@ public:
         //- Read diameterProperties dictionary
         virtual bool read(const dictionary& diameterProperties);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

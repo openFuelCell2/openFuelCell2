@@ -33,16 +33,15 @@ namespace Foam
 {
 namespace wallLubricationModels
 {
-    defineTypeNameAndDebug(TomiyamaWallLubrication, 0);
-    addToRunTimeSelectionTable
-    (
-        wallLubricationModel,
-        TomiyamaWallLubrication,
-        dictionary
-    );
+defineTypeNameAndDebug(TomiyamaWallLubrication, 0);
+addToRunTimeSelectionTable
+(
+    wallLubricationModel,
+    TomiyamaWallLubrication,
+    dictionary
+);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -54,13 +53,15 @@ Foam::wallLubricationModels::TomiyamaWallLubrication::TomiyamaWallLubrication
 :
     wallLubricationModel(dict, pair),
     D_("Cwd", dimLength, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallLubricationModels::TomiyamaWallLubrication::~TomiyamaWallLubrication()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -77,20 +78,11 @@ Foam::wallLubricationModels::TomiyamaWallLubrication::Fi() const
 
     return zeroGradWalls
     (
-        (
-            pos0(Eo - 1)*neg(Eo - 5)*exp(-0.933*Eo + 0.179)
-          + pos0(Eo - 5)*neg(Eo - 33)*(0.00599*Eo - 0.0187)
-          + pos0(Eo - 33)*0.179
-        )
-       *0.5
-       *pair_.dispersed().d()
-       *(
-            1/sqr(y)
-          - 1/sqr(D_ - y)
-        )
-       *pair_.continuous().rho()
-       *magSqr(Ur - (Ur & n)*n)
-       *n
+        (pos0(Eo - 1)*neg(Eo - 5)*exp(-0.933*Eo + 0.179)
+         + pos0(Eo - 5)*neg(Eo - 33)*(0.00599*Eo - 0.0187)
+         + pos0(Eo - 33)*0.179)
+        *0.5*pair_.dispersed().d()*(1/sqr(y) - 1/sqr(D_ - y))
+        *pair_.continuous().rho()*magSqr(Ur - (Ur & n)*n)*n
     );
 }
 

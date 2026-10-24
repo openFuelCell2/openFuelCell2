@@ -108,34 +108,28 @@ class LaakkonenAlopaeusAittamaa
 
 
 public:
-
     //- Runtime type information
     TypeName("LaakkonenAlopaeusAittamaa");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         LaakkonenAlopaeusAittamaa
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~LaakkonenAlopaeusAittamaa()
-    {}
-
+    {
+    }
 
     // Member Functions
 
         //- Set total breakupRate
-        virtual void setBreakupRate
-        (
-            volScalarField& breakupRate,
-            const label i
-        );
+        virtual void setBreakupRate(volScalarField& breakupRate, const label i);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

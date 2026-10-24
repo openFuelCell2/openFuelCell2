@@ -33,21 +33,14 @@ namespace Foam
 {
 namespace wallDampingModels
 {
-    defineTypeNameAndDebug(linear, 0);
-    addToRunTimeSelectionTable
-    (
-        wallDampingModel,
-        linear,
-        dictionary
-    );
+defineTypeNameAndDebug(linear, 0);
+addToRunTimeSelectionTable(wallDampingModel, linear, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::wallDampingModels::linear::limiter() const
+Foam::tmp<Foam::volScalarField> Foam::wallDampingModels::linear::limiter() const
 {
     return min(yWall()/(Cd_*pair_.dispersed().d()), scalar(1));
 }
@@ -63,13 +56,15 @@ Foam::wallDampingModels::linear::linear
 :
     interpolated(dict, pair),
     Cd_("Cd", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallDampingModels::linear::~linear()
-{}
+{
+}
 
 
 // ************************************************************************* //

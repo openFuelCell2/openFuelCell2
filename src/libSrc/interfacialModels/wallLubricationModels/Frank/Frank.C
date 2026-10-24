@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace wallLubricationModels
 {
-    defineTypeNameAndDebug(Frank, 0);
-    addToRunTimeSelectionTable
-    (
-        wallLubricationModel,
-        Frank,
-        dictionary
-    );
+defineTypeNameAndDebug(Frank, 0);
+addToRunTimeSelectionTable(wallLubricationModel, Frank, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -56,13 +50,15 @@ Foam::wallLubricationModels::Frank::Frank
     Cwd_("Cwd", dimless, dict),
     Cwc_("Cwc", dimless, dict),
     p_(dict.get<scalar>("p"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallLubricationModels::Frank::~Frank()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -79,19 +75,15 @@ Foam::tmp<Foam::volVectorField> Foam::wallLubricationModels::Frank::Fi() const
 
     return zeroGradWalls
     (
-        (
-            pos0(Eo - 1)*neg(Eo - 5)*exp(-0.933*Eo + 0.179)
-          + pos0(Eo - 5)*neg(Eo - 33)*(0.00599*Eo - 0.0187)
-          + pos0(Eo - 33)*0.179
-        )
-       *max
+        (pos0(Eo - 1)*neg(Eo - 5)*exp(-0.933*Eo + 0.179)
+         + pos0(Eo - 5)*neg(Eo - 33)*(0.00599*Eo - 0.0187)
+         + pos0(Eo - 33)*0.179)
+        *max
         (
             dimensionedScalar("zero", dimless/dimLength, 0.0),
             (1 - yTilde)/(Cwd_*y*pow(yTilde, p_ - 1))
         )
-       *pair_.continuous().rho()
-       *magSqr(Ur - (Ur & n)*n)
-       *n
+        *pair_.continuous().rho()*magSqr(Ur - (Ur & n)*n)*n
     );
 }
 

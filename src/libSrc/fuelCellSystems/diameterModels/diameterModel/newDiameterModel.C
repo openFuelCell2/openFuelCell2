@@ -27,40 +27,26 @@ License
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::diameterModel> Foam::diameterModel::New
-(
-    const dictionary& dict,
-    const phaseModel& phase
-)
+Foam::autoPtr<Foam::diameterModel>
+Foam::diameterModel::New(const dictionary& dict, const phaseModel& phase)
 {
-    word diameterModelType
-    (
-        dict.lookup("diameterModel")
-    );
+    word diameterModelType(dict.lookup("diameterModel"));
 
-    Info << "Selecting diameterModel for phase "
-        << phase.name()
-        << ": "
+    Info<< "Selecting diameterModel for phase " << phase.name() << ": "
         << diameterModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(diameterModelType);
+    auto* ctorPtr = dictionaryConstructorTable(diameterModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
-           << "Unknown diameterModelType type "
-           << diameterModelType << endl << endl
-           << "Valid diameterModel types are : " << endl
-           << dictionaryConstructorTablePtr_->sortedToc()
-           << exit(FatalError);
+            << "Unknown diameterModelType type " << diameterModelType << endl
+            << endl
+            << "Valid diameterModel types are : " << endl
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
-    return ctorPtr
-    (
-        dict.optionalSubDict(diameterModelType + "Coeffs"),
-        phase
-    );
+    return ctorPtr(dict.optionalSubDict(diameterModelType + "Coeffs"), phase);
 }
 
 

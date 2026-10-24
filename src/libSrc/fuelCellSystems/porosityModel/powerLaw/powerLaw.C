@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "addToRunTimeSelectionTable.H"
@@ -32,13 +16,12 @@ License
 
 namespace Foam
 {
-    namespace porousZones
-    {
-        defineTypeNameAndDebug(powerLaw, 0);
-        addToRunTimeSelectionTable(porousZone, powerLaw, mesh);
-    }
+namespace porousZones
+{
+defineTypeNameAndDebug(powerLaw, 0);
+addToRunTimeSelectionTable(porousZone, powerLaw, mesh);
 }
-
+}
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -55,13 +38,15 @@ Foam::porousZones::powerLaw::powerLaw
     C0_(readScalar(coeffs_.lookup("C0"))),
     C1_(readScalar(coeffs_.lookup("C1"))),
     rhoName_(coeffs_.lookupOrDefault<word>("rho", "rho"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::porousZones::powerLaw::~powerLaw()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -89,19 +74,16 @@ void Foam::porousZones::powerLaw::calcForce
 }
 
 
-void Foam::porousZones::powerLaw::correct
-(
-    fvVectorMatrix& UEqn
-) const
+void Foam::porousZones::powerLaw::correct(fvVectorMatrix& UEqn) const
 {
     const vectorField& U = UEqn.psi();
     const scalarField& V = mesh_.V();
     scalarField& Udiag = UEqn.diag();
- 
+
     if (UEqn.dimensions() == dimForce)
     {
-        const volScalarField& rho =
-            mesh_.lookupObject<volScalarField>(rhoName_);
+        const volScalarField& rho
+            = mesh_.lookupObject<volScalarField>(rhoName_);
 
         apply(Udiag, V, rho, U);
     }
@@ -122,7 +104,7 @@ void Foam::porousZones::powerLaw::correct
     const vectorField& U = UEqn.psi();
     const scalarField& V = mesh_.V();
     scalarField& Udiag = UEqn.diag();
- 
+
     apply(Udiag, V, rho, U);
 }
 
@@ -137,8 +119,8 @@ void Foam::porousZones::powerLaw::correct
 
     if (UEqn.dimensions() == dimForce)
     {
-        const volScalarField& rho =
-            mesh_.lookupObject<volScalarField>(rhoName_);
+        const volScalarField& rho
+            = mesh_.lookupObject<volScalarField>(rhoName_);
 
         apply(AU, rho, U);
     }
@@ -148,6 +130,7 @@ void Foam::porousZones::powerLaw::correct
     }
 }
 
+
 void Foam::porousZones::powerLaw::dpcds
 (
     volTensorField& pc,
@@ -156,6 +139,7 @@ void Foam::porousZones::powerLaw::dpcds
 {
     //
 }
+
 
 void Foam::porousZones::powerLaw::correctU
 (

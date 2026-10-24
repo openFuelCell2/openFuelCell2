@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "masterRegionToCell.H"
@@ -32,11 +16,10 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(masterRegionToCell, 0);
-    addToRunTimeSelectionTable(topoSetSource, masterRegionToCell, word);
-    addToRunTimeSelectionTable(topoSetSource, masterRegionToCell, istream);
+defineTypeNameAndDebug(masterRegionToCell, 0);
+addToRunTimeSelectionTable(topoSetSource, masterRegionToCell, word);
+addToRunTimeSelectionTable(topoSetSource, masterRegionToCell, istream);
 }
-
 
 Foam::topoSetSource::addToUsageTable Foam::masterRegionToCell::usage_
 (
@@ -45,7 +28,6 @@ Foam::topoSetSource::addToUsageTable Foam::masterRegionToCell::usage_
     "    Select all cells in the cellZone."
     " Note:accepts wildcards for zone.\n\n"
 );
-
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
@@ -72,8 +54,8 @@ void Foam::masterRegionToCell::combine(topoSet& set, const bool add) const
         {
             const labelList& cellLabels = mesh.cellZones()[i];
 
-            Info<< "    Found matching zone " << zone.name()
-                << " with " << cellLabels.size() << " cells." << endl;
+            Info<< "    Found matching zone " << zone.name() << " with "
+                << cellLabels.size() << " cells." << endl;
 
             hasMatched = true;
 
@@ -93,9 +75,10 @@ void Foam::masterRegionToCell::combine(topoSet& set, const bool add) const
 
     if (!hasMatched)
     {
-        WarningInFunction
-            << "Cannot find any cellZone named " << zoneName_ << endl
-            << "Valid names are " << mesh.cellZones().names() << endl;
+        WarningInFunction << "Cannot find any cellZone named " << zoneName_
+            << endl
+            << "Valid names are " << mesh.cellZones().names()
+            << endl;
     }
 }
 
@@ -124,11 +107,7 @@ Foam::masterRegionToCell::masterRegionToCell
 {
     forAll(cellMapIO_, i)
     {
-        cellMap_.insert
-        (
-            cellMapIO_[i],
-            i
-        );
+        cellMap_.insert(cellMapIO_[i], i);
     }
 }
 
@@ -140,23 +119,22 @@ Foam::masterRegionToCell::masterRegionToCell
 )
 :
     masterRegionToCell(mesh, dict.lookup("name"))
-{}
+{
+}
 
 
-Foam::masterRegionToCell::masterRegionToCell
-(
-    const polyMesh& mesh,
-    Istream& is
-)
+Foam::masterRegionToCell::masterRegionToCell(const polyMesh& mesh, Istream& is)
 :
     masterRegionToCell(mesh, word(checkIs(is)))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::masterRegionToCell::~masterRegionToCell()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

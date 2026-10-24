@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
@@ -38,15 +22,12 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(driftFluxSystem, 0);
+defineTypeNameAndDebug(driftFluxSystem, 0);
 }
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::driftFluxSystem::driftFluxSystem
-(
-    const fvMesh& mesh
-)
+Foam::driftFluxSystem::driftFluxSystem(const fvMesh& mesh)
 :
     phaseSystem(mesh),
 
@@ -59,23 +40,13 @@ Foam::driftFluxSystem::driftFluxSystem
 
     rho_
     (
-        IOobject
-        (
-            "thermo:rho.mixture",
-            mesh.time().timeName(),
-            mesh
-        ),
+        IOobject("thermo:rho.mixture", mesh.time().timeName(), mesh),
         mixture_->rho()
     ),
 
     rhoPhi_
     (
-        IOobject
-        (
-            "rhoPhi.mixture",
-            mesh.time().timeName(),
-            mesh
-        ),
+        IOobject("rhoPhi.mixture", mesh.time().timeName(), mesh),
         fvc::interpolate(rho_)*phi_
     ),
 
@@ -90,12 +61,7 @@ Foam::driftFluxSystem::driftFluxSystem
             IOobject::AUTO_WRITE
         ),
         mesh,
-        dimensionedTensor
-        (
-            "pc",
-            p_rgh_.dimensions(),
-            tensor::zero
-        )
+        dimensionedTensor("pc", p_rgh_.dimensions(), tensor::zero)
     ),
 
     dpcds_
@@ -123,30 +89,34 @@ Foam::driftFluxSystem::driftFluxSystem
     //- Update based on averaged velocity
     phi_ = fvc::flux(U_);
 
-    rhoPhi_ = fvc::interpolate(rho_) * phi_;
+    rhoPhi_ = fvc::interpolate(rho_)*phi_;
 
-    turbulence_ = CompressibleTurbulenceModel<twoPhaseInteractingMixture>
-        ::New(rho_, U_, rhoPhi_, mixture_());
+    turbulence_ = CompressibleTurbulenceModel<twoPhaseInteractingMixture>::New
+    (
+        rho_,
+        U_,
+        rhoPhi_,
+        mixture_()
+    );
 }
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::driftFluxSystem::~driftFluxSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::surfaceScalarField>
-Foam::driftFluxSystem::phirMag() const
+Foam::tmp<Foam::surfaceScalarField> Foam::driftFluxSystem::phirMag() const
 {
     return mag(phi_);
 }
 
 
-Foam::tmp<Foam::surfaceScalarField>
-Foam::driftFluxSystem::phiMagMax() const
+Foam::tmp<Foam::surfaceScalarField> Foam::driftFluxSystem::phiMagMax() const
 {
     return mag(phi_);
 }
@@ -160,7 +130,7 @@ bool Foam::driftFluxSystem::isSinglePhase() const
 
 void Foam::driftFluxSystem::solve()
 {
-    Info << "\nSolving for mixture phase flow:" << endl;
+    Info<< "\nSolving for mixture phase flow:" << endl;
 
     fvMesh& mesh = const_cast<fvMesh&>(mesh_);
 
@@ -168,42 +138,42 @@ void Foam::driftFluxSystem::solve()
 
     pimpleControl pimple(mesh);
 
-    #include "createFields.H"
+#include "createFields.H"
 
     Switch faceMomentum
     (
         pimple.dict().lookupOrDefault<Switch>("faceMomentum", false)
     );
 
-    #include "pUf/createRDeltaTf.H"
+#include "pUf/createRDeltaTf.H"
 
     if (LTS && faceMomentum)
     {
-        #include "./setRDeltaTf.H"
+#include "./setRDeltaTf.H"
     }
 
     // --- Pressure-velocity PIMPLE corrector loop
     while (pimple.loop())
     {
-        #include "alphaEqn.H"
+#include "alphaEqn.H"
 
         correct();
 
         mixture_->correct();
 
-        #include "YEqns.H"
+#include "YEqns.H"
 
         if (faceMomentum)
         {
-            #include "pUf/UEqns.H"
-            #include "EEqns.H"
-            #include "pUf/pEqn.H"
+#include "pUf/UEqns.H"
+#include "EEqns.H"
+#include "pUf/pEqn.H"
         }
         else
         {
-            #include "pU/UEqns.H"
-            #include "EEqns.H"
-            #include "pU/pEqn.H"
+#include "pU/UEqns.H"
+#include "EEqns.H"
+#include "pU/pEqn.H"
         }
 
         correctKinematics();
@@ -214,5 +184,6 @@ void Foam::driftFluxSystem::solve()
         }
     }
 }
+
 
 // ************************************************************************* //

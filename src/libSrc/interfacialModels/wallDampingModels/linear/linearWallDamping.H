@@ -61,7 +61,6 @@ class linear
 
 
 protected:
-
     // Protected member functions
 
         //- Return the force limiter field
@@ -69,7 +68,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("linear");
 
@@ -77,17 +75,12 @@ public:
     // Constructors
 
         //- Construct from components
-        linear
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        linear(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
     virtual ~linear();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

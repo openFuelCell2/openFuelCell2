@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(IshiiZuber, 0);
-    addToRunTimeSelectionTable(dragModel, IshiiZuber, dictionary);
+defineTypeNameAndDebug(IshiiZuber, 0);
+addToRunTimeSelectionTable(dragModel, IshiiZuber, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,19 +48,20 @@ Foam::dragModels::IshiiZuber::IshiiZuber
 )
 :
     dragModel(dict, pair, registerObject)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::IshiiZuber::~IshiiZuber()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::dragModels::IshiiZuber::CdRe() const
+Foam::tmp<Foam::volScalarField> Foam::dragModels::IshiiZuber::CdRe() const
 {
     const volScalarField Re(pair_.Re());
     const volScalarField Eo(pair_.Eo());
@@ -80,7 +80,7 @@ Foam::dragModels::IshiiZuber::CdRe() const
     const volScalarField CdRe
     (
         pos0(1000 - ReM)*24*(scalar(1) + 0.1*pow(ReM, 0.75))
-      + neg(1000 - ReM)*0.44*ReM
+        + neg(1000 - ReM)*0.44*ReM
     );
 
     volScalarField F((muc/muMix)*sqrt(1 - pair_.dispersed()));
@@ -90,10 +90,9 @@ Foam::dragModels::IshiiZuber::CdRe() const
 
     const volScalarField CdReEllipse(Ealpha*0.6666*sqrt(Eo)*Re);
 
-    return
-        pos0(CdReEllipse - CdRe)
-       *min(CdReEllipse, Re*sqr(1 - pair_.dispersed())*2.66667)
-      + neg(CdReEllipse - CdRe)*CdRe;
+    return pos0(CdReEllipse - CdRe)
+        *min(CdReEllipse, Re*sqr(1 - pair_.dispersed())*2.66667)
+        + neg(CdReEllipse - CdRe)*CdRe;
 }
 
 

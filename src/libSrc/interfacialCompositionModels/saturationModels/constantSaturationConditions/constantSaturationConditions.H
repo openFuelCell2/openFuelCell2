@@ -53,7 +53,6 @@ class constantSaturationConditions
     public saturationModel
 {
 protected:
-
     // Private data
 
         //- Constant saturation pressure
@@ -64,7 +63,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("constant");
 
@@ -96,7 +94,6 @@ public:
         //- Saturation temperature
         virtual tmp<volScalarField> Tsat(const volScalarField& p) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

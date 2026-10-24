@@ -71,7 +71,6 @@ class TomiyamaCorrelated
 
 
 public:
-
     //- Runtime type information
     TypeName("TomiyamaCorrelated");
 
@@ -96,7 +95,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

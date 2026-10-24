@@ -60,7 +60,6 @@ class Antoine
     public saturationModel
 {
 protected:
-
     // Protected data
 
         //- Constant A
@@ -74,7 +73,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("Antoine");
 
@@ -102,7 +100,6 @@ public:
         //- Saturation temperature
         virtual tmp<volScalarField> Tsat(const volScalarField& p) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

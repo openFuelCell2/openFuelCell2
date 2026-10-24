@@ -34,42 +34,35 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(liftModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(liftModel, 0);
-    defineRunTimeSelectionTable(liftModel, dictionary);
+defineTypeNameAndDebug(liftModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(liftModel, 0);
+defineRunTimeSelectionTable(liftModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::liftModel::dimF(1, -2, -2, 0, 0);
 
-
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::liftModel::liftModel
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::liftModel::liftModel(const dictionary& dict, const phasePair& pair)
 :
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::liftModel::~liftModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volVectorField> Foam::liftModel::Fi() const
 {
-    return
-        Cl()
-       *pair_.continuous().rho()
-       *(
-            pair_.Ur() ^ fvc::curl(pair_.continuous().U())
-        );
+    return Cl()*pair_.continuous().rho()
+        *(pair_.Ur() ^ fvc::curl(pair_.continuous().U()));
 }
 
 

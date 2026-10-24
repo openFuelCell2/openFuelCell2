@@ -77,7 +77,6 @@ class TomiyamaAnalytic
 
 
 public:
-
     //- Runtime type information
     TypeName("TomiyamaAnalytic");
 
@@ -100,9 +99,9 @@ public:
     // Member Functions
 
         // Drag coefficient
+        //- Evaluate the drag coefficient multiplied by Reynolds number.
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

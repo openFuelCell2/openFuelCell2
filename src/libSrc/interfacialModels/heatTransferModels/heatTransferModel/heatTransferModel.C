@@ -31,13 +31,12 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(heatTransferModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(heatTransferModel, 0);
-    defineRunTimeSelectionTable(heatTransferModel, dictionary);
+defineTypeNameAndDebug(heatTransferModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(heatTransferModel, 0);
+defineRunTimeSelectionTable(heatTransferModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::heatTransferModel::dimK(1, -1, -3, -1, 0);
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -55,24 +54,24 @@ Foam::heatTransferModel::heatTransferModel
         dict.lookupOrDefault<scalar>
         (
             "residualAlpha",
-            pair_.ordered()
-          ? pair_.dispersed().residualAlpha().value()
-          : pair_.phase1().residualAlpha().value()
+            pair_.ordered() ? pair_.dispersed().residualAlpha().value()
+                              : pair_.phase1().residualAlpha().value()
         )
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::heatTransferModel::~heatTransferModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::heatTransferModel::K() const
+Foam::tmp<Foam::volScalarField> Foam::heatTransferModel::K() const
 {
     return K(residualAlpha_.value());
 }

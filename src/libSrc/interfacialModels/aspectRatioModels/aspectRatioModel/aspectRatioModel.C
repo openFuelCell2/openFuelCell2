@@ -30,10 +30,9 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(aspectRatioModel, 0);
-    defineRunTimeSelectionTable(aspectRatioModel, dictionary);
+defineTypeNameAndDebug(aspectRatioModel, 0);
+defineRunTimeSelectionTable(aspectRatioModel, dictionary);
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -44,13 +43,15 @@ Foam::aspectRatioModel::aspectRatioModel
 )
 :
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::aspectRatioModel::~aspectRatioModel()
-{}
+{
+}
 
 
 // ************************************************************************* //

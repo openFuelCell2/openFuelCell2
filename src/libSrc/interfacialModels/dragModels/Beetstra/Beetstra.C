@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(Beetstra, 0);
-    addToRunTimeSelectionTable(dragModel, Beetstra, dictionary);
+defineTypeNameAndDebug(Beetstra, 0);
+addToRunTimeSelectionTable(dragModel, Beetstra, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,13 +49,15 @@ Foam::dragModels::Beetstra::Beetstra
 :
     dragModel(dict, pair, registerObject),
     residualRe_("residualRe", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::Beetstra::~Beetstra()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -75,11 +76,7 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::Beetstra::CdRe() const
 
     volScalarField Res(alpha2*pair_.Re());
 
-    volScalarField ResLim
-    (
-        "ReLim",
-        max(Res, residualRe_)
-    );
+    volScalarField ResLim("ReLim", max(Res, residualRe_));
 
     volScalarField F0
     (
@@ -90,9 +87,9 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::Beetstra::CdRe() const
     volScalarField F1
     (
         "F1",
-        0.413*Res/(24*sqr(alpha2))*(1.0/alpha2
-        + 3*alpha1*alpha2 + 8.4*pow(ResLim, -0.343))
-        /(1 + pow(10.0, 3*alpha1)*pow(ResLim, -(1 + 4*alpha1)/2.0))
+        0.413*Res/(24*sqr(alpha2))
+            *(1.0/alpha2 + 3*alpha1*alpha2 + 8.4*pow(ResLim, -0.343))
+            /(1 + pow(10.0, 3*alpha1)*pow(ResLim, -(1 + 4*alpha1)/2.0))
     );
 
     return 24*alpha2*(F0 + F1);

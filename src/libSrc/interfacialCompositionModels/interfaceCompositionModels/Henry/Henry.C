@@ -50,8 +50,7 @@ Foam::interfaceCompositionModels::Henry<Thermo, OtherThermo>::Henry
 {
     if (k_.size() != this->speciesNames_.size())
     {
-        FatalErrorInFunction
-            << "Differing number of species and solubilities"
+        FatalErrorInFunction << "Differing number of species and solubilities"
             << exit(FatalError);
     }
 }
@@ -61,7 +60,8 @@ Foam::interfaceCompositionModels::Henry<Thermo, OtherThermo>::Henry
 
 template<class Thermo, class OtherThermo>
 Foam::interfaceCompositionModels::Henry<Thermo, OtherThermo>::~Henry()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -93,17 +93,13 @@ Foam::interfaceCompositionModels::Henry<Thermo, OtherThermo>::Yf
     {
         const label index = this->speciesNames_[speciesName];
 
-        return
-            k_[index]
-           *this->otherThermo_.composition().Y(speciesName)
-           *this->otherThermo_.rhoThermo::rho()
-           /this->thermo_.rhoThermo::rho();
+        return k_[index]*this->otherThermo_.composition().Y(speciesName)
+            *this->otherThermo_.rhoThermo::rho()
+            /this->thermo_.rhoThermo::rho();
     }
     else
     {
-        return
-            YSolvent_
-           *this->thermo_.composition().Y(speciesName);
+        return YSolvent_*this->thermo_.composition().Y(speciesName);
     }
 }
 

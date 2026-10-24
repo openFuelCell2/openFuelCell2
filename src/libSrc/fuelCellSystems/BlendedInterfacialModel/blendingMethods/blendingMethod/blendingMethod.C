@@ -29,24 +29,22 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(blendingMethod, 0);
-    defineRunTimeSelectionTable(blendingMethod, dictionary);
+defineTypeNameAndDebug(blendingMethod, 0);
+defineRunTimeSelectionTable(blendingMethod, dictionary);
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::blendingMethod::blendingMethod
-(
-    const dictionary& dict
-)
-{}
+Foam::blendingMethod::blendingMethod(const dictionary& dict)
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::blendingMethod::~blendingMethod()
-{}
+{
+}
 
 
 // ************************************************************************* //

@@ -52,7 +52,6 @@ class phasePair;
 class phaseTransferModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -60,24 +59,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("phaseTransferModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            phaseTransferModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        phaseTransferModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
 
     // Static data members
@@ -89,11 +85,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        phaseTransferModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        phaseTransferModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -102,11 +94,9 @@ public:
 
     // Selectors
 
-        static autoPtr<phaseTransferModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<phaseTransferModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -114,7 +104,6 @@ public:
         //- The mass transfer rate
         virtual tmp<volScalarField> dmdt() const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

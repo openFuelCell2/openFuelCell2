@@ -1,5 +1,22 @@
-const uniformDimensionedVectorField& g =
-  runTime.lookupObject<uniformDimensionedVectorField>("g");
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+Description
+    Bind phase velocities, fluxes, densities and compressibilities, and set
+    the hydrostatic pressure reference.
+
+Usage
+    Textual include fragment; use within the owning solver scope after
+    declaring its required fields and controls.
+\*---------------------------------------------------------------------------*/
+
+const uniformDimensionedVectorField& g
+    = runTime.lookupObject<uniformDimensionedVectorField>("g");
 
 #include "readhRef.H"
 #include "gh.H"
@@ -33,23 +50,11 @@ fv::options& fvOptions = this->fvOptions();
 
 volScalarField& p = phase1_.thermoRef().p();
 
-dimensionedScalar pMin
-(
-    "pMin",
-    dimPressure,
-    *this
-);
+dimensionedScalar pMin("pMin", dimPressure, *this);
 
 label pRefCell = 0;
 scalar pRefValue = 0.0;
-setRefCell
-(
-    p,
-    p_rgh_,
-    pimple.dict(),
-    pRefCell,
-    pRefValue
-);
+setRefCell(p, p_rgh_, pimple.dict(), pRefCell, pRefValue);
 
 if (p_rgh_.needReference())
 {

@@ -29,31 +29,24 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(saturationModel, 0);
-    defineRunTimeSelectionTable(saturationModel, dictionary);
+defineTypeNameAndDebug(saturationModel, 0);
+defineRunTimeSelectionTable(saturationModel, dictionary);
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::saturationModel::saturationModel(const objectRegistry& db)
 :
-    IOdictionary
-    (
-        IOobject
-        (
-            "saturationModel",
-            db.time().constant(),
-            db
-        )
-    )
-{}
+    IOdictionary(IOobject("saturationModel", db.time().constant(), db))
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::saturationModel::~saturationModel()
-{}
+{
+}
 
 
 // ************************************************************************* //

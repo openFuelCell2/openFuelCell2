@@ -28,25 +28,21 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::phaseTransferModel> Foam::phaseTransferModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::autoPtr<Foam::phaseTransferModel>
+Foam::phaseTransferModel::New(const dictionary& dict, const phasePair& pair)
 {
     word phaseTransferModelType(dict.lookup("type"));
 
-    Info<< "Selecting phaseTransferModel for "
-        << pair << ": " << phaseTransferModelType << endl;
+    Info<< "Selecting phaseTransferModel for " << pair << ": "
+        << phaseTransferModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(phaseTransferModelType);
+    auto* ctorPtr = dictionaryConstructorTable(phaseTransferModelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown phaseTransferModelType type "
-            << phaseTransferModelType << endl << endl
+        FatalErrorInFunction << "Unknown phaseTransferModelType type "
+            << phaseTransferModelType << endl
+            << endl
             << "Valid phaseTransferModel types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

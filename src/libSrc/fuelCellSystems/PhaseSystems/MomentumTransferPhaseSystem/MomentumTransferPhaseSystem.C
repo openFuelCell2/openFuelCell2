@@ -44,7 +44,6 @@ License
 #include "fvcSnGrad.H"
 #include "fvMatrix.H"
 
-
 // * * * * * * * * * * * * Private Member Functions * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
@@ -151,7 +150,10 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::Vm
 
 template<class BasePhaseSystem>
 void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::
-addMassTransferMomentumTransfer(phaseSystem::momentumTransferTable& eqns) const
+addMassTransferMomentumTransfer
+(
+    phaseSystem::momentumTransferTable& eqns
+) const
 {
     forAllConstIter
     (
@@ -195,37 +197,20 @@ addMassTransferMomentumTransfer(phaseSystem::momentumTransferTable& eqns) const
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::
-MomentumTransferPhaseSystem
+Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::MomentumTransferPhaseSystem
 (
     const fvMesh& mesh
 )
 :
     BasePhaseSystem(mesh)
 {
-    this->generatePairsAndSubModels
-    (
-        "drag",
-        dragModels_
-    );
+    this->generatePairsAndSubModels("drag", dragModels_);
 
-    this->generatePairsAndSubModels
-    (
-        "virtualMass",
-        virtualMassModels_
-    );
+    this->generatePairsAndSubModels("virtualMass", virtualMassModels_);
 
-    this->generatePairsAndSubModels
-    (
-        "lift",
-        liftModels_
-    );
+    this->generatePairsAndSubModels("lift", liftModels_);
 
-    this->generatePairsAndSubModels
-    (
-        "wallLubrication",
-        wallLubricationModels_
-    );
+    this->generatePairsAndSubModels("wallLubrication", wallLubricationModels_);
 
     this->generatePairsAndSubModels
     (
@@ -298,9 +283,11 @@ MomentumTransferPhaseSystem
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::
+Foam::MomentumTransferPhaseSystem<
+    BasePhaseSystem>::
 ~MomentumTransferPhaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -341,12 +328,22 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::momentumTransfer()
     }
 
     // Add the implicit part of the drag force
-    forAllConstIter(KdTable, Kds_, KdIter)
+    forAllConstIter
+    (
+        KdTable,
+        Kds_,
+        KdIter
+    )
     {
         const volScalarField& K(*KdIter());
         const phasePair& pair(this->phasePairs_[KdIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             if (!iter().stationary())
             {
@@ -370,12 +367,22 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::momentumTransfer()
     }
 
     // Add the virtual mass force
-    forAllConstIter(VmTable, Vms_, VmIter)
+    forAllConstIter
+    (
+        VmTable,
+        Vms_,
+        VmIter
+    )
     {
         const volScalarField& Vm(*VmIter());
         const phasePair& pair(this->phasePairs_[VmIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             const phaseModel& phase = iter();
             const phaseModel& otherPhase = iter.otherPhase();
@@ -388,15 +395,10 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::momentumTransfer()
                 const tmp<surfaceScalarField> tphi(phase.phi());
                 const surfaceScalarField& phi = tphi();
 
-                eqn -=
-                    Vm
-                   *(
-                        fvm::ddt(U)
-                      + fvm::div(phi, U)
-                      - fvm::Sp(fvc::div(phi), U)
-                      - otherPhase.DUDt()
-                    )
-                  + this->MRF_.DDt(Vm, U - otherPhase.U());
+                eqn -= Vm
+                        *(fvm::ddt(U) + fvm::div(phi, U)
+                           - fvm::Sp(fvc::div(phi), U) - otherPhase.DUDt())
+                    + this->MRF_.DDt(Vm, U - otherPhase.U());
             }
         }
     }
@@ -447,33 +449,39 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::momentumTransferf()
                 phasei,
                 new fvVectorMatrix
                 (
-                    fvm::div(phase.phi(), U)
-                  - fvm::Sp(fvc::div(phase.phi()), U)
-                  + this->MRF().DDt(U)
+                    fvm::div(phase.phi(), U) - fvm::Sp(fvc::div(phase.phi()), U)
+                    + this->MRF().DDt(U)
                 )
             );
         }
     }
 
     // Add the virtual mass force
-    forAllConstIter(VmTable, Vms_, VmIter)
+    forAllConstIter
+    (
+        VmTable,
+        Vms_,
+        VmIter
+    )
     {
         const volScalarField& Vm(*VmIter());
         const phasePair& pair(this->phasePairs_[VmIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             const phaseModel& phase = iter();
             const phaseModel& otherPhase = iter.otherPhase();
 
             if (!phase.stationary())
             {
-                *eqns[phase.name()] -=
-                    Vm
-                   *(
-                        UgradUs[phase.index()]
-                      - (UgradUs[otherPhase.index()] & otherPhase.U())
-                    );
+                *eqns[phase.name()] -= Vm
+                    *(UgradUs[phase.index()]
+                       - (UgradUs[otherPhase.index()] & otherPhase.U()));
             }
         }
     }
@@ -492,24 +500,44 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::AFfs() const
     PtrList<surfaceScalarField> AFfs(this->phaseModels_.size());
 
     // Add the implicit part of the drag force
-    forAllConstIter(KdfTable, Kdfs_, KdfIter)
+    forAllConstIter
+    (
+        KdfTable,
+        Kdfs_,
+        KdfIter
+    )
     {
         const surfaceScalarField& Kf(*KdfIter());
         const phasePair& pair(this->phasePairs_[KdfIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             this->addField(iter(), "AFf", Kf, AFfs);
         }
     }
 
     // Add the implicit part of the virtual mass force
-    forAllConstIter(VmfTable, Vmfs_, VmfIter)
+    forAllConstIter
+    (
+        VmfTable,
+        Vmfs_,
+        VmfIter
+    )
     {
         const surfaceScalarField& Vmf(*VmfIter());
         const phasePair& pair(this->phasePairs_[VmfIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             this->addField(iter(), "AFf", byDt(Vmf), AFfs);
         }
@@ -555,7 +583,7 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFs
         (
             pair.phase2(),
             "phiF",
-          - fvc::flux(rAUs[pair.phase2().index()]*F),
+            -fvc::flux(rAUs[pair.phase2().index()]*F),
             phiFs
         );
     }
@@ -569,8 +597,10 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFs
     )
     {
         const volVectorField F(wallLubricationModelIter()->F<vector>());
-        const phasePair&
-            pair(this->phasePairs_[wallLubricationModelIter.key()]);
+        const phasePair& pair
+        (
+            this->phasePairs_[wallLubricationModelIter.key()]
+        );
 
         this->addField
         (
@@ -583,7 +613,7 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFs
         (
             pair.phase2(),
             "phiF",
-          - fvc::flux(rAUs[pair.phase2().index()]*F),
+            -fvc::flux(rAUs[pair.phase2().index()]*F),
             phiFs
         );
     }
@@ -606,13 +636,13 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFs
 
         this->addField(phase, "phiF", pPrimeByAf*snGradAlpha1, phiFs);
 
-        const bool implicitPhasePressure =
-            this->mesh_.solverDict(phase.volScalarField::name()).
-            template lookupOrDefault<Switch>
-            (
-                "implicitPhasePressure",
-                false
-            );
+        const bool implicitPhasePressure
+            = this->mesh_.solverDict(phase.volScalarField::name())
+                  .template lookupOrDefault<Switch>
+                  (
+                      "implicitPhasePressure",
+                      false
+                  );
 
         if (implicitPhasePressure)
         {
@@ -628,8 +658,10 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFs
         turbulentDispersionModelIter
     )
     {
-        const phasePair&
-            pair(this->phasePairs_[turbulentDispersionModelIter.key()]);
+        const phasePair& pair
+        (
+            this->phasePairs_[turbulentDispersionModelIter.key()]
+        );
 
         const volScalarField D(turbulentDispersionModelIter()->D());
 
@@ -648,7 +680,7 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFs
         );
 
         this->addField(pair.phase1(), "phiF", DByA1f*snGradAlpha1, phiFs);
-        this->addField(pair.phase2(), "phiF", - DByA2f*snGradAlpha1, phiFs);
+        this->addField(pair.phase2(), "phiF", -DByA2f*snGradAlpha1, phiFs);
 
         if (DByAfs_.found(pair.phase1().name()))
         {
@@ -675,22 +707,30 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFfs
     PtrList<surfaceScalarField> phiFfs(this->phaseModels_.size());
 
     // Add the explicit part of the virtual mass force
-    forAllConstIter(VmfTable, Vmfs_, VmfIter)
+    forAllConstIter
+    (
+        VmfTable,
+        Vmfs_,
+        VmfIter
+    )
     {
         const surfaceScalarField& Vmf(*VmfIter());
         const phasePair& pair(this->phasePairs_[VmfIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             this->addField
             (
                 iter(),
                 "phiFf",
-              - rAUfs[iter().index()]*Vmf
-               *(
-                   byDt(this->MRF().absolute(iter().phi()().oldTime()))
-                 + iter.otherPhase().DUDtf()
-                ),
+                -rAUfs[iter().index()]*Vmf
+                    *(byDt(this->MRF().absolute(iter().phi()().oldTime()))
+                       + iter.otherPhase().DUDtf()),
                 phiFfs
             );
         }
@@ -718,7 +758,7 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFfs
         (
             pair.phase2(),
             "phiFf",
-          - rAUfs[pair.phase2().index()]*Ff,
+            -rAUfs[pair.phase2().index()]*Ff,
             phiFfs
         );
     }
@@ -732,8 +772,10 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFfs
     )
     {
         const surfaceScalarField Ff(wallLubricationModelIter()->Ff());
-        const phasePair&
-            pair(this->phasePairs_[wallLubricationModelIter.key()]);
+        const phasePair& pair
+        (
+            this->phasePairs_[wallLubricationModelIter.key()]
+        );
 
         this->addField
         (
@@ -746,7 +788,7 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFfs
         (
             pair.phase2(),
             "phiFf",
-          - rAUfs[pair.phase2().index()]*Ff,
+            -rAUfs[pair.phase2().index()]*Ff,
             phiFfs
         );
     }
@@ -769,13 +811,13 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFfs
 
         this->addField(phase, "phiFf", pPrimeByAf*snGradAlpha1, phiFfs);
 
-        const bool implicitPhasePressure =
-            this->mesh_.solverDict(phase.volScalarField::name()).
-            template lookupOrDefault<Switch>
-            (
-                "implicitPhasePressure",
-                false
-            );
+        const bool implicitPhasePressure
+            = this->mesh_.solverDict(phase.volScalarField::name())
+                  .template lookupOrDefault<Switch>
+                  (
+                      "implicitPhasePressure",
+                      false
+                  );
 
         if (implicitPhasePressure)
         {
@@ -791,8 +833,10 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFfs
         turbulentDispersionModelIter
     )
     {
-        const phasePair&
-            pair(this->phasePairs_[turbulentDispersionModelIter.key()]);
+        const phasePair& pair
+        (
+            this->phasePairs_[turbulentDispersionModelIter.key()]
+        );
 
         const volScalarField D(turbulentDispersionModelIter()->D());
 
@@ -811,7 +855,7 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiFfs
         );
 
         this->addField(pair.phase1(), "phiFf", DByAf1*snGradAlpha1, phiFfs);
-        this->addField(pair.phase2(), "phiFf", - DByAf2*snGradAlpha1, phiFfs);
+        this->addField(pair.phase2(), "phiFf", -DByAf2*snGradAlpha1, phiFfs);
 
         if (DByAfs_.found(pair.phase1().name()))
         {
@@ -838,19 +882,29 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiKdPhis
     PtrList<surfaceScalarField> phiKdPhis(this->phaseModels_.size());
 
     // Add the explicit part of the drag force
-    forAllConstIter(KdTable, Kds_, KdIter)
+    forAllConstIter
+    (
+        KdTable,
+        Kds_,
+        KdIter
+    )
     {
         const volScalarField& K(*KdIter());
         const phasePair& pair(this->phasePairs_[KdIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             this->addField
             (
                 iter(),
                 "phiKdPhi",
-              - fvc::interpolate(rAUs[iter().index()]*K)
-               *this->MRF().absolute(iter.otherPhase().phi()),
+                -fvc::interpolate(rAUs[iter().index()]*K)
+                    *this->MRF().absolute(iter.otherPhase().phi()),
                 phiKdPhis
             );
         }
@@ -880,19 +934,29 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::phiKdPhifs
     PtrList<surfaceScalarField> phiKdPhifs(this->phaseModels_.size());
 
     // Add the explicit part of the drag force
-    forAllConstIter(KdfTable, Kdfs_, KdfIter)
+    forAllConstIter
+    (
+        KdfTable,
+        Kdfs_,
+        KdfIter
+    )
     {
         const surfaceScalarField& Kf(*KdfIter());
         const phasePair& pair(this->phasePairs_[KdfIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             this->addField
             (
                 iter(),
                 "phiKdPhif",
-              - rAUfs[iter().index()]*Kf
-               *this->MRF().absolute(iter.otherPhase().phi()),
+                -rAUfs[iter().index()]*Kf
+                    *this->MRF().absolute(iter.otherPhase().phi()),
                 phiKdPhifs
             );
         }
@@ -922,18 +986,28 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::KdUByAs
     PtrList<volVectorField> KdUByAs(this->phaseModels_.size());
 
     // Add the explicit part of the drag force
-    forAllConstIter(KdTable, Kds_, KdIter)
+    forAllConstIter
+    (
+        KdTable,
+        Kds_,
+        KdIter
+    )
     {
         const volScalarField& K(*KdIter());
         const phasePair& pair(this->phasePairs_[KdIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             this->addField
             (
                 iter(),
                 "KdUByA",
-              - rAUs[iter().index()]*K*iter.otherPhase().U(),
+                -rAUs[iter().index()]*K*iter.otherPhase().U(),
                 KdUByAs
             );
         }
@@ -968,7 +1042,7 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::ddtCorrByAs
         (
             phasei,
             this->MRF().absolute(phase.phi()().oldTime())
-          - fvc::flux(phase.U()().oldTime())
+                - fvc::flux(phase.U()().oldTime())
         );
     }
 
@@ -986,8 +1060,8 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::ddtCorrByAs
 
         tmp<surfaceScalarField> phiCorrCoeff = pos0(alphafBar - 0.99);
 
-        surfaceScalarField::Boundary& phiCorrCoeffBf =
-            phiCorrCoeff.ref().boundaryFieldRef();
+        surfaceScalarField::Boundary& phiCorrCoeffBf
+            = phiCorrCoeff.ref().boundaryFieldRef();
 
         forAll(this->mesh_.boundary(), patchi)
         {
@@ -1006,9 +1080,13 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::ddtCorrByAs
         (
             phase,
             "ddtCorrByA",
-          - phiCorrCoeff*phiCorrs[phasei]*fvc::interpolate
+            -phiCorrCoeff*phiCorrs[phasei]
+                *fvc::interpolate
             (
-                byDt(alpha.oldTime()*phase.rho()().oldTime()*rAUs[phasei])
+                byDt
+                (
+                    alpha.oldTime()*phase.rho()().oldTime()*rAUs[phasei]
+                )
             ),
             ddtCorrByAs
         );
@@ -1017,12 +1095,22 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::ddtCorrByAs
     // Add virtual mass correction
     if (includeVirtualMass)
     {
-        forAllConstIter(VmTable, Vms_, VmIter)
+        forAllConstIter
+        (
+            VmTable,
+            Vms_,
+            VmIter
+        )
         {
             const volScalarField& Vm(*VmIter());
             const phasePair& pair(this->phasePairs_[VmIter.key()]);
 
-            forAllConstIter(phasePair, pair, iter)
+            forAllConstIter
+            (
+                phasePair,
+                pair,
+                iter
+            )
             {
                 const phaseModel& phase = iter();
                 const phaseModel& otherPhase = iter.otherPhase();
@@ -1031,13 +1119,11 @@ Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::ddtCorrByAs
                 (
                     iter(),
                     "ddtCorrByA",
-                  - fvc::interpolate(Vm*byDt(rAUs[phase.index()]))
-                   *(
-                       phiCorrs[phase.index()]
-                     + this->MRF().absolute(otherPhase.phi())
-                     - fvc::flux(otherPhase.U())
-                     - phiCorrs[otherPhase.index()]
-                    ),
+                    -fvc::interpolate(Vm*byDt(rAUs[phase.index()]))
+                        *(phiCorrs[phase.index()]
+                           + this->MRF().absolute(otherPhase.phi())
+                           - fvc::flux(otherPhase.U())
+                           - phiCorrs[otherPhase.index()]),
                     ddtCorrByAs
                 );
             }
@@ -1064,20 +1150,17 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialElimination
 
     forAll(phases, phasei)
     {
-        KdByAs.set
-        (
-            phasei,
-            new PtrList<volScalarField>(phases.size())
-        );
+        KdByAs.set(phasei, new PtrList<volScalarField>(phases.size()));
 
-        phiKds.set
-        (
-            phasei,
-            new PtrList<surfaceScalarField>(phases.size())
-        );
+        phiKds.set(phasei, new PtrList<surfaceScalarField>(phases.size()));
     }
 
-    forAllConstIter(KdTable, Kds_, KdIter)
+    forAllConstIter
+    (
+        KdTable,
+        Kds_,
+        KdIter
+    )
     {
         const volScalarField& K(*KdIter());
         const phasePair& pair(this->phasePairs_[KdIter.key()]);
@@ -1089,14 +1172,14 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialElimination
         (
             pair.phase2(),
             "KdByA",
-          - rAUs[phase1i]*K,
+            -rAUs[phase1i]*K,
             KdByAs[phase1i]
         );
         this->addField
         (
             pair.phase1(),
             "KdByA",
-          - rAUs[phase2i]*K,
+            -rAUs[phase2i]*K,
             KdByAs[phase2i]
         );
 
@@ -1126,13 +1209,13 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialElimination
     }
 
     // Decompose
-    for (label i = 0; i < phases.size(); ++ i)
+    for (label i = 0; i < phases.size(); ++i)
     {
-        for (label j = i + 1; j < phases.size(); ++ j)
+        for (label j = i + 1; j < phases.size(); ++j)
         {
             KdByAs[i][j] /= KdByAs[i][i];
             phiKds[i][j] /= phiKds[i][i];
-            for (label k = i + 1; k < phases.size(); ++ k)
+            for (label k = i + 1; k < phases.size(); ++k)
             {
                 KdByAs[j][k] -= KdByAs[j][i]*KdByAs[i][k];
                 phiKds[j][k] -= phiKds[j][i]*phiKds[i][k];
@@ -1142,7 +1225,7 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialElimination
     {
         volScalarField detKdByAs(KdByAs[0][0]);
         surfaceScalarField detPhiKdfs(phiKds[0][0]);
-        for (label i = 1; i < phases.size(); ++ i)
+        for (label i = 1; i < phases.size(); ++i)
         {
             detKdByAs *= KdByAs[i][i];
             detPhiKdfs *= phiKds[i][i];
@@ -1152,22 +1235,22 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialElimination
     }
 
     // Solve for the velocities and fluxes
-    for (label i = 1; i < phases.size(); ++ i)
+    for (label i = 1; i < phases.size(); ++i)
     {
         if (!phases[i].stationary())
         {
-            for (label j = 0; j < i; j ++)
+            for (label j = 0; j < i; j++)
             {
                 phases[i].URef() -= KdByAs[i][j]*phases[j].U();
                 phases[i].phiRef() -= phiKds[i][j]*phases[j].phi();
             }
         }
     }
-    for (label i = phases.size() - 1; i >= 0; i --)
+    for (label i = phases.size() - 1; i >= 0; i--)
     {
         if (!phases[i].stationary())
         {
-            for (label j = phases.size() - 1; j > i; j --)
+            for (label j = phases.size() - 1; j > i; j--)
             {
                 phases[i].URef() -= KdByAs[i][j]*phases[j].U();
                 phases[i].phiRef() -= phiKds[i][j]*phases[j].phi();
@@ -1194,14 +1277,15 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialEliminationf
 
     forAll(phases, phasei)
     {
-        phiKdfs.set
-        (
-            phasei,
-            new PtrList<surfaceScalarField>(phases.size())
-        );
+        phiKdfs.set(phasei, new PtrList<surfaceScalarField>(phases.size()));
     }
 
-    forAllConstIter(KdfTable, Kdfs_, KdfIter)
+    forAllConstIter
+    (
+        KdfTable,
+        Kdfs_,
+        KdfIter
+    )
     {
         const surfaceScalarField& K(*KdfIter());
         const phasePair& pair(this->phasePairs_[KdfIter.key()]);
@@ -1213,14 +1297,14 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialEliminationf
         (
             pair.phase2(),
             "phiKdf",
-          - rAUfs[phase1i]*K,
+            -rAUfs[phase1i]*K,
             phiKdfs[phase1i]
         );
         this->addField
         (
             pair.phase1(),
             "phiKdf",
-          - rAUfs[phase2i]*K,
+            -rAUfs[phase2i]*K,
             phiKdfs[phase2i]
         );
     }
@@ -1233,12 +1317,12 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialEliminationf
     }
 
     // Decompose
-    for (label i = 0; i < phases.size(); ++ i)
+    for (label i = 0; i < phases.size(); ++i)
     {
-        for (label j = i + 1; j < phases.size(); ++ j)
+        for (label j = i + 1; j < phases.size(); ++j)
         {
             phiKdfs[i][j] /= phiKdfs[i][i];
-            for (label k = i + 1; k < phases.size(); ++ k)
+            for (label k = i + 1; k < phases.size(); ++k)
             {
                 phiKdfs[j][k] -= phiKdfs[j][i]*phiKdfs[i][k];
             }
@@ -1246,7 +1330,7 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialEliminationf
     }
     {
         surfaceScalarField detPhiKdfs(phiKdfs[0][0]);
-        for (label i = 1; i < phases.size(); ++ i)
+        for (label i = 1; i < phases.size(); ++i)
         {
             detPhiKdfs *= phiKdfs[i][i];
         }
@@ -1254,21 +1338,21 @@ void Foam::MomentumTransferPhaseSystem<BasePhaseSystem>::partialEliminationf
     }
 
     // Solve for the fluxes
-    for (label i = 1; i < phases.size(); ++ i)
+    for (label i = 1; i < phases.size(); ++i)
     {
         if (!phases[i].stationary())
         {
-            for (label j = 0; j < i; j ++)
+            for (label j = 0; j < i; j++)
             {
                 phases[i].phiRef() -= phiKdfs[i][j]*phases[j].phi();
             }
         }
     }
-    for (label i = phases.size() - 1; i >= 0; i --)
+    for (label i = phases.size() - 1; i >= 0; i--)
     {
         if (!phases[i].stationary())
         {
-            for (label j = phases.size() - 1; j > i; j --)
+            for (label j = phases.size() - 1; j > i; j--)
             {
                 phases[i].phiRef() -= phiKdfs[i][j]*phases[j].phi();
             }

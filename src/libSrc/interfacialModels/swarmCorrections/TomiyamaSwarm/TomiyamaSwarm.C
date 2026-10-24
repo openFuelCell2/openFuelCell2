@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace swarmCorrections
 {
-    defineTypeNameAndDebug(TomiyamaSwarm, 0);
-    addToRunTimeSelectionTable
-    (
-        swarmCorrection,
-        TomiyamaSwarm,
-        dictionary
-    );
+defineTypeNameAndDebug(TomiyamaSwarm, 0);
+addToRunTimeSelectionTable(swarmCorrection, TomiyamaSwarm, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -64,13 +58,15 @@ Foam::swarmCorrections::TomiyamaSwarm::TomiyamaSwarm
         )
     ),
     l_("l", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::swarmCorrections::TomiyamaSwarm::~TomiyamaSwarm()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -78,8 +74,11 @@ Foam::swarmCorrections::TomiyamaSwarm::~TomiyamaSwarm()
 Foam::tmp<Foam::volScalarField>
 Foam::swarmCorrections::TomiyamaSwarm::Cs() const
 {
-    return
-        pow(max(this->pair_.continuous(), residualAlpha_), scalar(3) - 2*l_);
+    return pow
+    (
+        max(this->pair_.continuous(), residualAlpha_),
+        scalar(3) - 2*l_
+    );
 }
 
 

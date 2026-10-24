@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "relativeVelocityModel.H"
@@ -32,8 +16,8 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(relativeVelocityModel, 0);
-    defineRunTimeSelectionTable(relativeVelocityModel, dictionary);
+defineTypeNameAndDebug(relativeVelocityModel, 0);
+defineRunTimeSelectionTable(relativeVelocityModel, dictionary);
 }
 
 // * * * * * * * * * * * * * Private Member Functions   * * * * * * * * * * * //
@@ -93,7 +77,8 @@ Foam::relativeVelocityModel::relativeVelocityModel
         dimensionedVector("Udm", dimVelocity, Zero),
         UdmPatchFieldTypes()
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
@@ -108,35 +93,29 @@ Foam::autoPtr<Foam::relativeVelocityModel> Foam::relativeVelocityModel::New
 
     Info<< "Selecting relative velocity model " << modelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(modelType);
+    auto* ctorPtr = dictionaryConstructorTable(modelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown time scale model type " << modelType
+        FatalErrorInFunction << "Unknown time scale model type " << modelType
             << ", constructor not in hash table" << nl << nl
             << "    Valid time scale model types are:" << nl
             << dictionaryConstructorTablePtr_->sortedToc()
             << abort(FatalError);
     }
 
-    return
-        autoPtr<relativeVelocityModel>
-        (
-            ctorPtr
-            (
-                dict.optionalSubDict(modelType + "Coeffs"),
-                mixture
-            )
-        );
+    return autoPtr<relativeVelocityModel>
+    (
+        ctorPtr(dict.optionalSubDict(modelType + "Coeffs"), mixture)
+    );
 }
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::relativeVelocityModel::~relativeVelocityModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -149,19 +128,15 @@ tmp<volScalarField> Foam::relativeVelocityModel::rho() const
 
 tmp<volSymmTensorField> Foam::relativeVelocityModel::tauDm() const
 {
-    volScalarField betac(alphac_*rhoc_);
-    volScalarField betad(alphad_*rhod_);
+    volScalarField betac(alphac_ * rhoc_);
+    volScalarField betad(alphad_ * rhod_);
 
     // Calculate the relative velocity of the continuous phase w.r.t the mean
     volVectorField Ucm(betad*Udm_/betac);
 
     return tmp<volSymmTensorField>
     (
-        new volSymmTensorField
-        (
-            "tauDm",
-            betad*sqr(Udm_) + betac*sqr(Ucm)
-        )
+        new volSymmTensorField("tauDm", betad*sqr(Udm_) + betac*sqr(Ucm))
     );
 }
 

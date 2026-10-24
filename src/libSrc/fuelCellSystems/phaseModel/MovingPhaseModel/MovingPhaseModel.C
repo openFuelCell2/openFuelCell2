@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "MovingPhaseModel.H"
@@ -213,7 +197,8 @@ Foam::MovingPhaseModel<BasePhaseModel>::MovingPhaseModel
 
 template<class BasePhaseModel>
 Foam::MovingPhaseModel<BasePhaseModel>::~MovingPhaseModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -229,7 +214,7 @@ void Foam::MovingPhaseModel<BasePhaseModel>::correct()
 
     continuityErrorFlow_ = fvc::ddt(*this, rho) + fvc::div(alphaRhoPhi_);
 
-    continuityErrorSources_ = - (this->fluid().fvOptions()(*this, rho)&rho);
+    continuityErrorSources_ = -(this->fluid().fvOptions()(*this, rho) & rho);
 }
 
 
@@ -284,27 +269,23 @@ bool Foam::MovingPhaseModel<BasePhaseModel>::stationary() const
 
 
 template<class BasePhaseModel>
-Foam::tmp<Foam::fvVectorMatrix>
-Foam::MovingPhaseModel<BasePhaseModel>::UEqn()
+Foam::tmp<Foam::fvVectorMatrix> Foam::MovingPhaseModel<BasePhaseModel>::UEqn()
 {
     const volScalarField& alpha = *this;
     const tmp<volScalarField> trho(this->thermo().rho());
     const volScalarField& rho = trho();
 
-    return
-    (
-        fvm::ddt(alpha, rho, U_)
-      + fvm::div(alphaRhoPhi_, U_)
-      + fvm::SuSp(- this->continuityError(), U_)
-      + this->fluid().MRF().DDt(alpha*rho, U_)
-      + turbulence_->divDevRhoReff(U_)
+    return (
+        fvm::ddt(alpha, rho, U_) + fvm::div(alphaRhoPhi_, U_)
+        + fvm::SuSp(-this->continuityError(), U_)
+        + this->fluid().MRF().DDt(alpha*rho, U_)
+        + turbulence_->divDevRhoReff(U_)
     );
 }
 
 
 template<class BasePhaseModel>
-Foam::tmp<Foam::fvVectorMatrix>
-Foam::MovingPhaseModel<BasePhaseModel>::UfEqn()
+Foam::tmp<Foam::fvVectorMatrix> Foam::MovingPhaseModel<BasePhaseModel>::UfEqn()
 {
     // As the "normal" U-eqn but without the ddt terms
 
@@ -312,13 +293,11 @@ Foam::MovingPhaseModel<BasePhaseModel>::UfEqn()
     const tmp<volScalarField> trho(this->thermo().rho());
     const volScalarField& rho = trho();
 
-    return
-    (
-        fvm::div(alphaRhoPhi_, U_)
-      - fvm::Sp(fvc::div(alphaRhoPhi_), U_)
-      + fvm::SuSp(- this->continuityErrorSources(), U_)
-      + this->fluid().MRF().DDt(alpha*rho, U_)
-      + turbulence_->divDevRhoReff(U_)
+    return (
+        fvm::div(alphaRhoPhi_, U_) - fvm::Sp(fvc::div(alphaRhoPhi_), U_)
+        + fvm::SuSp(-this->continuityErrorSources(), U_)
+        + this->fluid().MRF().DDt(alpha*rho, U_)
+        + turbulence_->divDevRhoReff(U_)
     );
 }
 
@@ -332,8 +311,7 @@ Foam::MovingPhaseModel<BasePhaseModel>::U() const
 
 
 template<class BasePhaseModel>
-Foam::volVectorField&
-Foam::MovingPhaseModel<BasePhaseModel>::URef()
+Foam::volVectorField& Foam::MovingPhaseModel<BasePhaseModel>::URef()
 {
     return U_;
 }
@@ -348,8 +326,7 @@ Foam::MovingPhaseModel<BasePhaseModel>::phi() const
 
 
 template<class BasePhaseModel>
-Foam::surfaceScalarField&
-Foam::MovingPhaseModel<BasePhaseModel>::phiRef()
+Foam::surfaceScalarField& Foam::MovingPhaseModel<BasePhaseModel>::phiRef()
 {
     return phi_;
 }
@@ -364,8 +341,7 @@ Foam::MovingPhaseModel<BasePhaseModel>::alphaPhi() const
 
 
 template<class BasePhaseModel>
-Foam::surfaceScalarField&
-Foam::MovingPhaseModel<BasePhaseModel>::alphaPhiRef()
+Foam::surfaceScalarField& Foam::MovingPhaseModel<BasePhaseModel>::alphaPhiRef()
 {
     return alphaPhi_;
 }
@@ -443,12 +419,11 @@ Foam::MovingPhaseModel<BasePhaseModel>::K() const
 {
     if (!K_.valid())
     {
-        K_ =
-            new volScalarField
-            (
-                IOobject::groupName("K", this->name()),
-                0.5*magSqr(this->U())
-            );
+        K_ = new volScalarField
+        (
+            IOobject::groupName("K", this->name()),
+            0.5*magSqr(this->U())
+        );
     }
 
     return tmp<volScalarField>(K_());

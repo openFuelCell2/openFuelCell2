@@ -57,18 +57,14 @@ class uniformBinary
     public daughterSizeDistributionModel
 {
 public:
-
     //- Runtime type information
     TypeName("uniformBinary");
 
 
-    // Constructor
+        // Constructor
 
-        uniformBinary
-        (
-            const breakupModel& breakup,
-            const dictionary& dict
-        );
+        //- Construct the model from field data and dictionary settings.
+        uniformBinary(const breakupModel& breakup, const dictionary& dict);
 
 
     //- Destructor
@@ -81,7 +77,6 @@ public:
         //  of class k breaks
         virtual dimensionedScalar calcNik(const label i, const label k) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

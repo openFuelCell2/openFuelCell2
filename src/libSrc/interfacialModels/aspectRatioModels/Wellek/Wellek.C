@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace aspectRatioModels
 {
-    defineTypeNameAndDebug(Wellek, 0);
-    addToRunTimeSelectionTable
-    (
-        aspectRatioModel,
-        Wellek,
-        dictionary
-    );
+defineTypeNameAndDebug(Wellek, 0);
+addToRunTimeSelectionTable(aspectRatioModel, Wellek, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,19 +47,20 @@ Foam::aspectRatioModels::Wellek::Wellek
 )
 :
     aspectRatioModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::aspectRatioModels::Wellek::~Wellek()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::aspectRatioModels::Wellek::E() const
+Foam::tmp<Foam::volScalarField> Foam::aspectRatioModels::Wellek::E() const
 {
     return scalar(1)/(scalar(1) + 0.163*pow(pair_.Eo(), 0.757));
 }

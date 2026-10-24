@@ -36,13 +36,8 @@ namespace diameterModels
 {
 namespace coalescenceModels
 {
-    defineTypeNameAndDebug(PrinceBlanch, 0);
-    addToRunTimeSelectionTable
-    (
-        coalescenceModel,
-        PrinceBlanch,
-        dictionary
-    );
+defineTypeNameAndDebug(PrinceBlanch, 0);
+addToRunTimeSelectionTable(coalescenceModel, PrinceBlanch, dictionary);
 }
 }
 }
@@ -51,8 +46,7 @@ using Foam::constant::mathematical::pi;
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::diameterModels::coalescenceModels::PrinceBlanch::
-PrinceBlanch
+Foam::diameterModels::coalescenceModels::PrinceBlanch::PrinceBlanch
 (
     const populationBalanceModel& popBal,
     const dictionary& dict
@@ -65,7 +59,8 @@ PrinceBlanch
     turbulentCollisions_(dict.lookup("turbulentCollisions")),
     buoyantCollisions_(dict.lookup("buoyantCollisions")),
     laminarShearCollisions_(dict.lookup("laminarShearCollisions"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -81,8 +76,8 @@ addToCoalescenceRate
     const phaseModel& continuousPhase = popBal_.continuousPhase();
     const sizeGroup& fi = *popBal_.sizeGroups()[i];
     const sizeGroup& fj = *popBal_.sizeGroups()[j];
-    const uniformDimensionedVectorField& g =
-        popBal_.mesh().lookupObject<uniformDimensionedVectorField>("g");
+    const uniformDimensionedVectorField& g
+        = popBal_.mesh().lookupObject<uniformDimensionedVectorField>("g");
 
     dimensionedScalar rij(1.0/(1.0/fi.d() + 1.0/fj.d()));
 
@@ -90,57 +85,54 @@ addToCoalescenceRate
     (
         exp
         (
-          - sqrt
+            -sqrt
             (
                 pow3(rij)*continuousPhase.rho()
-               /(16.0*popBal_.sigmaWithContinuousPhase(fi.phase()))
+                /(16.0*popBal_.sigmaWithContinuousPhase(fi.phase()))
             )
-           *log(h0_/hf_)
-           *cbrt(popBal_.continuousTurbulence().epsilon())/pow(rij, 2.0/3.0)
+            *log(h0_/hf_)*cbrt(popBal_.continuousTurbulence().epsilon())
+            /pow(rij, 2.0/3.0)
         )
     );
 
     if (turbulentCollisions_)
     {
-        coalescenceRate +=
-            (
-                C1_*pi*sqr(fi.d() + fj.d())
-               *cbrt(popBal_.continuousTurbulence().epsilon())
-               *sqrt(pow(fi.d(), 2.0/3.0) + pow(fj.d(), 2.0/3.0))
-            )
-           *collisionEfficiency;
+        coalescenceRate
+            += (C1_*pi*sqr(fi.d() + fj.d())
+                *cbrt(popBal_.continuousTurbulence().epsilon())
+                *sqrt(pow(fi.d(), 2.0/3.0) + pow(fj.d(), 2.0/3.0)))
+            *collisionEfficiency;
     }
 
     if (buoyantCollisions_)
     {
         dimensionedScalar Sij(pi/4.0*sqr(fi.d() + fj.d()));
 
-        coalescenceRate +=
-            (
-                Sij
-               *mag
+        coalescenceRate
+            += (Sij
+                *mag
                 (
                     sqrt
                     (
                         2.14*popBal_.sigmaWithContinuousPhase(fi.phase())
-                       /(continuousPhase.rho()*fi.d()) + 0.505*mag(g)*fi.d()
+                            /(continuousPhase.rho()*fi.d())
+                        + 0.505*mag(g)*fi.d()
                     )
-                  - sqrt
+                    - sqrt
                     (
                         2.14*popBal_.sigmaWithContinuousPhase(fi.phase())
-                       /(continuousPhase.rho()*fj.d()) + 0.505*mag(g)*fj.d()
+                            /(continuousPhase.rho()*fj.d())
+                        + 0.505*mag(g)*fj.d()
                     )
-                )
-            )
-           *collisionEfficiency;
+                ))
+            *collisionEfficiency;
     }
 
     if (laminarShearCollisions_)
     {
         FatalErrorInFunction
             << "Laminar shear collision contribution not implemented for "
-            << this->type() << " coalescence model."
-            << exit(FatalError);
+            << this->type() << " coalescence model." << exit(FatalError);
     }
 }
 

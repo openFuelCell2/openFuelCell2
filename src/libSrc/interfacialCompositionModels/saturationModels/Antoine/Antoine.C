@@ -32,11 +32,10 @@ namespace Foam
 {
 namespace saturationModels
 {
-    defineTypeNameAndDebug(Antoine, 0);
-    addToRunTimeSelectionTable(saturationModel, Antoine, dictionary);
+defineTypeNameAndDebug(Antoine, 0);
+addToRunTimeSelectionTable(saturationModel, Antoine, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,58 +49,46 @@ Foam::saturationModels::Antoine::Antoine
     A_("A", dimless, dict),
     B_("B", dimTemperature, dict),
     C_("C", dimTemperature, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::saturationModels::Antoine::~Antoine()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::Antoine::pSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::Antoine::pSat(const volScalarField& T) const
 {
-    return
-        dimensionedScalar("one", dimPressure, 1)
-       *exp(A_ + B_/(C_ + T));
+    return dimensionedScalar("one", dimPressure, 1)*exp(A_ + B_/(C_ + T));
 }
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::Antoine::pSatPrime
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::Antoine::pSatPrime(const volScalarField& T) const
 {
-    return - pSat(T)*B_/sqr(C_ + T);
+    return -pSat(T)*B_/sqr(C_ + T);
 }
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::Antoine::lnPSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::Antoine::lnPSat(const volScalarField& T) const
 {
     return A_ + B_/(C_ + T);
 }
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::Antoine::Tsat
-(
-    const volScalarField& p
-) const
+Foam::saturationModels::Antoine::Tsat(const volScalarField& p) const
 {
-    return
-        B_/(log(p*dimensionedScalar("one", dimless/dimPressure, 1)) - A_)
-      - C_;
+    return B_
+        /(log(p*dimensionedScalar("one", dimless/dimPressure, 1)) - A_)
+        - C_;
 }
 
 

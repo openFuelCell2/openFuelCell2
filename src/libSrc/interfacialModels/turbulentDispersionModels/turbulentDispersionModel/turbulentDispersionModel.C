@@ -35,14 +35,13 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(turbulentDispersionModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(turbulentDispersionModel, 0);
-    defineRunTimeSelectionTable(turbulentDispersionModel, dictionary);
+defineTypeNameAndDebug(turbulentDispersionModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(turbulentDispersionModel, 0);
+defineRunTimeSelectionTable(turbulentDispersionModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::turbulentDispersionModel::dimD(1, -1, -2, 0, 0);
 const Foam::dimensionSet Foam::turbulentDispersionModel::dimF(1, -2, -2, 0, 0);
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,13 +52,15 @@ Foam::turbulentDispersionModel::turbulentDispersionModel
 )
 :
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::turbulentDispersionModel::~turbulentDispersionModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -67,27 +68,24 @@ Foam::turbulentDispersionModel::~turbulentDispersionModel()
 const Foam::phaseCompressibleTurbulenceModel&
 Foam::turbulentDispersionModel::continuousTurbulence() const
 {
-    return
-        pair_.phase1().mesh().lookupObject<phaseCompressibleTurbulenceModel>
+    return pair_.phase1().mesh().lookupObject<phaseCompressibleTurbulenceModel>
+    (
+        IOobject::groupName
         (
-            IOobject::groupName
-            (
-                turbulenceModel::propertiesName,
-                pair_.continuous().name()
-            )
-        );
+            turbulenceModel::propertiesName,
+            pair_.continuous().name()
+        )
+    );
 }
 
 
-Foam::tmp<Foam::volVectorField>
-Foam::turbulentDispersionModel::F() const
+Foam::tmp<Foam::volVectorField> Foam::turbulentDispersionModel::F() const
 {
     return D()*fvc::grad(pair_.dispersed());
 }
 
 
-Foam::tmp<Foam::surfaceScalarField>
-Foam::turbulentDispersionModel::Ff() const
+Foam::tmp<Foam::surfaceScalarField> Foam::turbulentDispersionModel::Ff() const
 {
     return fvc::interpolate(D())*fvc::snGrad(pair_.dispersed());
 }

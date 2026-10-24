@@ -53,7 +53,6 @@ namespace diameterModels
 class breakupModel
 {
 protected:
-
     // Protected data
 
         //- Reference to the populationBalanceModel
@@ -67,77 +66,77 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("breakupModel");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            breakupModel,
-            dictionary,
-            (
-                const populationBalanceModel& popBal,
-                const dictionary& dict
-            ),
-            (popBal, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        breakupModel,
+        dictionary,
+        (const populationBalanceModel& popBal, const dictionary& dict),
+        (popBal, dict)
+    );
 
-
-    //- Class used for the read-construction of
-    //  PtrLists of breakup models
-    class iNew
-    {
-        const populationBalanceModel& popBal_;
-
-    public:
-
-        iNew(const populationBalanceModel& popBal)
-        :
-            popBal_(popBal)
-        {}
-
-        autoPtr<breakupModel> operator()(Istream& is) const
+        //- Class used for the read-construction of
+        //  PtrLists of breakup models
+        class iNew
         {
-            word type(is);
-            dictionary dict(is);
-            return breakupModel::New(type, popBal_, dict);
-        }
-    };
+                //- Population-balance model owning this sub-model or stream factory.
+                const populationBalanceModel& popBal_;
 
+        public:
+                //- Construct a stream factory bound to its owning model.
+                iNew(const populationBalanceModel& popBal)
+                :
+                    popBal_(popBal)
+                {
+                }
 
-    // Constructor
+                //- Construct the selected model from stream data.
+                autoPtr<breakupModel> operator()(Istream& is) const
+                {
+                    word type(is);
+                    dictionary dict(is);
+                    return breakupModel::New(type, popBal_, dict);
+                }
+        };
 
+        // Constructor
+
+        //- Construct the model from field data and dictionary settings.
         breakupModel
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
+        //- Copy the patch field with the supplied internal-field reference.
         autoPtr<breakupModel> clone() const
         {
             NotImplemented;
             return autoPtr<breakupModel>(nullptr);
         }
 
+        // Selector
 
-    // Selector
-
-        static autoPtr<breakupModel> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<breakupModel>
+        New
         (
             const word& type,
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~breakupModel()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -163,13 +162,9 @@ public:
         virtual void correct();
 
         //- Set total breakupRate
-        virtual void setBreakupRate
-        (
-            volScalarField& breakupRate,
-            const label i
-        ) = 0;
+        virtual void setBreakupRate(volScalarField& breakupRate, const label i)
+            = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

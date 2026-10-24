@@ -28,25 +28,21 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::massTransferModel> Foam::massTransferModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::autoPtr<Foam::massTransferModel>
+Foam::massTransferModel::New(const dictionary& dict, const phasePair& pair)
 {
     word massTransferModelType(dict.lookup("type"));
 
-    Info<< "Selecting massTransferModel for "
-        << pair << ": " << massTransferModelType << endl;
+    Info<< "Selecting massTransferModel for " << pair << ": "
+        << massTransferModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(massTransferModelType);
+    auto* ctorPtr = dictionaryConstructorTable(massTransferModelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown massTransferModelType type "
-            << massTransferModelType << endl << endl
+        FatalErrorInFunction << "Unknown massTransferModelType type "
+            << massTransferModelType << endl
+            << endl
             << "Valid massTransferModel types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

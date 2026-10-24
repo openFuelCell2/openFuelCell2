@@ -58,7 +58,6 @@ class noBlending
 
 
 public:
-
     //- Runtime type information
     TypeName("none");
 
@@ -66,11 +65,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and two phases
-        noBlending
-        (
-            const dictionary& dict,
-            const wordList& phaseNames
-        );
+        noBlending(const dictionary& dict, const wordList& phaseNames);
 
 
     //- Destructor
@@ -80,20 +75,13 @@ public:
     // Member Functions
 
         //- Factor for primary phase
-        virtual tmp<volScalarField> f1
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const;
+        virtual tmp<volScalarField>
+        f1(const phaseModel& phase1, const phaseModel& phase2) const;
 
         //- Factor for secondary phase
-        virtual tmp<volScalarField> f2
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const;
+        virtual tmp<volScalarField>
+        f2(const phaseModel& phase1, const phaseModel& phase2) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

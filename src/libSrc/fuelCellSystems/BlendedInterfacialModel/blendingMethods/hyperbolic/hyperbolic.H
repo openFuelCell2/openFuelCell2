@@ -61,7 +61,6 @@ class hyperbolic
 
 
 public:
-
     //- Runtime type information
     TypeName("hyperbolic");
 
@@ -69,11 +68,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a list of phase names
-        hyperbolic
-        (
-            const dictionary& dict,
-            const wordList& phaseNames
-        );
+        hyperbolic(const dictionary& dict, const wordList& phaseNames);
 
 
     //- Destructor
@@ -83,20 +78,13 @@ public:
     // Member Functions
 
         //- Factor for first phase
-        virtual tmp<volScalarField> f1
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const;
+        virtual tmp<volScalarField>
+        f1(const phaseModel& phase1, const phaseModel& phase2) const;
 
         //- Factor for second phase
-        virtual tmp<volScalarField> f2
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const;
+        virtual tmp<volScalarField>
+        f2(const phaseModel& phase1, const phaseModel& phase2) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

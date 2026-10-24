@@ -51,7 +51,8 @@ alphatPhaseChangeWallFunctionFvPatchScalarField
     fixedValueFvPatchScalarField(p, iF),
     dmdt_(p.size(), 0),
     mDotL_(p.size(), 0)
-{}
+{
+}
 
 
 alphatPhaseChangeWallFunctionFvPatchScalarField::
@@ -90,7 +91,8 @@ alphatPhaseChangeWallFunctionFvPatchScalarField
     fixedValueFvPatchScalarField(ptf, p, iF, mapper),
     dmdt_(ptf.dmdt_, mapper),
     mDotL_(ptf.mDotL_, mapper)
-{}
+{
+}
 
 
 alphatPhaseChangeWallFunctionFvPatchScalarField::
@@ -102,7 +104,8 @@ alphatPhaseChangeWallFunctionFvPatchScalarField
     fixedValueFvPatchScalarField(awfpsf, awfpsf.internalField()),
     dmdt_(awfpsf.dmdt_),
     mDotL_(awfpsf.mDotL_)
-{}
+{
+}
 
 
 alphatPhaseChangeWallFunctionFvPatchScalarField::
@@ -115,13 +118,13 @@ alphatPhaseChangeWallFunctionFvPatchScalarField
     fixedValueFvPatchScalarField(awfpsf, iF),
     dmdt_(awfpsf.dmdt_),
     mDotL_(awfpsf.mDotL_)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void alphatPhaseChangeWallFunctionFvPatchScalarField::
-write(Ostream& os) const
+void alphatPhaseChangeWallFunctionFvPatchScalarField::write(Ostream& os) const
 {
     fvPatchField<scalar>::write(os);
     dmdt_.writeEntry("dmdt", os);

@@ -33,21 +33,16 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(dragModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(dragModel, 0);
-    defineRunTimeSelectionTable(dragModel, dictionary);
+defineTypeNameAndDebug(dragModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(dragModel, 0);
+defineRunTimeSelectionTable(dragModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::dragModel::dimK(1, -3, -1, 0, 0);
 
-
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::dragModel::dragModel
-(
-    const phasePair& pair,
-    const bool registerObject
-)
+Foam::dragModel::dragModel(const phasePair& pair, const bool registerObject)
 :
     regIOobject
     (
@@ -62,7 +57,8 @@ Foam::dragModel::dragModel
         )
     ),
     pair_(pair)
-{}
+{
+}
 
 
 Foam::dragModel::dragModel
@@ -87,32 +83,25 @@ Foam::dragModel::dragModel
     pair_(pair),
     swarmCorrection_
     (
-        swarmCorrection::New
-        (
-            dict.subDict("swarmCorrection"),
-            pair
-        )
+        swarmCorrection::New(dict.subDict("swarmCorrection"), pair)
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModel::~dragModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField> Foam::dragModel::Ki() const
 {
-    return
-        0.75
-       *CdRe()
-       *swarmCorrection_->Cs()
-       *pair_.continuous().rho()
-       *pair_.continuous().nu()
-       /sqr(pair_.dispersed().d());
+    return 0.75*CdRe()*swarmCorrection_->Cs()*pair_.continuous().rho()
+        *pair_.continuous().nu()/sqr(pair_.dispersed().d());
 }
 
 
@@ -124,12 +113,12 @@ Foam::tmp<Foam::volScalarField> Foam::dragModel::K() const
 
 Foam::tmp<Foam::surfaceScalarField> Foam::dragModel::Kf() const
 {
-    return
-        max
-        (
-            fvc::interpolate(pair_.dispersed()),
-            pair_.dispersed().residualAlpha()
-        )*fvc::interpolate(Ki());
+    return max
+    (
+        fvc::interpolate(pair_.dispersed()),
+        pair_.dispersed().residualAlpha()
+    )
+        *fvc::interpolate(Ki());
 }
 
 

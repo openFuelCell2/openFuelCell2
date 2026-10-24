@@ -31,13 +31,12 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(massTransferModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(massTransferModel, 0);
-    defineRunTimeSelectionTable(massTransferModel, dictionary);
+defineTypeNameAndDebug(massTransferModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(massTransferModel, 0);
+defineRunTimeSelectionTable(massTransferModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::massTransferModel::dimK(0, -2, 0, 0, 0);
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -48,13 +47,15 @@ Foam::massTransferModel::massTransferModel
 )
 :
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::massTransferModel::~massTransferModel()
-{}
+{
+}
 
 
 // ************************************************************************* //

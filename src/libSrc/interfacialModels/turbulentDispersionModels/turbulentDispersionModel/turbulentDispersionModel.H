@@ -54,7 +54,6 @@ class phasePair;
 class turbulentDispersionModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -62,24 +61,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("turbulentDispersionModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            turbulentDispersionModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        turbulentDispersionModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
     // Static data members
 
@@ -93,11 +89,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        turbulentDispersionModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        turbulentDispersionModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -106,11 +98,9 @@ public:
 
     // Selectors
 
-        static autoPtr<turbulentDispersionModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<turbulentDispersionModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -128,7 +118,6 @@ public:
         //- Turbulent dispersion force on faces
         virtual tmp<surfaceScalarField> Ff() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

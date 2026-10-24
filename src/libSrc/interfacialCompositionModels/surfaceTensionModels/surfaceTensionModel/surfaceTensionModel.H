@@ -28,7 +28,7 @@ Description
 
 SourceFiles
     surfaceTensionModel.C
-    newAspectRatioModel.C
+    newSurfaceTensionModel.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -55,7 +55,6 @@ class surfaceTensionModel
     public regIOobject
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -63,12 +62,12 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("surfaceTensionModel");
 
 
     // Declare runtime construction
+    //- Declare constructors available through runtime model selection.
     declareRunTimeSelectionTable
     (
         autoPtr,
@@ -79,7 +78,11 @@ public:
             const phasePair& pair,
             const bool registerObject
         ),
-        (dict, pair, registerObject)
+        (
+            dict,
+            pair,
+            registerObject
+        )
     );
 
 
@@ -106,11 +109,9 @@ public:
 
     // Selectors
 
-        static autoPtr<surfaceTensionModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<surfaceTensionModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -121,7 +122,6 @@ public:
         //- Dummy write for regIOobject
         bool writeData(Ostream& os) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

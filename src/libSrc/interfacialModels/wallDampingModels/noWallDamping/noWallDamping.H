@@ -55,7 +55,6 @@ class noWallDamping
     public wallDampingModel
 {
 public:
-
     //- Runtime type information
     TypeName("none");
 
@@ -63,11 +62,7 @@ public:
     // Constructors
 
         //- Construct from components
-        noWallDamping
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        noWallDamping(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -77,24 +72,15 @@ public:
     // Member Functions
 
         //- Return damped coefficient
-        virtual tmp<volScalarField> damp
-        (
-            const tmp<volScalarField>&
-        ) const;
+        virtual tmp<volScalarField> damp(const tmp<volScalarField>&) const;
 
         //- Return damped force
-        virtual tmp<volVectorField> damp
-        (
-            const tmp<volVectorField>&
-        ) const;
+        virtual tmp<volVectorField> damp(const tmp<volVectorField>&) const;
 
         //- Return damped face force
-        virtual tmp<surfaceScalarField> damp
-        (
-            const tmp<surfaceScalarField>&
-        ) const;
+        virtual tmp<surfaceScalarField>
+        damp(const tmp<surfaceScalarField>&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

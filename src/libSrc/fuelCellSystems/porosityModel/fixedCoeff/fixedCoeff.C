@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "addToRunTimeSelectionTable.H"
@@ -31,13 +15,12 @@ License
 
 namespace Foam
 {
-    namespace porousZones
-    {
-        defineTypeNameAndDebug(fixedCoeff, 0);
-        addToRunTimeSelectionTable(porousZone, fixedCoeff, mesh);
-    }
+namespace porousZones
+{
+defineTypeNameAndDebug(fixedCoeff, 0);
+addToRunTimeSelectionTable(porousZone, fixedCoeff, mesh);
 }
-
+}
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
@@ -61,7 +44,8 @@ void Foam::porousZones::fixedCoeff::apply
         {
             const label cellI = cells[i];
             const label j = fieldIndex(i);
-            const tensor Cd = rho*(alphaZones[j] + betaZones[j]*mag(U[cellI]));
+            const tensor Cd
+                = rho*(alphaZones[j] + betaZones[j]*mag(U[cellI]));
             const scalar isoCd = tr(Cd);
 
             Udiag[cellI] += V[cellI]*isoCd;
@@ -126,7 +110,8 @@ Foam::porousZones::fixedCoeff::fixedCoeff
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::porousZones::fixedCoeff::~fixedCoeff()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -192,10 +177,7 @@ void Foam::porousZones::fixedCoeff::calcForce
 }
 
 
-void Foam::porousZones::fixedCoeff::correct
-(
-    fvVectorMatrix& UEqn
-) const
+void Foam::porousZones::fixedCoeff::correct(fvVectorMatrix& UEqn) const
 {
     const vectorField& U = UEqn.psi();
     const scalarField& V = mesh_.V();
@@ -251,6 +233,7 @@ void Foam::porousZones::fixedCoeff::correct
     apply(AU, U, rho);
 }
 
+
 void Foam::porousZones::fixedCoeff::dpcds
 (
     volTensorField& pc,
@@ -271,6 +254,7 @@ void Foam::porousZones::fixedCoeff::correctU
 {
     // do nothing
 }
+
 
 bool Foam::porousZones::fixedCoeff::writeData(Ostream& os) const
 {

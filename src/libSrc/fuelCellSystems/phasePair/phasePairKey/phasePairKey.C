@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "phasePairKey.H"
@@ -28,11 +12,13 @@ License
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::phasePairKey::hash::hash()
-{}
+{
+}
 
 
 Foam::phasePairKey::phasePairKey()
-{}
+{
+}
 
 
 Foam::phasePairKey::phasePairKey
@@ -44,13 +30,15 @@ Foam::phasePairKey::phasePairKey
 :
     Pair<word>(name1, name2),
     ordered_(ordered)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::phasePairKey::~phasePairKey()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -63,53 +51,31 @@ bool Foam::phasePairKey::ordered() const
 
 // * * * * * * * * * * * * * * Member Operators  * * * * * * * * * * * * * * //
 
-Foam::label Foam::phasePairKey::hash::operator()
-(
-    const phasePairKey& key
-) const
+Foam::label Foam::phasePairKey::hash::operator()(const phasePairKey& key) const
 {
     if (key.ordered_)
     {
-        return
-            word::hash()
-            (
-                key.first(),
-                word::hash()(key.second())
-            );
+        return word::hash()(key.first(), word::hash()(key.second()));
     }
     else
     {
-        return
-            word::hash()(key.first())
-          + word::hash()(key.second());
+        return word::hash()(key.first()) + word::hash()(key.second());
     }
 }
 
 
 // * * * * * * * * * * * * * * Friend Operators  * * * * * * * * * * * * * * //
 
-bool Foam::operator==
-(
-    const phasePairKey& a,
-    const phasePairKey& b
-)
+bool Foam::operator==(const phasePairKey& a, const phasePairKey& b)
 {
     const label c = Pair<word>::compare(a, b);
 
-    return
-        (a.ordered_ == b.ordered_)
-     && (
-            (a.ordered_ && (c == 1))
-         || (!a.ordered_ && (c != 0))
-        );
+    return (a.ordered_ == b.ordered_)
+     && ((a.ordered_ && (c == 1)) || (!a.ordered_ && (c != 0)));
 }
 
 
-bool Foam::operator!=
-(
-    const phasePairKey& a,
-    const phasePairKey& b
-)
+bool Foam::operator!=(const phasePairKey& a, const phasePairKey& b)
 {
     return !(a == b);
 }
@@ -134,8 +100,7 @@ Foam::Istream& Foam::operator>>(Istream& is, phasePairKey& key)
     else
     {
         FatalErrorInFunction
-            << "Phase pair type is not recognised. "
-            << temp
+            << "Phase pair type is not recognised. " << temp
             << "Use (phaseDispersed in phaseContinuous) for an ordered"
             << "pair, or (phase1 and pase2) for an unordered pair."
             << exit(FatalError);
@@ -151,12 +116,8 @@ Foam::Istream& Foam::operator>>(Istream& is, phasePairKey& key)
 
 Foam::Ostream& Foam::operator<<(Ostream& os, const phasePairKey& key)
 {
-    os  << token::BEGIN_LIST
-        << key.first()
-        << token::SPACE
-        << (key.ordered_ ? "in" : "and")
-        << token::SPACE
-        << key.second()
+    os  << token::BEGIN_LIST << key.first() << token::SPACE
+        << (key.ordered_ ? "in" : "and") << token::SPACE << key.second()
         << token::END_LIST;
 
     return os;

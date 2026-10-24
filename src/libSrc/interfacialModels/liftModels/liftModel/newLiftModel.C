@@ -28,28 +28,22 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::liftModel> Foam::liftModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::autoPtr<Foam::liftModel>
+Foam::liftModel::New(const dictionary& dict, const phasePair& pair)
 {
     word liftModelType(dict.lookup("type"));
 
-    Info<< "Selecting liftModel for "
-        << pair << ": " << liftModelType << endl;
+    Info<< "Selecting liftModel for " << pair << ": " << liftModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(liftModelType);
+    auto* ctorPtr = dictionaryConstructorTable(liftModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
-            << "Unknown liftModelType type "
-            << liftModelType << endl << endl
+            << "Unknown liftModelType type " << liftModelType << endl
+            << endl
             << "Valid liftModel types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return ctorPtr(dict, pair);

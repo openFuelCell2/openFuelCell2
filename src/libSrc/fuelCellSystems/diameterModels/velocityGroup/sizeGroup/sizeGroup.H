@@ -25,39 +25,11 @@ Class
     Foam::diameterModels::sizeGroup
 
 Description
-    This class represents a single sizeGroup belonging to a velocityGroup.
-    The main property of a sizeGroup is its representative diameter. The
-    corresponding volScalarField f<number>.<phaseName>.<populationBalanceName>
-    gives the volume fraction of the sizeGroup such that all sizeGroup fractions
-    over a velocityGroup must sum to unity. The field is either read from the
-    startTime directory if present or constructed from a reference field called
-    f.<phaseName>.<populationBalanceName> where the boundary condition types
-    must be specified. All field and boundary condition values are reset to
-    match the "value" given in the sizeGroup subdictionary.
-
-Usage
-    \table
-        Property     | Description             | Required    | Default value
-        d            | Representative diameter | yes         |
-        value        | Field and BC value      | yes         |
-    \endtable
-
-    Example
-    \verbatim
-    f1
-    {
-        d            3e-3;
-        value        1.0;
-    }
-    \endverbatim
-
-See also
-    Foam::diameterModels::velocityGroup
-    Foam::diameterModels::populationBalanceModel
+    Representative particle size and volume fraction belonging to a
+    dispersed-phase velocity group.
 
 SourceFiles
     sizeGroup.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef sizeGroup_H
@@ -100,9 +72,9 @@ class sizeGroup
 
 
 public:
-
     // Constructors
 
+        //- Construct the model from field data and dictionary settings.
         sizeGroup
         (
             const word& name,
@@ -119,38 +91,41 @@ public:
         //  from Istream
         class iNew
         {
-            const phaseModel& phase_;
-            const velocityGroup& velocityGroup_;
+                //- Phase associated with this model.
+                const phaseModel& phase_;
+                //- Velocity group owning this representative particle size.
+                const velocityGroup& velocityGroup_;
 
         public:
-
-            iNew
-            (
-                const phaseModel& phase,
-                const velocityGroup& velocityGroup
-            )
-            :
-                phase_(phase),
-                velocityGroup_(velocityGroup)
-            {}
-
-            autoPtr<sizeGroup> operator()(Istream& is) const
-            {
-                dictionaryEntry ent(dictionary::null, is);
-                return autoPtr<sizeGroup>
+                //- Construct a stream factory bound to its owning model.
+                iNew
                 (
-                    new sizeGroup
-                    (
-                        ent.keyword(),
-                        ent,
-                        phase_,
-                        velocityGroup_,
-                        phase_.mesh()
-                    )
-                );
-            }
-        };
+                    const phaseModel& phase,
+                    const velocityGroup& velocityGroup
+                )
+                :
+                    phase_(phase),
+                    velocityGroup_(velocityGroup)
+                {
+                }
 
+                //- Construct the selected model from stream data.
+                autoPtr<sizeGroup> operator()(Istream& is) const
+                {
+                    dictionaryEntry ent(dictionary::null, is);
+                    return autoPtr<sizeGroup>
+                    (
+                        new sizeGroup
+                        (
+                            ent.keyword(),
+                            ent,
+                            phase_,
+                            velocityGroup_,
+                            phase_.mesh()
+                        )
+                    );
+                }
+        };
 
     //- Destructor
     virtual ~sizeGroup();
@@ -158,10 +133,11 @@ public:
 
     // Member Functions
 
+        //- Return the group or model dictionary keyword.
         inline const word& keyword() const;
 
         //- Return const-reference to the phase
-        inline const phaseModel&  phase() const;
+        inline const phaseModel& phase() const;
 
         //- Return const-reference to the velocityGroup
         inline const velocityGroup& VelocityGroup() const;
@@ -172,7 +148,6 @@ public:
         //- Return representative volume of the sizeGroup
         inline const dimensionedScalar& x() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

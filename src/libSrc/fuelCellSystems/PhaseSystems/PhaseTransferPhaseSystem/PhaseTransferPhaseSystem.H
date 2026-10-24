@@ -57,15 +57,13 @@ class PhaseTransferPhaseSystem
     public BasePhaseSystem
 {
 protected:
-
     // Protected typedefs
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<BlendedInterfacialModel<phaseTransferModel>>,
             phasePairKey,
-            phasePairKey::hash
-        > phaseTransferModelTable;
+            phasePairKey::hash>
+            phaseTransferModelTable;
 
         typedef HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>
             rDmdtTable;
@@ -75,11 +73,11 @@ protected:
 
         // Sub Models
 
-            //- Mass transfer models
-            phaseTransferModelTable phaseTransferModels_;
+        //- Mass transfer models
+        phaseTransferModelTable phaseTransferModels_;
 
-            //- Mass transfer rates
-            rDmdtTable rDmdt_;
+        //- Mass transfer rates
+        rDmdtTable rDmdt_;
 
     // Protected member functions
 
@@ -88,7 +86,6 @@ protected:
 
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -117,7 +114,6 @@ public:
         virtual bool read();
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
@@ -125,7 +121,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "PhaseTransferPhaseSystem.C"
+#include "PhaseTransferPhaseSystem.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

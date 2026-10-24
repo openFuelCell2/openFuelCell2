@@ -31,7 +31,7 @@ Description
 
 
 SourceFiles
-    constant.C
+    constantDrift.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -64,23 +64,22 @@ class constantDrift
 
 
 public:
-
     //- Runtime type information
     TypeName("constant");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         constantDrift
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~constantDrift()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -88,13 +87,8 @@ public:
         virtual void correct();
 
         //- Add to driftRate
-        virtual void addToDriftRate
-        (
-            volScalarField& driftRate,
-            const label i
-        );
+        virtual void addToDriftRate(volScalarField& driftRate, const label i);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

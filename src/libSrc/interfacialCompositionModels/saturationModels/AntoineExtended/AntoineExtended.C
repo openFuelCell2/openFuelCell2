@@ -32,16 +32,10 @@ namespace Foam
 {
 namespace saturationModels
 {
-    defineTypeNameAndDebug(AntoineExtended, 0);
-    addToRunTimeSelectionTable
-    (
-        saturationModel,
-        AntoineExtended,
-        dictionary
-    );
+defineTypeNameAndDebug(AntoineExtended, 0);
+addToRunTimeSelectionTable(saturationModel, AntoineExtended, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -55,27 +49,24 @@ Foam::saturationModels::AntoineExtended::AntoineExtended
     D_("D", dimless, dict),
     F_("F", dimless, dict),
     E_("E", dimless/pow(dimTemperature, F_), dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::saturationModels::AntoineExtended::~AntoineExtended()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::AntoineExtended::pSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::AntoineExtended::pSat(const volScalarField& T) const
 {
-    return
-        dimensionedScalar("one", dimPressure/pow(dimTemperature, D_), 1)
-       *exp(A_ + B_/(C_ + T) + E_*pow(T, F_))
-       *pow(T, D_);
+    return dimensionedScalar("one", dimPressure/pow(dimTemperature, D_), 1)
+        *exp(A_ + B_/(C_ + T) + E_*pow(T, F_))*pow(T, D_);
 }
 
 
@@ -90,24 +81,16 @@ Foam::saturationModels::AntoineExtended::pSatPrime
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::AntoineExtended::lnPSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::AntoineExtended::lnPSat(const volScalarField& T) const
 {
-    return
-        A_
-      + B_/(C_ + T)
-      + D_*log(T*dimensionedScalar("one", dimless/dimTemperature, 1))
-      + E_*pow(T, F_);
+    return A_ + B_/(C_ + T)
+        + D_*log(T*dimensionedScalar("one", dimless/dimTemperature, 1))
+        + E_*pow(T, F_);
 }
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::AntoineExtended::Tsat
-(
-    const volScalarField& p
-) const
+Foam::saturationModels::AntoineExtended::Tsat(const volScalarField& p) const
 {
     NotImplemented;
 

@@ -68,7 +68,6 @@ class Wellek
     public aspectRatioModel
 {
 public:
-
     //- Runtime type information
     TypeName("Wellek");
 
@@ -76,11 +75,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and an ordered phase pair
-        Wellek
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Wellek(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -92,7 +87,6 @@ public:
         //- Aspect ratio
         virtual tmp<volScalarField> E() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

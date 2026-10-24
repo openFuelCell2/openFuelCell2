@@ -32,14 +32,9 @@ namespace Foam
 {
 namespace blendingMethods
 {
-    defineTypeNameAndDebug(noBlending, 0);
+defineTypeNameAndDebug(noBlending, 0);
 
-    addToRunTimeSelectionTable
-    (
-        blendingMethod,
-        noBlending,
-        dictionary
-    );
+addToRunTimeSelectionTable(blendingMethod, noBlending, dictionary);
 }
 }
 
@@ -53,13 +48,15 @@ Foam::blendingMethods::noBlending::noBlending
 :
     blendingMethod(dict),
     continuousPhase_(dict.lookup("continuousPhase"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::blendingMethods::noBlending::~noBlending()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -72,26 +69,15 @@ Foam::tmp<Foam::volScalarField> Foam::blendingMethods::noBlending::f1
 {
     const fvMesh& mesh(phase1.mesh());
 
-    return
-        tmp<volScalarField>
+    return tmp<volScalarField>
+    (
+        new volScalarField
         (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "f",
-                    mesh.time().timeName(),
-                    mesh
-                ),
-                mesh,
-                dimensionedScalar
-                (
-                    "f",
-                    dimless,
-                    phase2.name() == continuousPhase_
-                )
-            )
-        );
+            IOobject("f", mesh.time().timeName(), mesh),
+            mesh,
+            dimensionedScalar("f", dimless, phase2.name() == continuousPhase_)
+        )
+    );
 }
 
 
@@ -103,26 +89,15 @@ Foam::tmp<Foam::volScalarField> Foam::blendingMethods::noBlending::f2
 {
     const fvMesh& mesh(phase1.mesh());
 
-    return
-        tmp<volScalarField>
+    return tmp<volScalarField>
+    (
+        new volScalarField
         (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "f",
-                    mesh.time().timeName(),
-                    mesh
-                ),
-                mesh,
-                dimensionedScalar
-                (
-                    "f",
-                    dimless,
-                    phase1.name() == continuousPhase_
-                )
-            )
-        );
+            IOobject("f", mesh.time().timeName(), mesh),
+            mesh,
+            dimensionedScalar("f", dimless, phase1.name() == continuousPhase_)
+        )
+    );
 }
 
 

@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
@@ -40,7 +24,7 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(twoPhaseSystem, 0);
+defineTypeNameAndDebug(twoPhaseSystem, 0);
 }
 
 // * * * * * * * * * * * * * * *Private Functions * * * * * * * * * * * * * //
@@ -74,29 +58,15 @@ void Foam::twoPhaseSystem::solveAlpha(phaseModel& phase1)
 
     if (phase1.divU().valid() && phase2.divU().valid())
     {
-        tdgdt =
-        (
-            alpha2()
-           *phase1.divU()()()
-          - alpha1()
-           *phase2.divU()()()
-        );
+        tdgdt = (alpha2()*phase1.divU()()() - alpha1()*phase2.divU()()());
     }
     else if (phase1.divU().valid())
     {
-        tdgdt =
-        (
-            alpha2()
-           *phase1.divU()()()
-        );
+        tdgdt = (alpha2()*phase1.divU()()());
     }
     else if (phase2.divU().valid())
     {
-        tdgdt =
-        (
-          - alpha1()
-           *phase2.divU()()()
-        );
+        tdgdt = (-alpha1()*phase2.divU()()());
     }
 
     alpha1.correctBoundaryConditions();
@@ -111,36 +81,24 @@ void Foam::twoPhaseSystem::solveAlpha(phaseModel& phase1)
             *DByAfs()[phase1.name()] + *DByAfs()[phase2.name()]
         );
 
-        alphaDbyA =
-            fvc::interpolate(max(alpha1, scalar(0)))
-           *fvc::interpolate(max(alpha2, scalar(0)))
-           *DbyA;
+        alphaDbyA = fvc::interpolate(max(alpha1, scalar(0)))
+            *fvc::interpolate(max(alpha2, scalar(0)))*DbyA;
 
         phir += DbyA*fvc::snGrad(alpha1, "bounded")*mesh_.magSf();
     }
-    Info << "Solving for alpha: " << endl;
-    for (int acorr=0; acorr<nAlphaCorr; acorr++)
+    Info<< "Solving for alpha: " << endl;
+    for (int acorr = 0; acorr < nAlphaCorr; acorr++)
     {
         volScalarField::Internal Sp
         (
-            IOobject
-            (
-                "Sp",
-                runTime.timeName(),
-                mesh_
-            ),
+            IOobject("Sp", runTime.timeName(), mesh_),
             mesh_,
             dimensionedScalar("Sp", dimless/dimTime, 0.0)
         );
 
         volScalarField::Internal Su
         (
-            IOobject
-            (
-                "Su",
-                runTime.timeName(),
-                mesh_
-            ),
+            IOobject("Su", runTime.timeName(), mesh_),
             // Divergence term is handled explicitly to be
             // consistent with the explicit transport solution
             fvc::div(phi_)*min(alpha1, scalar(1))
@@ -166,15 +124,10 @@ void Foam::twoPhaseSystem::solveAlpha(phaseModel& phase1)
 
         surfaceScalarField alphaPhi1
         (
-            fvc::flux
+            fvc::flux(phi_, alpha1, alphaScheme)
+            + fvc::flux
             (
-                phi_,
-                alpha1,
-                alphaScheme
-            )
-          + fvc::flux
-            (
-               -fvc::flux(-phir, scalar(1) - alpha1, alpharScheme),
+                -fvc::flux(-phir, scalar(1) - alpha1, alpharScheme),
                 alpha1,
                 alpharScheme
             )
@@ -188,14 +141,21 @@ void Foam::twoPhaseSystem::solveAlpha(phaseModel& phase1)
 
             if (LTS)
             {
-                trSubDeltaT =
-                    fv::localEulerDdt::localRSubDeltaT(mesh_, nAlphaSubCycles);
+                trSubDeltaT = fv::localEulerDdt::localRSubDeltaT
+                (
+                    mesh_,
+                    nAlphaSubCycles
+                );
             }
 
             for
             (
-                subCycle<volScalarField> alphaSubCycle(alpha1, nAlphaSubCycles);
-                !(++alphaSubCycle).end();
+                subCycle<volScalarField> alphaSubCycle
+            (
+                alpha1,
+                nAlphaSubCycles
+            );
+                 !(++alphaSubCycle).end();
             )
             {
                 surfaceScalarField alphaPhi10(alphaPhi1);
@@ -246,7 +206,7 @@ void Foam::twoPhaseSystem::solveAlpha(phaseModel& phase1)
             fvScalarMatrix alpha1Eqn
             (
                 fvm::ddt(alpha1) - fvc::ddt(alpha1)
-              - fvm::laplacian(alphaDbyA(), alpha1, "bounded")
+                - fvm::laplacian(alphaDbyA(), alpha1, "bounded")
             );
 
             alpha1Eqn.relax();
@@ -255,36 +215,37 @@ void Foam::twoPhaseSystem::solveAlpha(phaseModel& phase1)
             phase1.alphaPhiRef() += alpha1Eqn.flux();
         }
 
-        phase1.alphaRhoPhiRef() =
-            fvc::interpolate(phase1.rho())*phase1.alphaPhi();
+        phase1.alphaRhoPhiRef()
+            = fvc::interpolate(phase1.rho())*phase1.alphaPhi();
 
         phase2.alphaPhiRef() = phi_ - phase1.alphaPhi();
         phase2.correctInflowOutflow(phase2.alphaPhiRef());
-        phase2.alphaRhoPhiRef() =
-            fvc::interpolate(phase2.rho())*phase2.alphaPhi();
+        phase2.alphaRhoPhiRef()
+            = fvc::interpolate(phase2.rho())*phase2.alphaPhi();
 
         Info<< alpha1.name() << " volume fraction = "
-            << alpha1.weightedAverage(mesh_.V()).value()
-            << "  Min(alpha." << alpha1.group() << ") = " << min(alpha1).value()
-            << "  Max(alpha." << alpha1.group() << ") = " << max(alpha1).value()
-            << endl;
+            << alpha1.weightedAverage(mesh_.V()).value() << "  Min(alpha."
+            << alpha1.group() << ") = " << min(alpha1).value()
+            << "  Max(alpha." << alpha1.group()
+            << ") = " << max(alpha1).value() << endl;
 
         // Do not inject residualAlpha into the physical phase inventory.
         // Keep the second fraction exactly complementary to the first.
         boundPhaseFractions
         (
-            alpha1, alpha2, phase1.alphaMax(), phase2.alphaMax(),
+            alpha1,
+            alpha2,
+            phase1.alphaMax(),
+            phase2.alphaMax(),
             alphaControls.lookupOrDefault<bool>("reportAlphaBounding", false)
         );
     }
 }
 
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::twoPhaseSystem::twoPhaseSystem
-(
-    const fvMesh& mesh
-)
+Foam::twoPhaseSystem::twoPhaseSystem(const fvMesh& mesh)
 :
     phaseSystem(mesh),
     phase1_(phaseModels_[0]),
@@ -300,12 +261,7 @@ Foam::twoPhaseSystem::twoPhaseSystem
             IOobject::AUTO_WRITE
         ),
         mesh,
-        dimensionedTensor
-        (
-            "pc",
-            p_rgh_.dimensions(),
-            tensor::zero
-        )
+        dimensionedTensor("pc", p_rgh_.dimensions(), tensor::zero)
     ),
 
     dpcds_
@@ -327,63 +283,47 @@ Foam::twoPhaseSystem::twoPhaseSystem
     mesh.setFluxRequired(alpha1.name());
 }
 
+
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::twoPhaseSystem::~twoPhaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::twoPhaseSystem::sigma() const
+Foam::tmp<Foam::volScalarField> Foam::twoPhaseSystem::sigma() const
 {
-    return sigma
-    (
-        phasePairKey(phase1().name(), phase2().name())
-    );
+    return sigma(phasePairKey(phase1().name(), phase2().name()));
 }
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::twoPhaseSystem::Kd() const
+Foam::tmp<Foam::volScalarField> Foam::twoPhaseSystem::Kd() const
 {
-    return Kd
-    (
-        phasePairKey(phase1().name(), phase2().name())
-    );
+    return Kd(phasePairKey(phase1().name(), phase2().name()));
 }
 
 
-Foam::tmp<Foam::surfaceScalarField>
-Foam::twoPhaseSystem::Kdf() const
+Foam::tmp<Foam::surfaceScalarField> Foam::twoPhaseSystem::Kdf() const
 {
-    return Kdf
-    (
-        phasePairKey(phase1().name(), phase2().name())
-    );
+    return Kdf(phasePairKey(phase1().name(), phase2().name()));
 }
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::twoPhaseSystem::Vm() const
+Foam::tmp<Foam::volScalarField> Foam::twoPhaseSystem::Vm() const
 {
-    return Vm
-    (
-        phasePairKey(phase1().name(), phase2().name())
-    );
+    return Vm(phasePairKey(phase1().name(), phase2().name()));
 }
 
 
-Foam::tmp<Foam::surfaceScalarField>
-Foam::twoPhaseSystem::phiMagMax() const
+Foam::tmp<Foam::surfaceScalarField> Foam::twoPhaseSystem::phiMagMax() const
 {
     return max(mag(phase1_.phi()), mag(phase2_.phi()));
 }
 
 
-Foam::tmp<Foam::surfaceScalarField>
-Foam::twoPhaseSystem::phirMag() const
+Foam::tmp<Foam::surfaceScalarField> Foam::twoPhaseSystem::phirMag() const
 {
     return mag(phase1_.phi() - phase2_.phi());
 }
@@ -391,14 +331,14 @@ Foam::twoPhaseSystem::phirMag() const
 
 void Foam::twoPhaseSystem::solve()
 {
-    Info << "\nSolving for two phase flow:" << endl;
+    Info<< "\nSolving for two phase flow:" << endl;
 
     fvMesh& mesh = const_cast<fvMesh&>(mesh_);
 
     const Time& runTime = mesh.time();
 
-    #include "createFields.H"
-    #include "createFieldRefs.H"
+#include "createFields.H"
+#include "createFieldRefs.H"
 
     Switch faceMomentum
     (
@@ -410,11 +350,11 @@ void Foam::twoPhaseSystem::solve()
         pimple_.dict().lookupOrDefault<word>("activePhase", phase1_.name())
     );
 
-    #include "pUf/createRDeltaTf.H"
+#include "pUf/createRDeltaTf.H"
 
     if (LTS && faceMomentum)
     {
-        #include "setRDeltaTf.H"
+#include "setRDeltaTf.H"
     }
 
     int nEnergyCorrectors
@@ -424,10 +364,8 @@ void Foam::twoPhaseSystem::solve()
 
     Switch implicitPhasePressure
     (
-        mesh.solverDict(alpha1.name()).lookupOrDefault<Switch>
-        (
-            "implicitPhasePressure", false
-        )
+        mesh.solverDict(alpha1.name())
+            .lookupOrDefault<Switch>("implicitPhasePressure", false)
     );
 
     // --- Pressure-velocity PIMPLE corrector loop
@@ -437,19 +375,19 @@ void Foam::twoPhaseSystem::solve()
 
         correct();
 
-        #include "YEqns.H"
+#include "YEqns.H"
 
         if (faceMomentum)
         {
-            #include "pUf/UEqns.H"
-            #include "EEqn.H"
-            #include "pUf/pEqn.H"
+#include "pUf/UEqns.H"
+#include "EEqn.H"
+#include "pUf/pEqn.H"
         }
         else
         {
-            #include "pU/UEqns.H"
-            #include "EEqn.H"
-            #include "pU/pEqn.H"
+#include "pU/UEqns.H"
+#include "EEqn.H"
+#include "pU/pEqn.H"
         }
 
         correctKinematics();
@@ -466,5 +404,6 @@ bool Foam::twoPhaseSystem::isSinglePhase() const
 {
     return false;
 }
+
 
 // ************************************************************************* //

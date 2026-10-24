@@ -29,10 +29,9 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(diameterModel, 0);
-    defineRunTimeSelectionTable(diameterModel, dictionary);
+defineTypeNameAndDebug(diameterModel, 0);
+defineRunTimeSelectionTable(diameterModel, dictionary);
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -44,19 +43,22 @@ Foam::diameterModel::diameterModel
 :
     diameterProperties_(diameterProperties),
     phase_(phase)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModel::~diameterModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void Foam::diameterModel::correct()
-{}
+{
+}
 
 
 bool Foam::diameterModel::read(const dictionary& phaseProperties)

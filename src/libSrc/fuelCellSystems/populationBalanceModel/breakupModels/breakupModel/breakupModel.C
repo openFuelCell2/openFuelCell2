@@ -31,11 +31,10 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(breakupModel, 0);
-    defineRunTimeSelectionTable(breakupModel, dictionary);
+defineTypeNameAndDebug(breakupModel, 0);
+defineRunTimeSelectionTable(breakupModel, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
@@ -47,15 +46,12 @@ Foam::diameterModels::breakupModel::New
     const dictionary& dict
 )
 {
-    auto* ctorPtr =
-        dictionaryConstructorTable(type);
+    auto* ctorPtr = dictionaryConstructorTable(type);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown breakup model type "
-            << type << nl << nl
-            << "Valid breakup model types : " << endl
+        FatalErrorInFunction << "Unknown breakup model type " << type << nl
+            << nl << "Valid breakup model types : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);
     }
@@ -82,7 +78,8 @@ Foam::diameterModels::breakupModel::breakupModel
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void Foam::diameterModels::breakupModel::correct()
-{}
+{
+}
 
 
 // ************************************************************************* //

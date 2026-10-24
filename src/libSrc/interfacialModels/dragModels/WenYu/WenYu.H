@@ -70,7 +70,6 @@ class WenYu
 
 
 public:
-
     //- Runtime type information
     TypeName("WenYu");
 
@@ -95,7 +94,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

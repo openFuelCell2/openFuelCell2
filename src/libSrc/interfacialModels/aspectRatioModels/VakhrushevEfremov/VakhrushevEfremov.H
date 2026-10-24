@@ -62,7 +62,6 @@ class VakhrushevEfremov
     public aspectRatioModel
 {
 public:
-
     //- Runtime type information
     TypeName("VakhrushevEfremov");
 
@@ -70,11 +69,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and an ordered phase pair
-        VakhrushevEfremov
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        VakhrushevEfremov(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -86,7 +81,6 @@ public:
         //- Aspect ratio
         virtual tmp<volScalarField> E() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

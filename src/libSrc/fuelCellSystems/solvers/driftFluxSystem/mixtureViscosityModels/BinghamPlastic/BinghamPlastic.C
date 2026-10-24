@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "BinghamPlastic.H"
@@ -33,17 +17,11 @@ namespace Foam
 {
 namespace mixtureViscosityModels
 {
-    defineTypeNameAndDebug(BinghamPlastic, 0);
+defineTypeNameAndDebug(BinghamPlastic, 0);
 
-    addToRunTimeSelectionTable
-    (
-        mixtureViscosityModel,
-        BinghamPlastic,
-        dictionary
-    );
+addToRunTimeSelectionTable(mixtureViscosityModel, BinghamPlastic, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -62,20 +40,11 @@ Foam::mixtureViscosityModels::BinghamPlastic::BinghamPlastic
         dimensionSet(1, -1, -2, 0, 0),
         plasticCoeffs_
     ),
-    yieldStressExponent_
-    (
-        "BinghamExponent",
-        dimless,
-        plasticCoeffs_
-    ),
-    yieldStressOffset_
-    (
-        "BinghamOffset",
-        dimless,
-        plasticCoeffs_
-    ),
+    yieldStressExponent_("BinghamExponent", dimless, plasticCoeffs_),
+    yieldStressOffset_("BinghamOffset", dimless, plasticCoeffs_),
     U_(U)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -89,19 +58,13 @@ Foam::mixtureViscosityModels::BinghamPlastic::mu
     volScalarField tauy
     (
         yieldStressCoeff_
-       *(
-            pow
-            (
-                scalar(10),
-                yieldStressExponent_
-               *(max(alpha_, scalar(0)) + yieldStressOffset_)
-            )
-          - pow
-            (
-                scalar(10),
-                yieldStressExponent_*yieldStressOffset_
-            )
+        *(pow
+        (
+            scalar(10),
+            yieldStressExponent_
+                   *(max(alpha_, scalar(0)) + yieldStressOffset_)
         )
+           - pow(scalar(10), yieldStressExponent_*yieldStressOffset_))
     );
 
     volScalarField mup(plastic::mu(muc));
@@ -111,11 +74,9 @@ Foam::mixtureViscosityModels::BinghamPlastic::mu
     return min
     (
         tauy
-       /(
-            sqrt(2.0)*mag(symm(fvc::grad(U_)))
-          + 1.0e-4*(tauy + tauySmall)/mup
-        )
-      + mup,
+                /(sqrt(2.0)*mag(symm(fvc::grad(U_)))
+                   + 1.0e-4*(tauy + tauySmall)/mup)
+            + mup,
         muMax_
     );
 }

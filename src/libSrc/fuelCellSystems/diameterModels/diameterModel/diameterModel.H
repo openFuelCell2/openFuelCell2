@@ -25,12 +25,11 @@ Class
     Foam::diameterModel
 
 Description
-    A2stract base-class for dispersed-phase particle diameter models.
+    Abstract runtime-selected interface for dispersed-phase particle and
+    bubble diameter models.
 
 SourceFiles
     diameterModel.C
-    newDiameterModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef diameterModel_H
@@ -53,36 +52,35 @@ class diameterModel
 {
 
 protected:
-
     // Protected data
 
+        //- Dictionary containing particle/bubble diameter settings.
         dictionary diameterProperties_;
+        //- Phase associated with this model.
         const phaseModel& phase_;
 
 
 public:
-
     //- Runtime type information
     TypeName("diameterModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            diameterModel,
-            dictionary,
-            (
-                const dictionary& diameterProperties,
-                const phaseModel& phase
-            ),
-            (diameterProperties, phase)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        diameterModel,
+        dictionary,
+        (const dictionary& diameterProperties, const phaseModel& phase),
+        (diameterProperties, phase)
+    );
 
 
     // Constructors
 
+        //- Construct the model from field data and dictionary settings.
         diameterModel
         (
             const dictionary& diameterProperties,
@@ -96,12 +94,9 @@ public:
 
     // Selectors
 
-        static autoPtr<diameterModel> New
-        (
-            const dictionary& diameterProperties,
-            const phaseModel& phase
-        );
-
+        //- Select and construct the model from its configuration.
+        static autoPtr<diameterModel>
+        New(const dictionary& diameterProperties, const phaseModel& phase);
 
     // Member Functions
 
@@ -126,7 +121,6 @@ public:
         //- Read phaseProperties dictionary
         virtual bool read(const dictionary& phaseProperties) = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -25,17 +25,10 @@ Class
     Foam::diameterModels::IATEsources::wakeEntrainmentCoalescence
 
 Description
-    Bubble coalescence due to wake entrainment IATE source as defined in paper:
-
-    \verbatim
-        "Development of Interfacial Area Transport Equation"
-        Ishii, M., Kim, S. and Kelly, J.,
-        Nuclear Engineering and Technology, Vol.37 No.6 December 2005
-    \endverbatim
+    Interfacial-area sink from wake-entrainment bubble coalescence.
 
 SourceFiles
     wakeEntrainmentCoalescence.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef wakeEntrainmentCoalescence_H
@@ -62,37 +55,30 @@ class wakeEntrainmentCoalescence
 {
     // Private data
 
+        //- Wake-entrainment coalescence coefficient.
         dimensionedScalar Cwe_;
 
 
 public:
-
     //- Runtime type information
     TypeName("wakeEntrainmentCoalescence");
 
     // Constructors
 
-        wakeEntrainmentCoalescence
-        (
-            const IATE& iate,
-            const dictionary& dict
-        );
-
+        //- Construct the model from field data and dictionary settings.
+        wakeEntrainmentCoalescence(const IATE& iate, const dictionary& dict);
 
     //- Destructor
     virtual ~wakeEntrainmentCoalescence()
-    {}
-
+    {
+    }
 
     // Member Functions
 
-        virtual tmp<fvScalarMatrix> R
-        (
-            const volScalarField& alphai,
-            volScalarField& kappai
-        ) const;
+        //- Return the source matrix for the transported field.
+        virtual tmp<fvScalarMatrix>
+        R(const volScalarField& alphai, volScalarField& kappai) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

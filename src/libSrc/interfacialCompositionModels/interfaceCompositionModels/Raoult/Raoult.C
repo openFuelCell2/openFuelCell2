@@ -65,11 +65,7 @@ Foam::interfaceCompositionModels::Raoult<Thermo, OtherThermo>::Raoult
             *iter,
             autoPtr<interfaceCompositionModel>
             (
-                interfaceCompositionModel::New
-                (
-                    dict.subDict(*iter),
-                    pair
-                )
+                interfaceCompositionModel::New(dict.subDict(*iter), pair)
             )
         );
     }
@@ -80,7 +76,8 @@ Foam::interfaceCompositionModels::Raoult<Thermo, OtherThermo>::Raoult
 
 template<class Thermo, class OtherThermo>
 Foam::interfaceCompositionModels::Raoult<Thermo, OtherThermo>::~Raoult()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -102,13 +99,11 @@ void Foam::interfaceCompositionModels::Raoult<Thermo, OtherThermo>::update
     {
         iter()->update(Tf);
 
-        YNonVapour_ -=
-            this->otherThermo_.composition().Y(iter.key())
-           *iter()->Yf(iter.key(), Tf);
+        YNonVapour_ -= this->otherThermo_.composition().Y(iter.key())
+            *iter()->Yf(iter.key(), Tf);
 
-        YNonVapourPrime_ -=
-            this->otherThermo_.composition().Y(iter.key())
-           *iter()->YfPrime(iter.key(), Tf);
+        YNonVapourPrime_ -= this->otherThermo_.composition().Y(iter.key())
+            *iter()->YfPrime(iter.key(), Tf);
     }
 }
 
@@ -123,15 +118,12 @@ Foam::interfaceCompositionModels::Raoult<Thermo, OtherThermo>::Yf
 {
     if (this->speciesNames_.found(speciesName))
     {
-        return
-             this->otherThermo_.composition().Y(speciesName)
+        return this->otherThermo_.composition().Y(speciesName)
             *speciesModels_[speciesName]->Yf(speciesName, Tf);
     }
     else
     {
-        return
-             this->thermo_.composition().Y(speciesName)
-            *YNonVapour_;
+        return this->thermo_.composition().Y(speciesName)*YNonVapour_;
     }
 }
 
@@ -146,15 +138,13 @@ Foam::interfaceCompositionModels::Raoult<Thermo, OtherThermo>::YfPrime
 {
     if (this->speciesNames_.found(speciesName))
     {
-        return
-             this->otherThermo_.composition().Y(speciesName)
+        return this->otherThermo_.composition().Y(speciesName)
             *speciesModels_[speciesName]->YfPrime(speciesName, Tf);
     }
     else
     {
-        return
-            this->otherThermo_.composition().Y(speciesName)
-           *YNonVapourPrime_;
+        return this->otherThermo_.composition().Y(speciesName)
+            *YNonVapourPrime_;
     }
 }
 

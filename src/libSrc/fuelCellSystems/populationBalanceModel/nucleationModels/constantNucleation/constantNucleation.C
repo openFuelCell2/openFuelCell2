@@ -35,22 +35,15 @@ namespace diameterModels
 {
 namespace nucleationModels
 {
-    defineTypeNameAndDebug(constantNucleation, 0);
-    addToRunTimeSelectionTable
-    (
-        nucleationModel,
-        constantNucleation,
-        dictionary
-    );
+defineTypeNameAndDebug(constantNucleation, 0);
+addToRunTimeSelectionTable(nucleationModel, constantNucleation, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::diameterModels::nucleationModels::constantNucleation::
-constantNucleation
+Foam::diameterModels::nucleationModels::constantNucleation::constantNucleation
 (
     const populationBalanceModel& popBal,
     const dictionary& dict
@@ -62,17 +55,20 @@ constantNucleation
     (
         refCast<const velocityGroup>
         (
-            popBal.mesh().lookupObject<phaseModel>
+            popBal.mesh()
+                  .lookupObject<phaseModel>
             (
                 IOobject::groupName
                 (
                     "alpha",
                     dict.get<word>("velocityGroup")
                 )
-            ).dPtr()()
+            )
+                  .dPtr()()
         )
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -91,26 +87,20 @@ void Foam::diameterModels::nucleationModels::constantNucleation::correct()
             << velGroup_.sizeGroups().last().d().value() << "] m" << endl
             << "    The nucleation rate is set to zero." << endl
             << "    Adjust discretization over property space to suppress this"
-            << " warning."
-            << endl;
+            << " warning." << endl;
     }
 }
 
 
-void
-Foam::diameterModels::nucleationModels::constantNucleation::addToNucleationRate
-(
-    volScalarField& nucleationRate,
-    const label i
-)
+void Foam::diameterModels::nucleationModels::constantNucleation::
+addToNucleationRate(volScalarField& nucleationRate, const label i)
 {
     const sizeGroup& fi = *popBal_.sizeGroups()[i];
     phaseModel& phase = const_cast<phaseModel&>(fi.phase());
     volScalarField& rho = phase.thermoRef().rho();
 
-    nucleationRate +=
-        popBal_.gamma(i, velGroup_.formFactor()*pow3(d_))
-       *(popBal_.fluid().fvOptions()(phase, rho)&rho)/rho/fi.x();
+    nucleationRate += popBal_.gamma(i, velGroup_.formFactor()*pow3(d_))
+        *(popBal_.fluid().fvOptions()(phase, rho) & rho)/rho/fi.x();
 }
 
 

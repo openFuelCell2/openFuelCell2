@@ -35,12 +35,11 @@ namespace diameterModels
 {
 namespace driftModels
 {
-    defineTypeNameAndDebug(constantDrift, 0);
-    addToRunTimeSelectionTable(driftModel, constantDrift, dictionary);
+defineTypeNameAndDebug(constantDrift, 0);
+addToRunTimeSelectionTable(driftModel, constantDrift, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,16 +52,12 @@ Foam::diameterModels::driftModels::constantDrift::constantDrift
     driftModel(popBal, dict),
     N_
     (
-        IOobject
-        (
-            "N",
-            popBal.mesh().time().timeName(),
-            popBal.mesh()
-        ),
+        IOobject("N", popBal.mesh().time().timeName(), popBal.mesh()),
         popBal.mesh(),
         dimensionedScalar("Sui", inv(dimVolume), Zero)
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -90,7 +85,7 @@ void Foam::diameterModels::driftModels::constantDrift::addToDriftRate
     phaseModel& phase = const_cast<phaseModel&>(fi.phase());
     volScalarField& rho = phase.thermoRef().rho();
 
-    driftRate += (popBal_.fluid().fvOptions()(phase, rho)&rho)/(N_*rho);
+    driftRate += (popBal_.fluid().fvOptions()(phase, rho) & rho)/(N_*rho);
 }
 
 

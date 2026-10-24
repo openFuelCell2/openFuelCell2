@@ -28,8 +28,7 @@ Description
     Isothermal dispersed-phase particle diameter model.
 
 SourceFiles
-    isothermal.C
-
+    isothermalDiameter.C
 \*---------------------------------------------------------------------------*/
 
 #ifndef isothermalDiameter_H
@@ -65,7 +64,6 @@ class isothermal
 
 
 public:
-
     //- Runtime type information
     TypeName("isothermal");
 
@@ -95,7 +93,6 @@ public:
         //- Read phaseProperties dictionary
         virtual bool read(const dictionary& phaseProperties);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

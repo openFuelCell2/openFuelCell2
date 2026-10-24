@@ -1,34 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::phasePair
 
 Description
+    Pair of phases and shared geometric/transport properties used by
+    interfacial models.
 
 SourceFiles
     phasePair.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef phasePair_H
@@ -52,20 +38,17 @@ class phasePair
     public phasePairKey
 {
 public:
-
-    // Hash table types
+        // Hash table types
 
         //- Dictionary hash table
         typedef HashTable<dictionary, phasePairKey, phasePairKey::hash>
             dictTable;
 
         //- Scalar hash table
-        typedef HashTable<scalar, phasePairKey, phasePairKey::hash>
-            scalarTable;
+        typedef HashTable<scalar, phasePairKey, phasePairKey::hash> scalarTable;
 
 
 private:
-
     // Private data
 
         //- Phase 1
@@ -81,11 +64,11 @@ private:
     // Private member functions
 
         // Etvos number for given diameter
+        //- Identify the internal-energy or enthalpy formulation in use.
         tmp<volScalarField> EoH(const volScalarField& d) const;
 
 
 public:
-
     // Constructors
 
         //- Construct from two phases and gravity
@@ -151,29 +134,28 @@ public:
         //- Aspect ratio
         virtual tmp<volScalarField> E() const;
 
-        // Access
+    // Access
 
-            //- Return phase 1
-            inline const phaseModel& phase1() const;
+        //- Return phase 1
+        inline const phaseModel& phase1() const;
 
-            //- Return phase 2
-            inline const phaseModel& phase2() const;
+        //- Return phase 2
+        inline const phaseModel& phase2() const;
 
-            //- Return true if this phasePair contains the given phase
-            inline bool contains(const phaseModel& phase) const;
+        //- Return true if this phasePair contains the given phase
+        inline bool contains(const phaseModel& phase) const;
 
-            //- Return the other phase relative to the given phase
-            //  Generates a FatalError if this phasePair does not contain
-            //  the given phase
-            inline const phaseModel& otherPhase(const phaseModel& phase) const;
+        //- Return the other phase relative to the given phase
+        //  Generates a FatalError if this phasePair does not contain
+        //  the given phase
+        inline const phaseModel& otherPhase(const phaseModel& phase) const;
 
-            //- Return the index of the given phase. Generates a FatalError if
-            //  this phasePair does not contain the given phase
-            inline label index(const phaseModel& phase) const;
+        //- Return the index of the given phase. Generates a FatalError if
+        //  this phasePair does not contain the given phase
+        inline label index(const phaseModel& phase) const;
 
-            //- Return gravitation acceleration
-            inline const uniformDimensionedVectorField& g() const;
-
+        //- Return gravitation acceleration
+        inline const uniformDimensionedVectorField& g() const;
 
         //- STL const_iterator
         class const_iterator
@@ -190,8 +172,7 @@ public:
                 inline const_iterator(const phasePair&, const label index);
 
         public:
-
-            friend class phasePair;
+                friend class phasePair;
 
             // Constructors
 
@@ -207,19 +188,26 @@ public:
 
             // Member operators
 
+                //- Test whether the stored phase-pair keys are equal.
                 inline bool operator==(const const_iterator&) const;
 
+                //- Test whether the stored phase-pair keys differ.
                 inline bool operator!=(const const_iterator&) const;
 
+                //- Return the phase referenced by this pair iterator.
                 inline const phaseModel& operator*() const;
+
+                //- Return the phase referenced by this pair iterator.
                 inline const phaseModel& operator()() const;
 
+                //- Return the other phase associated with this pair or system.
                 inline const phaseModel& otherPhase() const;
 
+                //- Advance this iterator to the next entry.
                 inline const_iterator& operator++();
+                //- Advance this iterator to the next entry.
                 inline const_iterator operator++(int);
         };
-
 
         //- const_iterator set to the beginning of the pair
         inline const_iterator cbegin() const;
@@ -233,7 +221,6 @@ public:
         //- const_iterator set to beyond the end of the pair
         inline const_iterator end() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

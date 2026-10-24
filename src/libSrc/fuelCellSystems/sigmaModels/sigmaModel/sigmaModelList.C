@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "sigmaModelList.H"
@@ -29,16 +13,13 @@ License
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::sigmaModelList::sigmaModelList
-(
-    const fvMesh& mesh
-)
+Foam::sigmaModelList::sigmaModelList(const fvMesh& mesh)
 :
     PtrList<sigmaModel>(),
     mesh_(mesh),
     dict_
     (
-        IOdictionary 
+        IOdictionary
         (
             IOobject
             (
@@ -57,11 +38,7 @@ Foam::sigmaModelList::sigmaModelList
 }
 
 
-Foam::sigmaModelList::sigmaModelList
-(
-    const fvMesh& mesh,
-    const dictionary& dict
-)
+Foam::sigmaModelList::sigmaModelList(const fvMesh& mesh, const dictionary& dict)
 :
     PtrList<sigmaModel>(),
     mesh_(mesh),
@@ -76,7 +53,8 @@ Foam::sigmaModelList::sigmaModelList
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::sigmaModelList::~sigmaModelList()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -101,7 +79,12 @@ bool Foam::sigmaModelList::active(const bool warn) const
 void Foam::sigmaModelList::reset(const dictionary& dict)
 {
     label count = 0;
-    forAllConstIter(dictionary, dict, iter)
+    forAllConstIter
+    (
+        dictionary,
+        dict,
+        iter
+    )
     {
         if (iter().isDict())
         {
@@ -111,32 +94,31 @@ void Foam::sigmaModelList::reset(const dictionary& dict)
 
     this->setSize(count);
     label i = 0;
-    forAllConstIter(dictionary, dict, iter)
+    forAllConstIter
+    (
+        dictionary,
+        dict,
+        iter
+    )
     {
         if (iter().isDict())
         {
-//             const word& name = iter().keyword();
+            //             const word& name = iter().keyword();
             const dictionary& modelDict = iter().dict();
 
-            this->set
-            (
-                i++,
-                sigmaModel::New(mesh_, modelDict)
-            );
+            this->set(i++, sigmaModel::New(mesh_, modelDict));
         }
     }
 }
 
 
-void Foam::sigmaModelList::correct
-(
-    volScalarField& sigmaField
-)
+void Foam::sigmaModelList::correct(volScalarField& sigmaField)
 {
     forAll(*this, i)
     {
         this->operator[](i).correct(sigmaField);
     }
 }
+
 
 // ************************************************************************* //

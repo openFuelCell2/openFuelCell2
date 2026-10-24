@@ -59,7 +59,6 @@ class constantAspectRatio
 
 
 public:
-
     //- Runtime type information
     TypeName("constant");
 
@@ -67,11 +66,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and an ordered phase pair
-        constantAspectRatio
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        constantAspectRatio(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -83,7 +78,6 @@ public:
         //- Aspect ratio
         virtual tmp<volScalarField> E() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

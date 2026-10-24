@@ -30,10 +30,9 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(swarmCorrection, 0);
-    defineRunTimeSelectionTable(swarmCorrection, dictionary);
+defineTypeNameAndDebug(swarmCorrection, 0);
+defineRunTimeSelectionTable(swarmCorrection, dictionary);
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -44,13 +43,15 @@ Foam::swarmCorrection::swarmCorrection
 )
 :
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::swarmCorrection::~swarmCorrection()
-{}
+{
+}
 
 
 // ************************************************************************* //

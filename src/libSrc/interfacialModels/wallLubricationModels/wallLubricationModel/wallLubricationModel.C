@@ -34,23 +34,20 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(wallLubricationModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(wallLubricationModel, 0);
-    defineRunTimeSelectionTable(wallLubricationModel, dictionary);
+defineTypeNameAndDebug(wallLubricationModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(wallLubricationModel, 0);
+defineRunTimeSelectionTable(wallLubricationModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::wallLubricationModel::dimF(1, -2, -2, 0, 0);
 
-
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-Foam::tmp<Foam::volVectorField> Foam::wallLubricationModel::zeroGradWalls
-(
-    tmp<volVectorField> tFi
-) const
+Foam::tmp<Foam::volVectorField>
+Foam::wallLubricationModel::zeroGradWalls(tmp<volVectorField> tFi) const
 {
     volVectorField& Fi = tFi.ref();
-    const fvPatchList& patches =  Fi.mesh().boundary();
+    const fvPatchList& patches = Fi.mesh().boundary();
 
     volVectorField::Boundary& FiBf = Fi.boundaryFieldRef();
 
@@ -77,13 +74,15 @@ Foam::wallLubricationModel::wallLubricationModel
 :
     wallDependentModel(pair.phase1().mesh()),
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallLubricationModel::~wallLubricationModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

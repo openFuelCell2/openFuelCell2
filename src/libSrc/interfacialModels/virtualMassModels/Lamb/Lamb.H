@@ -63,7 +63,6 @@ class Lamb
     public virtualMassModel
 {
 public:
-
     //- Runtime type information
     TypeName("Lamb");
 
@@ -88,7 +87,6 @@ public:
         //- Virtual mass coefficient
         virtual tmp<volScalarField> Cvm() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

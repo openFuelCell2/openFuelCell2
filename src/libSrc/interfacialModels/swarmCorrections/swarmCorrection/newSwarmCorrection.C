@@ -29,25 +29,20 @@ License
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
 Foam::autoPtr<Foam::swarmCorrection>
-Foam::swarmCorrection::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::swarmCorrection::New(const dictionary& dict, const phasePair& pair)
 {
     word swarmCorrectionType(dict.lookup("type"));
 
-    Info<< "Selecting swarmCorrection for "
-        << pair << ": " << swarmCorrectionType << endl;
+    Info<< "Selecting swarmCorrection for " << pair << ": "
+        << swarmCorrectionType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(swarmCorrectionType);
+    auto* ctorPtr = dictionaryConstructorTable(swarmCorrectionType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown swarmCorrectionType type "
-            << swarmCorrectionType << endl << endl
+        FatalErrorInFunction << "Unknown swarmCorrectionType type "
+            << swarmCorrectionType << endl
+            << endl
             << "Valid swarmCorrection types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

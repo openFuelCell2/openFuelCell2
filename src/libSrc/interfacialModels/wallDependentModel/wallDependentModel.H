@@ -66,7 +66,6 @@ class wallDependentModel
 
 
 public:
-
     // Constructors
 
         //- Construct from a mesh
@@ -79,12 +78,12 @@ public:
     // Member Functions
 
         // Return the wall distance, creating and storing it if necessary
+        //- Return the wall-distance field for this phase pair.
         const volScalarField& yWall() const;
 
-        // Return the wall normal, creating and storing it if necessary
+        //- Return the wall normal, creating and storing it if necessary
         const volVectorField& nWall() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

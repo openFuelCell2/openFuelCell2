@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace virtualMassModels
 {
-    defineTypeNameAndDebug(noVirtualMass, 0);
-    addToRunTimeSelectionTable(virtualMassModel, noVirtualMass, dictionary);
+defineTypeNameAndDebug(noVirtualMass, 0);
+addToRunTimeSelectionTable(virtualMassModel, noVirtualMass, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,13 +48,15 @@ Foam::virtualMassModels::noVirtualMass::noVirtualMass
 )
 :
     virtualMassModel(dict, pair, registerObject)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::virtualMassModels::noVirtualMass::~noVirtualMass()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -65,21 +66,15 @@ Foam::virtualMassModels::noVirtualMass::Cvm() const
 {
     const fvMesh& mesh(this->pair_.phase1().mesh());
 
-    return
-        tmp<volScalarField>
+    return tmp<volScalarField>
+    (
+        new volScalarField
         (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "zero",
-                    mesh.time().timeName(),
-                    mesh
-                ),
-                mesh,
-                dimensionedScalar("zero", dimless, 0)
-            )
-        );
+            IOobject("zero", mesh.time().timeName(), mesh),
+            mesh,
+            dimensionedScalar("zero", dimless, 0)
+        )
+    );
 }
 
 

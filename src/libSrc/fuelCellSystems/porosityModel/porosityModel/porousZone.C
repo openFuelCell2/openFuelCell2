@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "porousZone.H"
@@ -30,10 +14,9 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(porousZone, 0);
-    defineRunTimeSelectionTable(porousZone, mesh);
+defineTypeNameAndDebug(porousZone, 0);
+defineRunTimeSelectionTable(porousZone, mesh);
 }
-
 
 // * * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * //
 
@@ -115,9 +98,8 @@ Foam::porousZone::porousZone
             "Foam::porousZone::porousZone"
             "(const keyType&, const fvMesh&, const dictionary&)",
             dict_
-        )
-            << "out-of-range porosity value " << porosity_
-            << exit(FatalIOError);
+        ) << "out-of-range porosity value "
+            << porosity_ << exit(FatalIOError);
     }
 
     if (zoneName_ == word::null)
@@ -135,8 +117,7 @@ Foam::porousZone::porousZone
 
     if (!foundZone && Pstream::master())
     {
-        FatalErrorInFunction
-            << "cannot find porous cellZone " << zoneName_
+        FatalErrorInFunction << "cannot find porous cellZone " << zoneName_
             << exit(FatalError);
     }
 }
@@ -145,7 +126,8 @@ Foam::porousZone::porousZone
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::porousZone::~porousZone()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -210,6 +192,7 @@ void Foam::porousZone::addResistance
     this->correct(UEqn, rho, mu);
 }
 
+
 void Foam::porousZone::addResistance
 (
     const fvVectorMatrix& UEqn,
@@ -250,5 +233,6 @@ bool Foam::porousZone::read(const dictionary& dict)
 
     return true;
 }
+
 
 // ************************************************************************* //

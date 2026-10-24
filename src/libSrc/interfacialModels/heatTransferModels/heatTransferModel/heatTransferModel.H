@@ -52,7 +52,6 @@ class phasePair;
 class heatTransferModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -63,24 +62,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("heatTransferModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            heatTransferModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        heatTransferModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
 
     // Static data members
@@ -92,11 +88,7 @@ public:
     // Constructors
 
         //- Construct froma dictionary and a phase pair
-        heatTransferModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        heatTransferModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -105,11 +97,9 @@ public:
 
     // Selectors
 
-        static autoPtr<heatTransferModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<heatTransferModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -125,7 +115,6 @@ public:
         //  with a specified residual volume fraction
         virtual tmp<volScalarField> K(const scalar residualAlpha) const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -60,27 +60,24 @@ class OneResistanceHeatTransferPhaseSystem
     public BasePhaseSystem
 {
 protected:
-
     // Protected typedefs
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<BlendedInterfacialModel<heatTransferModel>>,
             phasePairKey,
-            phasePairKey::hash
-        > heatTransferModelTable;
+            phasePairKey::hash>
+            heatTransferModelTable;
 
 
     // Protected data
 
         // Sub Models
 
-            //- Heat transfer models
-            heatTransferModelTable heatTransferModels_;
+        //- Heat transfer models
+        heatTransferModelTable heatTransferModels_;
 
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -99,16 +96,12 @@ public:
         virtual autoPtr<phaseSystem::heatTransferTable> heatTransfer() const;
 
         //- Return the heat transfer matrices
-        virtual autoPtr<fvScalarMatrix> heatTransfer
-        (
-            volScalarField& T,
-            const labelList& cellMap
-        ) const;
+        virtual autoPtr<fvScalarMatrix>
+        heatTransfer(volScalarField& T, const labelList& cellMap) const;
 
         //- Read base phaseProperties dictionary
         virtual bool read();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -117,7 +110,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "OneResistanceHeatTransferPhaseSystem.C"
+#include "OneResistanceHeatTransferPhaseSystem.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

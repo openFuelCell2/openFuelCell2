@@ -1,37 +1,22 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::standardDWModel.C
+    Foam::dissolvedModels::standardDWModel
 
 Description
-    This class is named as standardDWModel. It only means a typical way to solve
-    dissolved water transfer through the Nafion membrane.
-    The diffusion and electro-osmotic drag are taken into account.
+    Membrane water-content transport with temperature-dependent diffusion,
+    electro-osmotic drag and catalyst-layer sorption.
+    Each solve applies volume-weighted global sorption feedback to all local
+    reference water contents before equation relaxation.
 
 SourceFiles
     standardDWModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef standardDWModel_H
@@ -76,7 +61,7 @@ class standardDWModel
         //- Name of temperature
         word TName_;
 
-        //- Relax factor
+        //- Global sorption-feedback factor for reference water contents.
         scalar relax_;
 
         //- Correct factor for diffusion coefficient
@@ -84,25 +69,21 @@ class standardDWModel
 
         //- Functions
 
-            //- diffusion coefficient
-            scalar DNaf(const scalar&, const scalar&) const;
+        //- diffusion coefficient
+        scalar DNaf(const scalar&, const scalar&) const;
 
-            //- Effective water content
-            scalar effLam(const scalar&) const;
+        //- Effective water content
+        scalar effLam(const scalar&) const;
 
 
 public:
-
     //- Runtime type information
     TypeName("standard");
 
     // Constructors
 
-        standardDWModel
-        (
-            const fvMesh& mesh,
-            const dictionary& dict
-        );
+        //- Construct the model from field data and dictionary settings.
+        standardDWModel(const fvMesh& mesh, const dictionary& dict);
 
     //- Destructor
     virtual ~standardDWModel();
@@ -124,10 +105,11 @@ public:
         //- map from cell
         virtual void mapFromCell(fuelCellSystem&);
 
-    //- IO
+        //- IO
 
         using regIOobject::read;
 
+        //- Read or update the model coefficients from its configuration.
         virtual bool read(const dictionary& dict);
 };
 

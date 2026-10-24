@@ -32,11 +32,10 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(daughterSizeDistributionModel, 0);
-    defineRunTimeSelectionTable(daughterSizeDistributionModel, dictionary);
+defineTypeNameAndDebug(daughterSizeDistributionModel, 0);
+defineRunTimeSelectionTable(daughterSizeDistributionModel, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
@@ -52,17 +51,17 @@ Foam::diameterModels::daughterSizeDistributionModel::New
         dict.lookup("daughterSizeDistributionModel")
     );
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(daughterSizeDistributionModelType);
+    auto* ctorPtr
+        = dictionaryConstructorTable(daughterSizeDistributionModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
             << "Unknown daughter size distribution model type "
-            << daughterSizeDistributionModelType << endl << endl
+            << daughterSizeDistributionModelType << endl
+            << endl
             << "Valid daughter size distribution model types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return ctorPtr(breakup, dict);
@@ -80,21 +79,22 @@ daughterSizeDistributionModel
 )
 :
     breakup_(breakup)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModels::daughterSizeDistributionModel::
 ~daughterSizeDistributionModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 const Foam::dimensionedScalar&
-Foam::diameterModels::daughterSizeDistributionModel::
-nik
+Foam::diameterModels::daughterSizeDistributionModel::nik
 (
     const label i,
     const label k
@@ -114,7 +114,7 @@ void Foam::diameterModels::daughterSizeDistributionModel::correct()
 
             for (label i = 0; i <= k; i++)
             {
-                nik_[k].append(new dimensionedScalar (this->calcNik(i, k)));
+                nik_[k].append(new dimensionedScalar(this->calcNik(i, k)));
             }
         }
     }

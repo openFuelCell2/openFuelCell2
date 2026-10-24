@@ -36,11 +36,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(segregated, 0);
-    addToRunTimeSelectionTable(dragModel, segregated, dictionary);
+defineTypeNameAndDebug(segregated, 0);
+addToRunTimeSelectionTable(dragModel, segregated, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -54,13 +53,15 @@ Foam::dragModels::segregated::segregated
     dragModel(dict, pair, registerObject),
     m_("m", dimless, dict),
     n_("n", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::segregated::~segregated()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -96,12 +97,7 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::segregated::K() const
 
     volScalarField L
     (
-        IOobject
-        (
-            "L",
-            mesh.time().timeName(),
-            mesh
-        ),
+        IOobject("L", mesh.time().timeName(), mesh),
         mesh,
         dimensionedScalar("L", dimLength, 0),
         zeroGradientFvPatchField<scalar>::typeName
@@ -112,7 +108,7 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::segregated::K() const
     volScalarField I
     (
         alpha1
-       /max
+        /max
         (
             alpha1 + alpha2,
             pair_.phase1().residualAlpha() + pair_.phase2().residualAlpha()
@@ -127,26 +123,15 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::segregated::K() const
         )
     );
 
-    volScalarField muI
-    (
-        rho1*nu1*rho2*nu2
-       /(rho1*nu1 + rho2*nu2)
-    );
+    volScalarField muI(rho1*nu1*rho2*nu2/(rho1*nu1 + rho2*nu2));
     volScalarField muAlphaI
     (
         alpha1*rho1*nu1*alpha2*rho2*nu2
-       /(
-           max(alpha1, pair_.phase1().residualAlpha())*rho1*nu1
-         + max(alpha2, pair_.phase2().residualAlpha())*rho2*nu2
-        )
+        /(max(alpha1, pair_.phase1().residualAlpha())*rho1*nu1
+           + max(alpha2, pair_.phase2().residualAlpha())*rho2*nu2)
     );
 
-    volScalarField ReI
-    (
-        pair_.rho()
-       *pair_.magUr()
-       /(magGradI*muI)
-    );
+    volScalarField ReI(pair_.rho()*pair_.magUr()/(magGradI*muI));
 
     volScalarField lambda(m_*ReI + n_*muAlphaI/muI);
 

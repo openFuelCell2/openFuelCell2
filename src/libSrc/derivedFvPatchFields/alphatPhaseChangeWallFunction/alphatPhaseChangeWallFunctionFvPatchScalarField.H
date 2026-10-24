@@ -58,7 +58,6 @@ class alphatPhaseChangeWallFunctionFvPatchScalarField
     public fixedValueFvPatchScalarField
 {
 protected:
-
     // Protected data
 
         //- Rate of phase-change
@@ -69,11 +68,10 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("compressible::alphatPhaseChangeWallFunction");
 
-    using fixedValueFvPatchField<scalar>::operator=;
+        using fixedValueFvPatchField<scalar>::operator=;
 
 
     // Constructors
@@ -116,7 +114,6 @@ public:
             const alphatPhaseChangeWallFunctionFvPatchScalarField&,
             const DimensionedField<scalar, volMesh>&
         );
-
 
     // Member functions
 
@@ -164,16 +161,15 @@ public:
 
         // Evaluation functions
 
-            //- Update the coefficients associated with the patch field
-            virtual void updateCoeffs() = 0;
+        //- Update the coefficients associated with the patch field
+        virtual void updateCoeffs() = 0;
 
 
         // I-O
 
-            //- Write
-            virtual void write(Ostream&) const;
+        //- Write
+        virtual void write(Ostream&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

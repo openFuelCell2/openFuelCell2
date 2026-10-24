@@ -45,7 +45,8 @@ fixedMultiPhaseHeatFluxFvPatchScalarField
     q_(p.size(), 0.0),
     relax_(1.0),
     Tmin_(0.0)
-{}
+{
+}
 
 
 Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::
@@ -60,7 +61,8 @@ fixedMultiPhaseHeatFluxFvPatchScalarField
     q_("q", dict, p.size()),
     relax_(dict.lookupOrDefault<scalar>("relax", 1.0)),
     Tmin_(dict.lookupOrDefault<scalar>("Tmin", 273))
-{}
+{
+}
 
 
 Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::
@@ -76,7 +78,8 @@ fixedMultiPhaseHeatFluxFvPatchScalarField
     q_(psf.q_, mapper),
     relax_(psf.relax_),
     Tmin_(psf.Tmin_)
-{}
+{
+}
 
 
 Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::
@@ -89,7 +92,8 @@ fixedMultiPhaseHeatFluxFvPatchScalarField
     q_(psf.q_),
     relax_(psf.relax_),
     Tmin_(psf.Tmin_)
-{}
+{
+}
 
 
 Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::
@@ -103,8 +107,8 @@ fixedMultiPhaseHeatFluxFvPatchScalarField
     q_(psf.q_),
     relax_(psf.relax_),
     Tmin_(psf.Tmin_)
-{}
-
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -117,10 +121,8 @@ void Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::updateCoeffs()
     }
 
     // Lookup the fluid model
-    const phaseSystem& fluid =
-        (
-            db().lookupObject<phaseSystem>("phaseProperties")
-        );
+    const phaseSystem& fluid
+        = (db().lookupObject<phaseSystem>("phaseProperties"));
 
     const scalarField& Tp = *this;
 
@@ -133,11 +135,11 @@ void Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::updateCoeffs()
         const phaseModel& phase = fluid.phases()[phasei];
         const fluidThermo& thermo = phase.thermo();
 
-        const fvPatchScalarField& alpha =
-            phase.boundaryField()[patch().index()];
+        const fvPatchScalarField& alpha
+            = phase.boundaryField()[patch().index()];
 
-        const fvPatchScalarField& T =
-            thermo.T().boundaryField()[patch().index()];
+        const fvPatchScalarField& T
+            = thermo.T().boundaryField()[patch().index()];
 
         const scalarField kappaEff(phase.kappaEff(patch().index()));
 
@@ -146,8 +148,8 @@ void Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::updateCoeffs()
             scalarField q0(T.snGrad()*alpha*kappaEff);
             Q += q0;
 
-            Info<< patch().name() << " " << phase.name()
-                << ": Heat flux " << gMin(q0) << " - " << gMax(q0) << endl;
+            Info<< patch().name() << " " << phase.name() << ": Heat flux "
+                << gMin(q0) << " - " << gMax(q0) << endl;
         }
 
         A += T.patchInternalField()*alpha*kappaEff*patch().deltaCoeffs();
@@ -156,12 +158,12 @@ void Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::updateCoeffs()
 
     if (debug)
     {
-        Info<< patch().name() << " " << ": overall heat flux "
-            << gMin(Q) << " - " << gMax(Q) << " W/m2, power: "
-            << gSum(patch().magSf()*Q) << " W" << endl;
+        Info<< patch().name() << " " << ": overall heat flux " << gMin(Q)
+            << " - " << gMax(Q)
+            << " W/m2, power: " << gSum(patch().magSf()*Q) << " W" << endl;
     }
 
-    operator==((1 - relax_)*Tp + relax_*max(Tmin_,(q_ + A)/(B)));
+    operator==((1 - relax_) * Tp + relax_*max(Tmin_, (q_ + A)/(B)));
 
     fixedValueFvPatchScalarField::updateCoeffs();
 }
@@ -180,12 +182,11 @@ void Foam::fixedMultiPhaseHeatFluxFvPatchScalarField::write(Ostream& os) const
 
 namespace Foam
 {
-    makePatchTypeField
-    (
-        fvPatchScalarField,
-        fixedMultiPhaseHeatFluxFvPatchScalarField
-    );
+makePatchTypeField
+(
+    fvPatchScalarField,
+    fixedMultiPhaseHeatFluxFvPatchScalarField
+);
 }
-
 
 // ************************************************************************* //

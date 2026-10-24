@@ -65,34 +65,28 @@ class exponential
 
 
 public:
-
     //- Runtime type information
     TypeName("exponential");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         exponential
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~exponential()
-    {}
-
+    {
+    }
 
     // Member Functions
 
         //- Set total breakupRate
-        virtual void setBreakupRate
-        (
-            volScalarField& breakupRate,
-            const label i
-        );
+        virtual void setBreakupRate(volScalarField& breakupRate, const label i);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

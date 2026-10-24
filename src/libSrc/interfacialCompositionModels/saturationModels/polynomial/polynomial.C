@@ -32,11 +32,10 @@ namespace Foam
 {
 namespace saturationModels
 {
-    defineTypeNameAndDebug(polynomial, 0);
-    addToRunTimeSelectionTable(saturationModel, polynomial, dictionary);
+defineTypeNameAndDebug(polynomial, 0);
+addToRunTimeSelectionTable(saturationModel, polynomial, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -48,22 +47,21 @@ Foam::saturationModels::polynomial::polynomial
 :
     saturationModel(db),
     C_(dict.lookup("C<8>"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::saturationModels::polynomial::~polynomial()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::polynomial::pSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::polynomial::pSat(const volScalarField& T) const
 {
     NotImplemented;
     return volScalarField::null();
@@ -71,10 +69,7 @@ Foam::saturationModels::polynomial::pSat
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::polynomial::pSatPrime
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::polynomial::pSatPrime(const volScalarField& T) const
 {
     NotImplemented;
     return volScalarField::null();
@@ -82,10 +77,7 @@ Foam::saturationModels::polynomial::pSatPrime
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::polynomial::lnPSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::polynomial::lnPSat(const volScalarField& T) const
 {
     NotImplemented;
     return volScalarField::null();
@@ -93,10 +85,7 @@ Foam::saturationModels::polynomial::lnPSat
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::polynomial::Tsat
-(
-    const volScalarField& p
-) const
+Foam::saturationModels::polynomial::Tsat(const volScalarField& p) const
 {
     tmp<volScalarField> tTsat
     (

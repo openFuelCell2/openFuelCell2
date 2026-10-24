@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace liftModels
 {
-    defineTypeNameAndDebug(wallDamped, 0);
-    addToRunTimeSelectionTable(liftModel, wallDamped, dictionary);
+defineTypeNameAndDebug(wallDamped, 0);
+addToRunTimeSelectionTable(liftModel, wallDamped, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,13 +52,15 @@ Foam::liftModels::wallDamped::wallDamped
     (
         wallDampingModel::New(dict.subDict("wallDamping"), pair)
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::liftModels::wallDamped::~wallDamped()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

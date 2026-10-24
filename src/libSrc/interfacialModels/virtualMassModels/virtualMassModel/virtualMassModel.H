@@ -55,7 +55,6 @@ class virtualMassModel
     public regIOobject
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -63,25 +62,29 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("virtualMassModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        virtualMassModel,
+        dictionary,
         (
-            autoPtr,
-            virtualMassModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair,
-                const bool registerObject
-            ),
-            (dict, pair, registerObject)
-        );
+            const dictionary& dict,
+            const phasePair& pair,
+            const bool registerObject
+        ),
+        (
+            dict,
+            pair,
+            registerObject
+        )
+    );
 
 
     // Static data members
@@ -107,11 +110,9 @@ public:
 
     // Selectors
 
-        static autoPtr<virtualMassModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<virtualMassModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -135,10 +136,9 @@ public:
         //  used in the face-momentum equations
         virtual tmp<surfaceScalarField> Kf() const;
 
-        // Dummy write for regIOobject
+        //- Dummy write for regIOobject
         bool writeData(Ostream& os) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

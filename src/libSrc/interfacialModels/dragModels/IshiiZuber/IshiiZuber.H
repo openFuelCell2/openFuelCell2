@@ -65,7 +65,6 @@ class IshiiZuber
 {
 
 public:
-
     //- Runtime type information
     TypeName("IshiiZuber");
 
@@ -90,7 +89,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

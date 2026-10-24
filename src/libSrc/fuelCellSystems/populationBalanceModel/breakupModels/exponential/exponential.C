@@ -34,12 +34,11 @@ namespace diameterModels
 {
 namespace breakupModels
 {
-    defineTypeNameAndDebug(exponential, 0);
-    addToRunTimeSelectionTable(breakupModel, exponential, dictionary);
+defineTypeNameAndDebug(exponential, 0);
+addToRunTimeSelectionTable(breakupModel, exponential, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -52,7 +51,8 @@ Foam::diameterModels::breakupModels::exponential::exponential
     breakupModel(popBal, dict),
     exponent_(readScalar(dict.lookup("exponent"))),
     C_(readScalar(dict.lookup("C")))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -65,8 +65,7 @@ void Foam::diameterModels::breakupModels::exponential::setBreakupRate
 {
     const sizeGroup& fi = *popBal_.sizeGroups()[i];
 
-    breakupRate.primitiveFieldRef() =
-        C_*exp(exponent_*fi.x().value());
+    breakupRate.primitiveFieldRef() = C_*exp(exponent_*fi.x().value());
 }
 
 

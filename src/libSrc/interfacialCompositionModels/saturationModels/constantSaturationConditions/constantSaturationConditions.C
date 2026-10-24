@@ -32,16 +32,15 @@ namespace Foam
 {
 namespace saturationModels
 {
-    defineTypeNameAndDebug(constantSaturationConditions, 0);
-    addToRunTimeSelectionTable
-    (
-        saturationModel,
-        constantSaturationConditions,
-        dictionary
-    );
+defineTypeNameAndDebug(constantSaturationConditions, 0);
+addToRunTimeSelectionTable
+(
+    saturationModel,
+    constantSaturationConditions,
+    dictionary
+);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -55,14 +54,16 @@ constantSaturationConditions
     saturationModel(db),
     pSat_("pSat", dimPressure, dict),
     Tsat_("Tsat", dimTemperature, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::saturationModels::constantSaturationConditions::
 ~constantSaturationConditions()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

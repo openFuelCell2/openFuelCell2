@@ -33,16 +33,15 @@ namespace Foam
 {
 namespace surfaceTensionModels
 {
-    defineTypeNameAndDebug(constantSurfaceTensionCoefficient, 0);
-    addToRunTimeSelectionTable
-    (
-        surfaceTensionModel,
-        constantSurfaceTensionCoefficient,
-        dictionary
-    );
+defineTypeNameAndDebug(constantSurfaceTensionCoefficient, 0);
+addToRunTimeSelectionTable
+(
+    surfaceTensionModel,
+    constantSurfaceTensionCoefficient,
+    dictionary
+);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -56,14 +55,16 @@ constantSurfaceTensionCoefficient
 :
     surfaceTensionModel(dict, pair, registerObject),
     sigma_("sigma", dimSigma, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::surfaceTensionModels::constantSurfaceTensionCoefficient::
 ~constantSurfaceTensionCoefficient()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //

@@ -28,9 +28,8 @@ License
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 template<class Thermo, class OtherThermo>
-Foam::tmp<Foam::volScalarField>
-Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::
-wRatioByP() const
+Foam::tmp<Foam::volScalarField> Foam::interfaceCompositionModels::
+Saturated<Thermo, OtherThermo>::wRatioByP() const
 {
     const dimensionedScalar Wi
     (
@@ -54,10 +53,7 @@ Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::Saturated
 :
     InterfaceCompositionModel<Thermo, OtherThermo>(dict, pair),
     saturatedName_(this->speciesNames_[0]),
-    saturatedIndex_
-    (
-        this->thermo_.composition().species()[saturatedName_]
-    ),
+    saturatedIndex_(this->thermo_.composition().species()[saturatedName_]),
     saturationModel_
     (
         saturationModel::New
@@ -80,18 +76,19 @@ Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::Saturated
 
 template<class Thermo, class OtherThermo>
 Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::~Saturated()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 template<class Thermo, class OtherThermo>
-void
-Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::update
+void Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::update
 (
     const volScalarField& Tf
 )
-{}
+{
+}
 
 
 template<class Thermo, class OtherThermo>
@@ -113,10 +110,9 @@ Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::Yf
             this->thermo_.composition().species()[speciesName]
         );
 
-        return
-            this->thermo_.Y()[speciesIndex]
-           *(scalar(1) - wRatioByP()*saturationModel_->pSat(Tf))
-           /max(scalar(1) - this->thermo_.Y()[saturatedIndex_], SMALL);
+        return this->thermo_.Y()[speciesIndex]
+            *(scalar(1) - wRatioByP()*saturationModel_->pSat(Tf))
+            /max(scalar(1) - this->thermo_.Y()[saturatedIndex_], SMALL);
     }
 }
 
@@ -140,10 +136,9 @@ Foam::interfaceCompositionModels::Saturated<Thermo, OtherThermo>::YfPrime
             this->thermo_.composition().species()[speciesName]
         );
 
-        return
-          - this->thermo_.Y()[speciesIndex]
-           *wRatioByP()*saturationModel_->pSatPrime(Tf)
-           /max(scalar(1) - this->thermo_.Y()[saturatedIndex_], SMALL);
+        return -this->thermo_.Y()[speciesIndex]*wRatioByP()
+            *saturationModel_->pSatPrime(Tf)
+            /max(scalar(1) - this->thermo_.Y()[saturatedIndex_], SMALL);
     }
 }
 

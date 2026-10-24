@@ -55,8 +55,8 @@ void alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::checkType()
 {
     if (!isA<wallFvPatch>(patch()))
     {
-        FatalErrorInFunction
-            << "Patch type for patch " << patch().name() << " must be wall\n"
+        FatalErrorInFunction << "Patch type for patch " << patch().name()
+            << " must be wall\n"
             << "Current patch type is " << patch().type() << nl
             << exit(FatalError);
     }
@@ -87,13 +87,13 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::yPlusTherm
     {
         scalar ypt = 11.0;
 
-        for (int i=0; i<maxIters_; i++)
+        for (int i = 0; i < maxIters_; i++)
         {
             scalar f = ypt - (log(E_*ypt)/kappa_ + P[facei])/Prat[facei];
             scalar df = 1 - 1.0/(ypt*kappa_*Prat[facei]);
             scalar yptNew = ypt - f/df;
 
-            if (yptNew < VSMALL)            // S. Hess
+            if (yptNew < VSMALL) // S. Hess
             {
                 ypsf[facei] = 0;
             }
@@ -113,6 +113,7 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::yPlusTherm
     return typsf;
 }
 
+
 tmp<scalarField>
 alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::calcAlphat
 (
@@ -121,19 +122,16 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::calcAlphat
 {
 
     // Lookup the fluid model
-    const phaseSystem& fluid =
-        db().lookupObject<phaseSystem>("phaseProperties");
+    const phaseSystem& fluid
+        = db().lookupObject<phaseSystem>("phaseProperties");
 
-    const phaseModel& phase
-    (
-        fluid.phases()[internalField().group()]
-    );
+    const phaseModel& phase(fluid.phases()[internalField().group()]);
 
     const label patchi = patch().index();
 
     // Retrieve turbulence properties from model
-    const phaseCompressibleTurbulenceModel& turbModel =
-        db().lookupObject<phaseCompressibleTurbulenceModel>
+    const phaseCompressibleTurbulenceModel& turbModel
+        = db().lookupObject<phaseCompressibleTurbulenceModel>
         (
             IOobject::groupName(turbulenceModel::propertiesName, phase.name())
         );
@@ -157,21 +155,16 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::calcAlphat
     const scalarField magGradUw(mag(Uw.snGrad()));
 
     const fvPatchScalarField& rhow = turbModel.rho().boundaryField()[patchi];
-    const fvPatchScalarField& hew =
-        phase.thermo().he().boundaryField()[patchi];
+    const fvPatchScalarField& hew = phase.thermo().he().boundaryField()[patchi];
 
-    const fvPatchScalarField& Tw =
-        phase.thermo().T().boundaryField()[patchi];
+    const fvPatchScalarField& Tw = phase.thermo().T().boundaryField()[patchi];
 
     scalarField Tp(Tw.patchInternalField());
 
     // Heat flux [W/m2] - lagging alphatw
-    const scalarField qDot
-    (
-        (prevAlphat + alphaw)*hew.snGrad()
-    );
+    const scalarField qDot((prevAlphat + alphaw)*hew.snGrad());
 
-    scalarField uTau(Cmu25*sqrt(kw));
+    scalarField uTau(Cmu25 * sqrt(kw));
 
     scalarField yPlus(uTau*y/(muw/rhow));
 
@@ -197,20 +190,20 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::calcAlphat
         {
             scalar A = qDot[facei]*rhow[facei]*uTau[facei]*y[facei];
             scalar B = qDot[facei]*Pr[facei]*yPlus[facei];
-            scalar C = Pr[facei]*0.5*rhow[facei]*uTau[facei]*sqr(magUp[facei]);
-            alphaEff = A/(B + C + VSMALL);          // S.Hess
+            scalar C = Pr[facei]*0.5*rhow[facei]*uTau[facei]
+                *sqr(magUp[facei]);
+            alphaEff = A/(B + C + VSMALL); // S.Hess
         }
         else
         {
             scalar A = qDot[facei]*rhow[facei]*uTau[facei]*y[facei];
-            scalar B =
-                qDot[facei]*Prt_*(1.0/kappa_*log(E_*yPlus[facei]) + P[facei]);
-            scalar magUc =
-                uTau[facei]/kappa_*log(E_*yPlusTherm[facei]) - mag(Uw[facei]);
-            scalar C =
-                0.5*rhow[facei]*uTau[facei]
-               *(Prt_*sqr(magUp[facei]) + (Pr[facei] - Prt_)*sqr(magUc));
-            alphaEff = A/(B + C + VSMALL);      // S.Hess
+            scalar B = qDot[facei]*Prt_
+                *(1.0/kappa_*log(E_*yPlus[facei]) + P[facei]);
+            scalar magUc = uTau[facei]/kappa_*log(E_*yPlusTherm[facei])
+                - mag(Uw[facei]);
+            scalar C = 0.5*rhow[facei]*uTau[facei]
+                *(Prt_*sqr(magUp[facei]) + (Pr[facei] - Prt_)*sqr(magUc));
+            alphaEff = A/(B + C + VSMALL); // S.Hess
         }
 
         // Update convective heat transfer turbulent thermal diffusivity
@@ -253,7 +246,8 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField
     Cmu_(dict.lookupOrDefault<scalar>("Cmu", 0.09)),
     kappa_(dict.lookupOrDefault<scalar>("kappa", 0.41)),
     E_(dict.lookupOrDefault<scalar>("E", 9.8))
-{}
+{
+}
 
 
 alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::
@@ -270,7 +264,8 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField
     Cmu_(ptf.Cmu_),
     kappa_(ptf.kappa_),
     E_(ptf.E_)
-{}
+{
+}
 
 
 alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::
@@ -284,13 +279,15 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField
     Cmu_(awfpsf.Cmu_),
     kappa_(awfpsf.kappa_),
     E_(awfpsf.E_)
-{}
+{
+}
 
 
 alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField::
 alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField
 (
-    const alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField& awfpsf,
+    const alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField&
+            awfpsf,
     const DimensionedField<scalar, volMesh>& iF
 )
 :
@@ -299,7 +296,8 @@ alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField
     Cmu_(awfpsf.Cmu_),
     kappa_(awfpsf.kappa_),
     E_(awfpsf.E_)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

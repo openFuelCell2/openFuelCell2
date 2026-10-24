@@ -34,11 +34,10 @@ namespace Foam
 {
 namespace liftModels
 {
-    defineTypeNameAndDebug(LegendreMagnaudet, 0);
-    addToRunTimeSelectionTable(liftModel, LegendreMagnaudet, dictionary);
+defineTypeNameAndDebug(LegendreMagnaudet, 0);
+addToRunTimeSelectionTable(liftModel, LegendreMagnaudet, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,13 +49,15 @@ Foam::liftModels::LegendreMagnaudet::LegendreMagnaudet
 :
     liftModel(dict, pair),
     residualRe_("residualRe", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::liftModels::LegendreMagnaudet::~LegendreMagnaudet()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -67,29 +68,17 @@ Foam::tmp<Foam::volScalarField> Foam::liftModels::LegendreMagnaudet::Cl() const
 
     volScalarField Sr
     (
-        sqr(pair_.dispersed().d())
-       /(
-            Re
-           *pair_.continuous().nu()
-        )
-       *mag(fvc::grad(pair_.continuous().U()))
+        sqr(pair_.dispersed().d())/(Re*pair_.continuous().nu())
+        *mag(fvc::grad(pair_.continuous().U()))
     );
 
     volScalarField ClLowSqr
     (
-        sqr(6*2.255)
-       *sqr(Sr)
-       /(
-            pow4(constant::mathematical::pi)
-           *Re
-           *pow3(Sr + 0.2*Re)
-        )
+        sqr(6*2.255)*sqr(Sr)
+        /(pow4(constant::mathematical::pi)*Re*pow3(Sr + 0.2*Re))
     );
 
-    volScalarField ClHighSqr
-    (
-        sqr(0.5*(Re + 16)/(Re + 29))
-    );
+    volScalarField ClHighSqr(sqr(0.5*(Re + 16)/(Re + 29)));
 
     return sqrt(ClLowSqr + ClHighSqr);
 }

@@ -34,17 +34,15 @@ namespace diameterModels
 {
 namespace IATEsources
 {
-    defineTypeNameAndDebug(dummy, 0);
-    addToRunTimeSelectionTable(IATEsource, dummy, word);
+defineTypeNameAndDebug(dummy, 0);
+addToRunTimeSelectionTable(IATEsource, dummy, word);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::fvScalarMatrix>
-Foam::diameterModels::IATEsources::dummy::R
+Foam::tmp<Foam::fvScalarMatrix> Foam::diameterModels::IATEsources::dummy::R
 (
     const volScalarField& alphai,
     volScalarField& kappai

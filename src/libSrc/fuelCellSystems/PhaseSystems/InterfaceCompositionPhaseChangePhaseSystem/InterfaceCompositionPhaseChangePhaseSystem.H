@@ -60,30 +60,25 @@ class InterfaceCompositionPhaseChangePhaseSystem
     public BasePhaseSystem
 {
 protected:
-
     // Protected typedefs
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<interfaceCompositionModel>,
             phasePairKey,
-            phasePairKey::hash
-        > interfaceCompositionModelTable;
+            phasePairKey::hash>
+            interfaceCompositionModelTable;
 
-        typedef HashTable
-        <
+        typedef HashTable<
             Pair<autoPtr<BlendedInterfacialModel<massTransferModel>>>,
             phasePairKey,
-            phasePairKey::hash
-        > massTransferModelTable;
+            phasePairKey::hash>
+            massTransferModelTable;
 
-        typedef HashPtrTable
-        <
+        typedef HashPtrTable<
             HashPtrTable<volScalarField>,
             phasePairKey,
-            phasePairKey::hash
-        >
-        iDmdtSuSpTable;
+            phasePairKey::hash>
+            iDmdtSuSpTable;
 
         typedef HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>
             iDmdtTable;
@@ -93,20 +88,20 @@ protected:
 
         // Sub Models
 
-            //- The number of interface correctors
-            const label nInterfaceCorrectors_;
+        //- The number of interface correctors
+        const label nInterfaceCorrectors_;
 
-            //- Mass transfer models
-            massTransferModelTable massTransferModels_;
+        //- Mass transfer models
+        massTransferModelTable massTransferModels_;
 
-            //- Interface composition models
-            interfaceCompositionModelTable interfaceCompositionModels_;
+        //- Interface composition models
+        interfaceCompositionModelTable interfaceCompositionModels_;
 
-            //- The explicit part of the interfacial mass transfer rates
-            iDmdtSuSpTable iDmdtSu_;
+        //- The explicit part of the interfacial mass transfer rates
+        iDmdtSuSpTable iDmdtSu_;
 
-            //- The implicit part of the interfacial mass transfer rates
-            iDmdtSuSpTable iDmdtSp_;
+        //- The implicit part of the interfacial mass transfer rates
+        iDmdtSuSpTable iDmdtSp_;
 
 
     // Protected member functions
@@ -116,7 +111,6 @@ protected:
 
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -145,7 +139,6 @@ public:
         virtual bool read();
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
@@ -153,7 +146,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "InterfaceCompositionPhaseChangePhaseSystem.C"
+#include "InterfaceCompositionPhaseChangePhaseSystem.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

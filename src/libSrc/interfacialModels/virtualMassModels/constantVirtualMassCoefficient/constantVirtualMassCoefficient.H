@@ -62,7 +62,6 @@ class constantVirtualMassCoefficient
 
 
 public:
-
     //- Runtime type information
     TypeName("constantCoefficient");
 
@@ -87,7 +86,6 @@ public:
         //- Virtual mass coefficient
         virtual tmp<volScalarField> Cvm() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

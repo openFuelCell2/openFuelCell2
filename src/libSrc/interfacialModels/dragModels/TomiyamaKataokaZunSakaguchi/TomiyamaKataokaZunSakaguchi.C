@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(TomiyamaKataokaZunSakaguchi, 0);
-    addToRunTimeSelectionTable
-    (
-        dragModel,
-        TomiyamaKataokaZunSakaguchi,
-        dictionary
-    );
+defineTypeNameAndDebug(TomiyamaKataokaZunSakaguchi, 0);
+addToRunTimeSelectionTable(dragModel, TomiyamaKataokaZunSakaguchi, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -56,13 +50,15 @@ Foam::dragModels::TomiyamaKataokaZunSakaguchi::TomiyamaKataokaZunSakaguchi
     dragModel(dict, pair, registerObject),
     residualRe_("residualRe", dimless, dict),
     residualEo_("residualEo", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::TomiyamaKataokaZunSakaguchi::~TomiyamaKataokaZunSakaguchi()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -73,13 +69,12 @@ Foam::dragModels::TomiyamaKataokaZunSakaguchi::CdRe() const
     volScalarField Re(pair_.Re());
     volScalarField Eo(max(pair_.Eo(), residualEo_));
 
-    return
-        max
-        (
-            24*(1 + 0.15*pow(Re, 0.687))/max(Re, residualRe_),
-            8*Eo/(3*(Eo + 4.0))
-        )
-       *max(pair_.Re(), residualRe_);
+    return max
+    (
+        24*(1 + 0.15*pow(Re, 0.687))/max(Re, residualRe_),
+        8*Eo/(3*(Eo + 4.0))
+    )
+        *max(pair_.Re(), residualRe_);
 }
 
 

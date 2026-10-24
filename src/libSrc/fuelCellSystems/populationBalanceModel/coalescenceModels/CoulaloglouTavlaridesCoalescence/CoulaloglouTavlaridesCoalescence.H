@@ -106,23 +106,22 @@ class CoulaloglouTavlaridesCoalescence
 
 
 public:
-
     //- Runtime type information
     TypeName("CoulaloglouTavlarides");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         CoulaloglouTavlaridesCoalescence
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~CoulaloglouTavlaridesCoalescence()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -134,7 +133,6 @@ public:
             const label j
         );
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

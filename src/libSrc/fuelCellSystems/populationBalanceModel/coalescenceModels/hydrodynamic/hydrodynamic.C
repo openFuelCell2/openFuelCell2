@@ -34,12 +34,11 @@ namespace diameterModels
 {
 namespace coalescenceModels
 {
-    defineTypeNameAndDebug(hydrodynamic, 0);
-    addToRunTimeSelectionTable(coalescenceModel, hydrodynamic, dictionary);
+defineTypeNameAndDebug(hydrodynamic, 0);
+addToRunTimeSelectionTable(coalescenceModel, hydrodynamic, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,12 +49,14 @@ Foam::diameterModels::coalescenceModels::hydrodynamic::hydrodynamic
 )
 :
     coalescenceModel(popBal, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void Foam::diameterModels::coalescenceModels::hydrodynamic::addToCoalescenceRate
+void Foam::diameterModels::coalescenceModels::hydrodynamic::
+addToCoalescenceRate
 (
     volScalarField& coalescenceRate,
     const label i,
@@ -65,8 +66,8 @@ void Foam::diameterModels::coalescenceModels::hydrodynamic::addToCoalescenceRate
     const sizeGroup& fi = *popBal_.sizeGroups()[i];
     const sizeGroup& fj = *popBal_.sizeGroups()[j];
 
-    coalescenceRate.primitiveFieldRef() +=
-        pow3((fi.d().value() + fj.d().value()));
+    coalescenceRate.primitiveFieldRef()
+        += pow3((fi.d().value() + fj.d().value()));
 }
 
 

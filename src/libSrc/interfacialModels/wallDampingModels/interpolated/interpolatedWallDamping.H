@@ -55,7 +55,6 @@ class interpolated
     public wallDampingModel
 {
 protected:
-
     // Protected member functions
 
         //- Return the force limiter field
@@ -63,7 +62,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("interpolated");
 
@@ -71,11 +69,7 @@ public:
     // Constructors
 
         //- Construct from components
-        interpolated
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        interpolated(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -85,24 +79,15 @@ public:
     // Member Functions
 
         //- Return damped coefficient
-        virtual tmp<volScalarField> damp
-        (
-            const tmp<volScalarField>&
-        ) const;
+        virtual tmp<volScalarField> damp(const tmp<volScalarField>&) const;
 
         //- Return damped force
-        virtual tmp<volVectorField> damp
-        (
-            const tmp<volVectorField>&
-        ) const;
+        virtual tmp<volVectorField> damp(const tmp<volVectorField>&) const;
 
         //- Return damped face force
-        virtual tmp<surfaceScalarField> damp
-        (
-            const tmp<surfaceScalarField>&
-        ) const;
+        virtual tmp<surfaceScalarField>
+        damp(const tmp<surfaceScalarField>&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

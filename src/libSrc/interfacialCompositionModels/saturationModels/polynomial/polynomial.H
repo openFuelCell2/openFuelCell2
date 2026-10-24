@@ -70,7 +70,6 @@ class polynomial
 
 
 public:
-
     //- Runtime type information
     TypeName("polynomial");
 
@@ -98,7 +97,6 @@ public:
         //- Saturation temperature
         virtual tmp<volScalarField> Tsat(const volScalarField& p) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -32,11 +32,10 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(nucleationModel, 0);
-    defineRunTimeSelectionTable(nucleationModel, dictionary);
+defineTypeNameAndDebug(nucleationModel, 0);
+defineRunTimeSelectionTable(nucleationModel, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
@@ -48,15 +47,12 @@ Foam::diameterModels::nucleationModel::New
     const dictionary& dict
 )
 {
-    auto* ctorPtr =
-        dictionaryConstructorTable(type);
+    auto* ctorPtr = dictionaryConstructorTable(type);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown nucleation model type "
-            << type << nl << nl
-            << "Valid nucleation model types : " << endl
+        FatalErrorInFunction << "Unknown nucleation model type " << type << nl
+            << nl << "Valid nucleation model types : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);
     }
@@ -74,13 +70,15 @@ Foam::diameterModels::nucleationModel::nucleationModel
 )
 :
     popBal_(popBal)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void Foam::diameterModels::nucleationModel::correct()
-{}
+{
+}
 
 
 // ************************************************************************* //

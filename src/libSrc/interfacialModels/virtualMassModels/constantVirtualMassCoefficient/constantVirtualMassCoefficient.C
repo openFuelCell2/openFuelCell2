@@ -33,16 +33,15 @@ namespace Foam
 {
 namespace virtualMassModels
 {
-    defineTypeNameAndDebug(constantVirtualMassCoefficient, 0);
-    addToRunTimeSelectionTable
-    (
-        virtualMassModel,
-        constantVirtualMassCoefficient,
-        dictionary
-    );
+defineTypeNameAndDebug(constantVirtualMassCoefficient, 0);
+addToRunTimeSelectionTable
+(
+    virtualMassModel,
+    constantVirtualMassCoefficient,
+    dictionary
+);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -56,14 +55,16 @@ constantVirtualMassCoefficient
 :
     virtualMassModel(dict, pair, registerObject),
     Cvm_("Cvm", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::virtualMassModels::constantVirtualMassCoefficient::
 ~constantVirtualMassCoefficient()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

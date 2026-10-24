@@ -1,37 +1,21 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::twoPhaseInteractingMixture
 
 Description
     A two-phase incompressible transportModel for interacting phases
-    requiring the direct evaluation of the mixture viscosity,
-    e.g. activated sludge or slurry.
+    requiring the direct evaluation of the mixture viscosity, e.g. activated
+    sludge or slurry.
 
 SourceFiles
     twoPhaseInteractingMixture.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef twoPhaseInteractingMixture_H
@@ -56,46 +40,49 @@ class twoPhaseInteractingMixture
     public compressibleTransportModel
 {
 private:
-
     // Private function
 
+        //- Return the phase or main-mesh face-flux field.
         tmp<surfaceScalarField> phi(const volVectorField& U) const;
 
 protected:
-
     // Protected data
 
+        //- Phase system supplying the model transport/interfacial fields.
         const phaseSystem& fluid_;
 
+        //- Name of the continuous phase.
         word phasecName_;
+        //- Name of the dispersed phase.
         word phasedName_;
 
+        //- First phase-fraction field or model reference.
         const phaseModel& phase1_;
+        //- Second phase-fraction field or model reference.
         const phaseModel& phase2_;
 
+        //- Velocity field used by the mixture transport model.
         volVectorField U_;
+        //- Face-flux field used by the mixture transport model.
         surfaceScalarField phi_;
 
+        //- Dynamic mixture-viscosity field.
         volScalarField mu_;
 
 public:
-
+    //- Declare runtime type information.
     TypeName("twoPhaseInteractingMixture");
 
 
     // Constructors
 
         //- Construct from components
-        twoPhaseInteractingMixture
-        (
-            const phaseSystem& fluid
-        );
-
+        twoPhaseInteractingMixture(const phaseSystem& fluid);
 
     //- Destructor
     virtual ~twoPhaseInteractingMixture()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -105,35 +92,43 @@ public:
             return fluid_.phases()[phasedName_];
         }
 
+        //- Return mutable access to the dispersed-phase fraction.
         phaseModel& phasedRef()
         {
             return const_cast<phaseModel&>(fluid_.phases()[phasedName_]);
         }
+
+        //- Return the continuous-phase fraction.
         const phaseModel& phasec() const
         {
             return fluid_.phases()[phasecName_];
         }
 
+        //- Return mutable access to the continuous-phase fraction.
         phaseModel& phasecRef()
         {
             return const_cast<phaseModel&>(fluid_.phases()[phasecName_]);
         }
 
+        //- Return the first phase fraction.
         const phaseModel& phase1() const
         {
             return phase1_;
         }
 
+        //- Return mutable access to the first phase fraction.
         phaseModel& phase1Ref()
         {
             return const_cast<phaseModel&>(phase1_);
         }
 
+        //- Return the second phase fraction.
         const phaseModel& phase2() const
         {
             return phase2_;
         }
 
+        //- Return mutable access to the second phase fraction.
         phaseModel& phase2Ref()
         {
             return const_cast<phaseModel&>(phase2_);
@@ -197,9 +192,8 @@ public:
         //- Return the mixture density for patch
         virtual tmp<scalarField> rho(const label patchi) const
         {
-            return
-                phased().boundaryField()[patchi]*rhod()
-              + phasec().boundaryField()[patchi]*rhoc();
+            return phased().boundaryField()[patchi]*rhod()
+                + phasec().boundaryField()[patchi]*rhoc();
         }
 
         //- Return the mixture viscosity
@@ -221,7 +215,6 @@ public:
                 + phased()*phased().thermo().mu();
         }
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

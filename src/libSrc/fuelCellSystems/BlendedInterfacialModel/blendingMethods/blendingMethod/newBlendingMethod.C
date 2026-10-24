@@ -36,20 +36,18 @@ Foam::autoPtr<Foam::blendingMethod> Foam::blendingMethod::New
 {
     word blendingMethodType(dict.lookup("type"));
 
-    Info<< "Selecting " << modelName << " blending method: "
-        << blendingMethodType << endl;
+    Info<< "Selecting " << modelName
+        << " blending method: " << blendingMethodType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(blendingMethodType);
+    auto* ctorPtr = dictionaryConstructorTable(blendingMethodType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
-            << "Unknown blendingMethodType type "
-            << blendingMethodType << endl << endl
+            << "Unknown blendingMethodType type " << blendingMethodType << endl
+            << endl
             << "Valid blendingMethod types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return autoPtr<blendingMethod>(ctorPtr(dict, phaseNames));

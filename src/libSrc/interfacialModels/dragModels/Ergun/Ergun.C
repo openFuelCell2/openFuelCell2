@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(Ergun, 0);
-    addToRunTimeSelectionTable(dragModel, Ergun, dictionary);
+defineTypeNameAndDebug(Ergun, 0);
+addToRunTimeSelectionTable(dragModel, Ergun, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,31 +48,30 @@ Foam::dragModels::Ergun::Ergun
 )
 :
     dragModel(dict, pair, registerObject)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::Ergun::~Ergun()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField> Foam::dragModels::Ergun::CdRe() const
 {
-    return
-        (4.0/3.0)
-       *(
-            150
-           *max
-            (
-                scalar(1) - pair_.continuous(),
-                pair_.continuous().residualAlpha()
-            )/max(pair_.continuous(), pair_.continuous().residualAlpha())
-          + 1.75
-           *pair_.Re()
-        );
+    return (4.0/3.0)
+        *(150
+               *max
+               (
+                   scalar(1) - pair_.continuous(),
+                   pair_.continuous().residualAlpha()
+               )
+               /max(pair_.continuous(), pair_.continuous().residualAlpha())
+           + 1.75*pair_.Re());
 }
 
 

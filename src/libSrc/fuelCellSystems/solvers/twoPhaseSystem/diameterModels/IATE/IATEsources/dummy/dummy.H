@@ -25,10 +25,10 @@ Class
     Foam::diameterModels::IATEsources::dummy
 
 Description
+    Zero interfacial-area source for controlled IATE configurations.
 
 SourceFiles
     dummy.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef dummy_H
@@ -55,12 +55,12 @@ class dummy
 {
 
 public:
-
     //- Runtime type information
     TypeName("dummy");
 
     // Constructors
 
+        //- Construct the model from field data and dictionary settings.
         dummy
         (
             const word& name,
@@ -69,23 +69,20 @@ public:
         )
         :
             IATEsource(iate)
-        {}
-
+        {
+        }
 
     //- Destructor
     virtual ~dummy()
-    {}
-
+    {
+    }
 
     // Member Functions
 
-        virtual tmp<fvScalarMatrix> R
-        (
-            const volScalarField& alphai,
-            volScalarField& kappai
-        ) const;
+        //- Return the source matrix for the transported field.
+        virtual tmp<fvScalarMatrix>
+        R(const volScalarField& alphai, volScalarField& kappai) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -29,11 +29,7 @@ License
 
 template<class Thermo, class OtherThermo>
 Foam::interfaceCompositionModels::NonRandomTwoLiquid<Thermo, OtherThermo>::
-NonRandomTwoLiquid
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+NonRandomTwoLiquid(const dictionary& dict, const phasePair& pair)
 :
     InterfaceCompositionModel<Thermo, OtherThermo>(dict, pair),
     gamma1_
@@ -106,7 +102,8 @@ NonRandomTwoLiquid
         (
             dict.subDict(species1Name_).subDict("interaction"),
             pair.phase1().mesh()
-        ).ptr()
+        )
+            .ptr()
     );
     saturationModel21_.reset
     (
@@ -114,25 +111,18 @@ NonRandomTwoLiquid
         (
             dict.subDict(species2Name_).subDict("interaction"),
             pair.phase1().mesh()
-        ).ptr()
+        )
+            .ptr()
     );
 
     speciesModel1_.reset
     (
-        interfaceCompositionModel::New
-        (
-            dict.subDict(species1Name_),
-            pair
-        ).ptr()
+        interfaceCompositionModel::New(dict.subDict(species1Name_), pair).ptr()
     );
 
     speciesModel2_.reset
     (
-        interfaceCompositionModel::New
-        (
-            dict.subDict(species2Name_),
-            pair
-        ).ptr()
+        interfaceCompositionModel::New(dict.subDict(species2Name_), pair).ptr()
     );
 }
 
@@ -142,26 +132,22 @@ NonRandomTwoLiquid
 template<class Thermo, class OtherThermo>
 Foam::interfaceCompositionModels::NonRandomTwoLiquid<Thermo, OtherThermo>::
 ~NonRandomTwoLiquid()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 template<class Thermo, class OtherThermo>
-void
-Foam::interfaceCompositionModels::NonRandomTwoLiquid<Thermo, OtherThermo>::
-update
-(
-    const volScalarField& Tf
-)
+void Foam::interfaceCompositionModels::NonRandomTwoLiquid<Thermo, OtherThermo>::
+update(const volScalarField& Tf)
 {
     volScalarField W(this->thermo_.W());
 
     volScalarField X1
     (
-        this->thermo_.composition().Y(species1Index_)
-       *W
-       /dimensionedScalar
+        this->thermo_.composition().Y(species1Index_)*W
+        /dimensionedScalar
         (
             "W",
             dimMass/dimMoles,
@@ -171,9 +157,8 @@ update
 
     volScalarField X2
     (
-        this->thermo_.composition().Y(species2Index_)
-       *W
-       /dimensionedScalar
+        this->thermo_.composition().Y(species2Index_)*W
+        /dimensionedScalar
         (
             "W",
             dimMass/dimMoles,
@@ -187,27 +172,21 @@ update
     volScalarField tau12(saturationModel12_->lnPSat(Tf));
     volScalarField tau21(saturationModel21_->lnPSat(Tf));
 
-    volScalarField G12(exp(- alpha12*tau12));
-    volScalarField G21(exp(- alpha21*tau21));
+    volScalarField G12(exp(-alpha12*tau12));
+    volScalarField G21(exp(-alpha21*tau21));
 
-    gamma1_ =
-        exp
-        (
-            sqr(X2)
-           *(
-                tau21*sqr(G21)/max(sqr(X1 + X2*G21), SMALL)
-              + tau12*G12/max(sqr(X2 + X1*G12), SMALL)
-            )
-        );
-    gamma2_ =
-        exp
-        (
-            sqr(X1)
-           *(
-                tau12*sqr(G12)/max(sqr(X2 + X1*G12), SMALL)
-              + tau21*G21/max(sqr(X1 + X2*G21), SMALL)
-            )
-        );
+    gamma1_ = exp
+    (
+        sqr(X2)
+        *(tau21*sqr(G21)/max(sqr(X1 + X2*G21), SMALL)
+           + tau12*G12/max(sqr(X2 + X1*G12), SMALL))
+    );
+    gamma2_ = exp
+    (
+        sqr(X1)
+        *(tau12*sqr(G12)/max(sqr(X2 + X1*G12), SMALL)
+           + tau21*G21/max(sqr(X1 + X2*G21), SMALL))
+    );
 }
 
 
@@ -221,23 +200,18 @@ Foam::interfaceCompositionModels::NonRandomTwoLiquid<Thermo, OtherThermo>::Yf
 {
     if (speciesName == species1Name_)
     {
-        return
-            this->otherThermo_.composition().Y(speciesName)
-           *speciesModel1_->Yf(speciesName, Tf)
-           *gamma1_;
+        return this->otherThermo_.composition().Y(speciesName)
+            *speciesModel1_->Yf(speciesName, Tf)*gamma1_;
     }
     else if (speciesName == species2Name_)
     {
-        return
-            this->otherThermo_.composition().Y(speciesName)
-           *speciesModel2_->Yf(speciesName, Tf)
-           *gamma2_;
+        return this->otherThermo_.composition().Y(speciesName)
+            *speciesModel2_->Yf(speciesName, Tf)*gamma2_;
     }
     else
     {
-        return
-            this->thermo_.composition().Y(speciesName)
-           *(scalar(1) - Yf(species1Name_, Tf) - Yf(species2Name_, Tf));
+        return this->thermo_.composition().Y(speciesName)
+            *(scalar(1) - Yf(species1Name_, Tf) - Yf(species2Name_, Tf));
     }
 }
 
@@ -245,31 +219,22 @@ Foam::interfaceCompositionModels::NonRandomTwoLiquid<Thermo, OtherThermo>::Yf
 template<class Thermo, class OtherThermo>
 Foam::tmp<Foam::volScalarField>
 Foam::interfaceCompositionModels::NonRandomTwoLiquid<Thermo, OtherThermo>::
-YfPrime
-(
-    const word& speciesName,
-    const volScalarField& Tf
-) const
+YfPrime(const word& speciesName, const volScalarField& Tf) const
 {
     if (speciesName == species1Name_)
     {
-        return
-            this->otherThermo_.composition().Y(speciesName)
-           *speciesModel1_->YfPrime(speciesName, Tf)
-           *gamma1_;
+        return this->otherThermo_.composition().Y(speciesName)
+            *speciesModel1_->YfPrime(speciesName, Tf)*gamma1_;
     }
     else if (speciesName == species2Name_)
     {
-        return
-            this->otherThermo_.composition().Y(speciesName)
-           *speciesModel2_->YfPrime(speciesName, Tf)
-           *gamma2_;
+        return this->otherThermo_.composition().Y(speciesName)
+            *speciesModel2_->YfPrime(speciesName, Tf)*gamma2_;
     }
     else
     {
-        return
-          - this->thermo_.composition().Y(speciesName)
-           *(YfPrime(species1Name_, Tf) + YfPrime(species2Name_, Tf));
+        return -this->thermo_.composition().Y(speciesName)
+            *(YfPrime(species1Name_, Tf) + YfPrime(species2Name_, Tf));
     }
 }
 

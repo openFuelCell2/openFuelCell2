@@ -32,17 +32,11 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(constant, 0);
+defineTypeNameAndDebug(constant, 0);
 
-    addToRunTimeSelectionTable
-    (
-        diameterModel,
-        constant,
-        dictionary
-    );
+addToRunTimeSelectionTable(diameterModel, constant, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -54,13 +48,15 @@ Foam::diameterModels::constant::constant
 :
     diameterModel(diameterProperties, phase),
     d_("d", dimLength, diameterProperties_)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModels::constant::~constant()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -71,12 +67,7 @@ Foam::tmp<Foam::volScalarField> Foam::diameterModels::constant::d() const
     (
         new volScalarField
         (
-            IOobject
-            (
-                "d",
-                phase_.time().timeName(),
-                phase_.mesh()
-            ),
+            IOobject("d", phase_.time().timeName(), phase_.mesh()),
             phase_.mesh(),
             d_
         )

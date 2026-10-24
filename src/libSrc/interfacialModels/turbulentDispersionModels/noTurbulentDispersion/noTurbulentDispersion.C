@@ -33,16 +33,15 @@ namespace Foam
 {
 namespace turbulentDispersionModels
 {
-    defineTypeNameAndDebug(noTurbulentDispersion, 0);
-    addToRunTimeSelectionTable
-    (
-        turbulentDispersionModel,
-        noTurbulentDispersion,
-        dictionary
-    );
+defineTypeNameAndDebug(noTurbulentDispersion, 0);
+addToRunTimeSelectionTable
+(
+    turbulentDispersionModel,
+    noTurbulentDispersion,
+    dictionary
+);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,14 +52,15 @@ Foam::turbulentDispersionModels::noTurbulentDispersion::noTurbulentDispersion
 )
 :
     turbulentDispersionModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
-Foam::turbulentDispersionModels::noTurbulentDispersion::
-~noTurbulentDispersion()
-{}
+Foam::turbulentDispersionModels::noTurbulentDispersion::~noTurbulentDispersion()
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -95,21 +95,15 @@ Foam::turbulentDispersionModels::noTurbulentDispersion::F() const
 {
     const fvMesh& mesh(this->pair_.phase1().mesh());
 
-    return
-        tmp<volVectorField>
+    return tmp<volVectorField>
+    (
+        new volVectorField
         (
-            new volVectorField
-            (
-                IOobject
-                (
-                    "zero",
-                    mesh.time().timeName(),
-                    mesh
-                ),
-                mesh,
-                dimensionedVector("zero", dimF, Zero)
-            )
-        );
+            IOobject("zero", mesh.time().timeName(), mesh),
+            mesh,
+            dimensionedVector("zero", dimF, Zero)
+        )
+    );
 }
 
 

@@ -59,7 +59,6 @@ class ArdenBuck
 
 
 public:
-
     //- Runtime type information
     TypeName("ArdenBuck");
 
@@ -87,7 +86,6 @@ public:
         //- Saturation temperature
         virtual tmp<volScalarField> Tsat(const volScalarField& p) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -1,57 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software; you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by the
-    Free Software Foundation; either version 2 of the License, or (at your
-    option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM; if not, write to the Free Software Foundation,
-    Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::diffusivityModels::porousFSG
 
 Description
-    Porous medium diffusivity model consisting of
-    harmonic average of effective binaryFSG and knudsen diffusivities:
-
-                      porosity                  1
-    D_{porousFSG} =  ---------- * ---------------------------
-                     tortuosity   (1/DbinaryFSG + 1/Dknudsen)
-
-    The input dictionary, diffsivity, is of the following form:
-
-    \vartable
-    diffusivity
-    {
-        type        porousFSG;
-        Tname       T;                             // T (temperature) file name
-        pName       p;                             // p (pressure/density) file
-        speciesA    O2;                            // diffusing species
-        speciesB    N2;                            // background species
-        porosity    0.5;
-        tortuosity  3.0;
-        dPore       dPore [0 1 0 0 0 0 0] 8e-06;   // pore size
-    }
-    \endvartable
+    Porous effective diffusivity combining molecular and Knudsen resistances
+    with the configured porosity/tortuosity factor.
 
 SourceFiles
     porousFSG.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef porousFSG_H
@@ -88,8 +51,7 @@ class porousFSG
 
 
 protected:
-
-    // protected data
+        // protected data
 
         //- name of temperature field
         word Tname_;
@@ -127,14 +89,11 @@ protected:
         //- pore size
         const dimensionedScalar dPore_;
 
-        //- switch to calculate binary or not
-        //  binary might be already calculated
-        //Switch doBinary_;   //must be true for multiple species ...
-                              //... removed 2012july23 to prevent problems
+        // Species pairs are supplied by diffusivityModelList. Optional explicit
+        // speciesA/speciesB entries are only needed for direct evaluate() calls.
 
 
 public:
-
     //- Runtime type information
     TypeName("porousFSG");
 
@@ -150,12 +109,12 @@ public:
             const dictionary& dict
         );
 
-
     // Destructor
 
-        ~porousFSG()
-        {}
-
+    //- Destructor.
+    ~porousFSG()
+    {
+    }
 
     // Member functions
 
@@ -173,17 +132,19 @@ public:
         {
             return 0;
         }
+
+        //- Report whether the model evaluates a selected species pair.
         bool isBinary()
         {
             return 1;
         }
+
+        //- Report whether the model includes Knudsen resistance.
         bool isKnudsen()
         {
             return 1;
         }
-
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -195,4 +156,3 @@ public:
 #endif
 
 // ************************************************************************* //
-

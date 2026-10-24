@@ -53,7 +53,6 @@ class phasePair;
 class swarmCorrection
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -61,21 +60,18 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("swarmCorrection");
 
 
     // Declare runtime construction
+    //- Declare constructors available through runtime model selection.
     declareRunTimeSelectionTable
     (
         autoPtr,
         swarmCorrection,
         dictionary,
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        ),
+        (const dictionary& dict, const phasePair& pair),
         (dict, pair)
     );
 
@@ -83,11 +79,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        swarmCorrection
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        swarmCorrection(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -96,11 +88,9 @@ public:
 
     // Selectors
 
-        static autoPtr<swarmCorrection> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<swarmCorrection>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -108,7 +98,6 @@ public:
         //- Swarm correction coefficient
         virtual tmp<volScalarField> Cs() const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(SyamlalOBrien, 0);
-    addToRunTimeSelectionTable(dragModel, SyamlalOBrien, dictionary);
+defineTypeNameAndDebug(SyamlalOBrien, 0);
+addToRunTimeSelectionTable(dragModel, SyamlalOBrien, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,13 +48,15 @@ Foam::dragModels::SyamlalOBrien::SyamlalOBrien
 )
 :
     dragModel(dict, pair, registerObject)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::SyamlalOBrien::~SyamlalOBrien()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -71,22 +72,19 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::SyamlalOBrien::CdRe() const
     volScalarField B
     (
         neg(alpha2 - 0.85)*(0.8*pow(alpha2, 1.28))
-      + pos0(alpha2 - 0.85)*(pow(alpha2, 2.65))
+        + pos0(alpha2 - 0.85)*(pow(alpha2, 2.65))
     );
     volScalarField Re(pair_.Re());
     volScalarField Vr
     (
         0.5
-       *(
-            A - 0.06*Re + sqrt(sqr(0.06*Re) + 0.12*Re*(2*B - A) + sqr(A))
-        )
+        *(A - 0.06*Re
+           + sqrt(sqr(0.06*Re) + 0.12*Re*(2*B - A) + sqr(A)))
     );
     volScalarField CdsRe(sqr(0.63*sqrt(Re) + 4.8*sqrt(Vr)));
 
-    return
-        CdsRe
-       *max(pair_.continuous(), pair_.continuous().residualAlpha())
-       /sqr(Vr);
+    return CdsRe*max(pair_.continuous(), pair_.continuous().residualAlpha())
+        /sqr(Vr);
 }
 
 

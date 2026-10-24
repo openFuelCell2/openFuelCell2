@@ -57,7 +57,6 @@ class ThermalPhaseChangePhaseSystem
 {
 
 protected:
-
     // Protected typedefs
 
         typedef HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>
@@ -78,7 +77,7 @@ protected:
         //- The saturation model used to evaluate Tsat = Tf
         autoPtr<saturationModel> saturationModel_;
 
-        // Phase change enabled
+        //- Phase change enabled
         Switch phaseChange_;
 
         //- Interfacial Mass transfer rate
@@ -101,7 +100,6 @@ protected:
 
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -129,11 +127,8 @@ public:
         virtual autoPtr<phaseSystem::heatTransferTable> heatTransfer() const;
 
         //- Return the heat transfer matrices
-        virtual autoPtr<fvScalarMatrix> heatTransfer
-        (
-            volScalarField& T,
-            const labelList& cellMap
-        ) const;
+        virtual autoPtr<fvScalarMatrix>
+        heatTransfer(volScalarField& T, const labelList& cellMap) const;
 
         //- Return the mass transfer matrices
         virtual autoPtr<phaseSystem::massTransferTable> massTransfer() const;
@@ -145,7 +140,6 @@ public:
         virtual bool read();
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
@@ -153,7 +147,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "ThermalPhaseChangePhaseSystem.C"
+#include "ThermalPhaseChangePhaseSystem.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

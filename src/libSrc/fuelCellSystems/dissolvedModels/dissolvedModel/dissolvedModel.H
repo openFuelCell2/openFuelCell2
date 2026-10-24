@@ -1,37 +1,21 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::dissolvedModel.C
+    Foam::dissolvedModel
 
 Description
-    With the Nafion membrane, water can transfer from one side to the other.
-    The mechanism includes hydraulic permeability, diffusion, and electro-osmotic drag.
-    The permeability is usually small, therefore, it is not considred here.
+    Runtime-selected dissolved-water transport interface for an ionic
+    sub-mesh. Owns water-content fields and provides coupling to
+    catalyst-layer sorption and electric current.
 
 SourceFiles
     dissolvedModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef dissolvedModel_H
@@ -58,66 +42,58 @@ class dissolvedModel
 :
     public regIOobject
 {
-    //- Private Membrane Functions
+        //- Private Membrane Functions
 
-    //- Disallow default bitwise copy construction
-    dissolvedModel(const dissolvedModel&);
+        //- Disallow default bitwise copy construction
+        dissolvedModel(const dissolvedModel&);
 
-    //- Disallow default bitwise assignment
-    void operator=(const dissolvedModel&);
+        //- Disallow default bitwise assignment
+        void operator=(const dissolvedModel&);
 
 protected:
+        //- Mesh
+        const fvMesh& mesh_;
 
-    //- Mesh
-    const fvMesh& mesh_;
+        //- Lambda
+        volScalarField lambda_;
 
-    //- Lambda
-    volScalarField lambda_;
+        //- Water content transfer source/sink
+        volScalarField dmdt_;
 
-    //- Water content transfer source/sink
-    volScalarField dmdt_;
+        //- Diffusion coefficient
+        volScalarField Dwm_;
 
-    //- Diffusion coefficient
-    volScalarField Dwm_;
-
-    //- Water activity
-    volScalarField act_;
+        //- Water activity
+        volScalarField act_;
 
 
 public:
-
     //- Runtime type information
     TypeName("dissolvedModel");
 
-    //- Default name of the water name
-    static const word modelName;
+        //- Default name of the water name
+        static const word modelName;
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            dissolvedModel,
-            dictionary,
-            (
-                const fvMesh& mesh,
-                const dictionary& dict
-            ),
-            (mesh, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        dissolvedModel,
+        dictionary,
+        (const fvMesh& mesh, const dictionary& dict),
+        (mesh, dict)
+    );
 
     // Constructors
-        dissolvedModel
-        (
-            const fvMesh& mesh
-        );
+        //- Construct from the supplied model or field components.
+        dissolvedModel(const fvMesh& mesh);
 
-        // Selectors, keep this...
-        static autoPtr<dissolvedModel> New
-        (
-            const fvMesh& mesh,
-            const dictionary& dict
-        );
+    // Selectors, keep this...
+        //- Select and construct the model from its configuration.
+        static autoPtr<dissolvedModel>
+        New(const fvMesh& mesh, const dictionary& dict);
 
     //- Destructor
     virtual ~dissolvedModel();
@@ -140,27 +116,34 @@ public:
         virtual void mapFromCell(fuelCellSystem&) = 0;
 
     // Access
+        //- Return the mesh owning this model and its fields.
         inline const fvMesh& mesh() const;
 
+        //- Return the membrane water-content field.
         inline const volScalarField& lambda() const;
+        //- Return the membrane water-content field.
         inline volScalarField& lambda();
 
+        //- Return the interfacial mass-transfer rate for the selected phases.
         inline const volScalarField& dmdt() const;
+        //- Return the interfacial mass-transfer rate for the selected phases.
         inline volScalarField& dmdt();
 
+        //- Return the water-activity field used by membrane sorption.
         inline const volScalarField& act() const;
+        //- Return the water-activity field used by membrane sorption.
         inline volScalarField& act();
 
-     //- IO
+        //- IO
 
-       //- Write
-       virtual bool writeData(Ostream& os) const;
+        //- Write
+        virtual bool writeData(Ostream& os) const;
 
-       //- Inherit read from regIOobject
-       using regIOobject::read;
+        //- Inherit read from regIOobject
+        using regIOobject::read;
 
-//       //- Read dictionary
-//       virtual bool read(const dictionary& dict);
+        //       //- Read dictionary
+        //       virtual bool read(const dictionary& dict);
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

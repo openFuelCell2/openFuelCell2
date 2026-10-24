@@ -7,4 +7,6 @@ linux*/
 lnInclude/
 backup/
 .validation/
+__pycache__/
+*.pyc
 *~

@@ -28,7 +28,7 @@ Description
     Drift induced by interfacial phaseChange.
 
 SourceFiles
-    isothermal.C
+    phaseChange.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -67,23 +67,22 @@ class phaseChange
         volScalarField N_;
 
 public:
-
     //- Runtime type information
     TypeName("phaseChange");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         phaseChange
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~phaseChange()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -91,13 +90,8 @@ public:
         virtual void correct();
 
         //- Add to driftRate
-        virtual void addToDriftRate
-        (
-            volScalarField& driftRate,
-            const label i
-        );
+        virtual void addToDriftRate(volScalarField& driftRate, const label i);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

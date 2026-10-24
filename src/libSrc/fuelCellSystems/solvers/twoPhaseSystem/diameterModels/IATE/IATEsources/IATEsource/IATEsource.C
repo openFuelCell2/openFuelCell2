@@ -34,11 +34,10 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(IATEsource, 0);
-    defineRunTimeSelectionTable(IATEsource, dictionary);
+defineTypeNameAndDebug(IATEsource, 0);
+defineRunTimeSelectionTable(IATEsource, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * //
 
@@ -50,14 +49,11 @@ Foam::diameterModels::IATEsource::New
     const dictionary& dict
 )
 {
-    auto* ctorPtr =
-        dictionaryConstructorTable(type);
+    auto* ctorPtr = dictionaryConstructorTable(type);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown IATE source type "
-            << type << nl << nl
+        FatalErrorInFunction << "Unknown IATE source type " << type << nl << nl
             << "Valid IATE source types : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);
@@ -71,73 +67,67 @@ Foam::diameterModels::IATEsource::New
 
 Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATEsource::Ur() const
 {
-    const uniformDimensionedVectorField& g =
-        phase().db().lookupObject<uniformDimensionedVectorField>("g");
+    const uniformDimensionedVectorField& g
+        = phase().db().lookupObject<uniformDimensionedVectorField>("g");
 
-    return
-        sqrt(2.0)
-       *pow025
+    return sqrt(2.0)
+        *pow025
         (
-            fluid().sigma()*mag(g)
-           *(otherPhase().rho() - phase().rho())
-           /sqr(otherPhase().rho())
+            fluid().sigma()*mag(g)*(otherPhase().rho() - phase().rho())
+               /sqr(otherPhase().rho())
         )
-       *pow(max(1 - phase(), scalar(0)), 1.75);
+        *pow(max(1 - phase(), scalar(0)), 1.75);
 }
+
 
 Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATEsource::Ut() const
 {
     return sqrt(2*otherPhase().k());
 }
 
+
 Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATEsource::Re() const
 {
     return max(Ur()*phase().d()/otherPhase().nu(), scalar(1e-3));
 }
+
 
 Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATEsource::CD() const
 {
     const volScalarField Eo(this->Eo());
     const volScalarField Re(this->Re());
 
-    return
-        max
-        (
-            min
-            (
-                (16/Re)*(1 + 0.15*pow(Re, 0.687)),
-                48/Re
-            ),
-            8*Eo/(3*(Eo + 4))
-        );
+    return max
+    (
+        min((16/Re)*(1 + 0.15*pow(Re, 0.687)), 48/Re),
+        8*Eo/(3*(Eo + 4))
+    );
 }
+
 
 Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATEsource::Mo() const
 {
-    const uniformDimensionedVectorField& g =
-        phase().db().lookupObject<uniformDimensionedVectorField>("g");
+    const uniformDimensionedVectorField& g
+        = phase().db().lookupObject<uniformDimensionedVectorField>("g");
 
-    return
-        mag(g)*pow4(otherPhase().nu())*sqr(otherPhase().rho())
-       *(otherPhase().rho() - phase().rho())
-       /pow3(fluid().sigma());
+    return mag(g)*pow4(otherPhase().nu())*sqr(otherPhase().rho())
+        *(otherPhase().rho() - phase().rho())/pow3(fluid().sigma());
 }
+
 
 Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATEsource::Eo() const
 {
-    const uniformDimensionedVectorField& g =
-        phase().db().lookupObject<uniformDimensionedVectorField>("g");
+    const uniformDimensionedVectorField& g
+        = phase().db().lookupObject<uniformDimensionedVectorField>("g");
 
-    return
-        mag(g)*sqr(phase().d())
-       *(otherPhase().rho() - phase().rho())
-       /fluid().sigma();
+    return mag(g)*sqr(phase().d())*(otherPhase().rho() - phase().rho())
+        /fluid().sigma();
 }
+
 
 Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATEsource::We() const
 {
-    return
-        otherPhase().rho()*sqr(Ur())*phase().d()/fluid().sigma();
+    return otherPhase().rho()*sqr(Ur())*phase().d()/fluid().sigma();
 }
 
 

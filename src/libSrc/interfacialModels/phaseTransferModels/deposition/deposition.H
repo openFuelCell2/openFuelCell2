@@ -57,7 +57,6 @@ class deposition
     public phaseTransferModel
 {
 private:
-
     // Private data
 
         //- The name of the phase which deposits
@@ -71,7 +70,6 @@ private:
 
 
 public:
-
     //- Runtime type information
     TypeName("deposition");
 
@@ -79,11 +77,7 @@ public:
     // Constructors
 
         //- Construct from components
-        deposition
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        deposition(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -95,7 +89,6 @@ public:
         //- The mass transfer rate
         virtual tmp<volScalarField> dmdt() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

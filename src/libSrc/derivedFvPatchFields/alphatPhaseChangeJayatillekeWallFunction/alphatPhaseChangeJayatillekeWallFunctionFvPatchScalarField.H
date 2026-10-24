@@ -81,7 +81,6 @@ class alphatPhaseChangeJayatillekeWallFunctionFvPatchScalarField
 {
 
 protected:
-
     // Protected data
 
         //- Turbulent Prandtl number
@@ -98,9 +97,12 @@ protected:
 
         // Solution parameters
 
-            static scalar maxExp_;
-            static scalar tolerance_;
-            static label maxIters_;
+        //- Exponential-argument limit used by the wall-function iteration.
+        static scalar maxExp_;
+        //- Convergence tolerance for the wall-function iteration.
+        static scalar tolerance_;
+        //- Maximum number of wall-function iterations.
+        static label maxIters_;
 
 
     // Protected Member Functions
@@ -112,25 +114,18 @@ protected:
         tmp<scalarField> Psmooth(const scalarField& Prat) const;
 
         //- Calculate y+ at the edge of the thermal laminar sublayer
-        tmp<scalarField> yPlusTherm
-        (
-            const scalarField& P,
-            const scalarField& Prat
-        ) const;
+        tmp<scalarField>
+        yPlusTherm(const scalarField& P, const scalarField& Prat) const;
 
         //- Update turbulent thermal diffusivity
-        tmp<scalarField> calcAlphat
-        (
-            const scalarField& prevAlphat
-        ) const;
+        tmp<scalarField> calcAlphat(const scalarField& prevAlphat) const;
 
 
 public:
-
     //- Runtime type information
     TypeName("compressible::alphatPhaseChangeJayatillekeWallFunction");
 
-    using fixedValueFvPatchField<scalar>::operator=;
+        using fixedValueFvPatchField<scalar>::operator=;
 
 
     // Constructors
@@ -187,10 +182,8 @@ public:
         );
 
         //- Construct and return a clone setting internal field reference
-        virtual tmp<fvPatchScalarField> clone
-        (
-            const DimensionedField<scalar, volMesh>& iF
-        ) const
+        virtual tmp<fvPatchScalarField>
+        clone(const DimensionedField<scalar, volMesh>& iF) const
         {
             return tmp<fvPatchScalarField>
             (
@@ -202,21 +195,19 @@ public:
             );
         }
 
-
     // Member functions
 
         // Evaluation functions
 
-            //- Update the coefficients associated with the patch field
-            virtual void updateCoeffs();
+        //- Update the coefficients associated with the patch field
+        virtual void updateCoeffs();
 
 
         // I-O
 
-            //- Write
-            virtual void write(Ostream&) const;
+        //- Write
+        virtual void write(Ostream&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

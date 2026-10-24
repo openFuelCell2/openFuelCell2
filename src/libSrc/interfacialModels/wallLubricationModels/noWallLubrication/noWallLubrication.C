@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace wallLubricationModels
 {
-    defineTypeNameAndDebug(noWallLubrication, 0);
-    addToRunTimeSelectionTable
-    (
-        wallLubricationModel,
-        noWallLubrication,
-        dictionary
-    );
+defineTypeNameAndDebug(noWallLubrication, 0);
+addToRunTimeSelectionTable(wallLubricationModel, noWallLubrication, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,13 +47,15 @@ Foam::wallLubricationModels::noWallLubrication::noWallLubrication
 )
 :
     wallLubricationModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallLubricationModels::noWallLubrication::~noWallLubrication()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

@@ -28,25 +28,21 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::heatTransferModel> Foam::heatTransferModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::autoPtr<Foam::heatTransferModel>
+Foam::heatTransferModel::New(const dictionary& dict, const phasePair& pair)
 {
     word heatTransferModelType(dict.lookup("type"));
 
-    Info<< "Selecting heatTransferModel for "
-        << pair << ": " << heatTransferModelType << endl;
+    Info<< "Selecting heatTransferModel for " << pair << ": "
+        << heatTransferModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(heatTransferModelType);
+    auto* ctorPtr = dictionaryConstructorTable(heatTransferModelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown heatTransferModelType type "
-            << heatTransferModelType << endl << endl
+        FatalErrorInFunction << "Unknown heatTransferModelType type "
+            << heatTransferModelType << endl
+            << endl
             << "Valid heatTransferModel types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

@@ -35,17 +35,11 @@ namespace diameterModels
 {
 namespace breakupModels
 {
-    defineTypeNameAndDebug(LaakkonenAlopaeusAittamaa, 0);
-    addToRunTimeSelectionTable
-    (
-        breakupModel,
-        LaakkonenAlopaeusAittamaa,
-        dictionary
-    );
+defineTypeNameAndDebug(LaakkonenAlopaeusAittamaa, 0);
+addToRunTimeSelectionTable(breakupModel, LaakkonenAlopaeusAittamaa, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -65,38 +59,30 @@ LaakkonenAlopaeusAittamaa
     ),
     C2_("C2", dimless, dict.lookupOrDefault<scalar>("C2", 0.04)),
     C3_("C3", dimless, dict.lookupOrDefault<scalar>("C3", 0.01))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void
-Foam::diameterModels::breakupModels::LaakkonenAlopaeusAittamaa::setBreakupRate
-(
-    volScalarField& breakupRate,
-    const label i
-)
+void Foam::diameterModels::breakupModels::LaakkonenAlopaeusAittamaa::
+setBreakupRate(volScalarField& breakupRate, const label i)
 {
     const phaseModel& continuousPhase = popBal_.continuousPhase();
     const sizeGroup& fi = *popBal_.sizeGroups()[i];
 
-    breakupRate =
-        C1_*cbrt(popBal_.continuousTurbulence().epsilon())
-       *erfc
+    breakupRate = C1_*cbrt(popBal_.continuousTurbulence().epsilon())
+        *erfc
         (
             sqrt
             (
                 C2_*popBal_.sigmaWithContinuousPhase(fi.phase())
-               /(
-                    continuousPhase.rho()*pow(fi.d(), 5.0/3.0)
-                   *pow(popBal_.continuousTurbulence().epsilon(), 2.0/3.0)
-                )
-              + C3_*continuousPhase.mu()
-               /(
-                    sqrt(continuousPhase.rho()*fi.phase().rho())
+                /(continuousPhase.rho()*pow(fi.d(), 5.0/3.0)
+                   *pow(popBal_.continuousTurbulence().epsilon(), 2.0/3.0))
+            + C3_*continuousPhase.mu()
+                /(sqrt(continuousPhase.rho()*fi.phase().rho())
                    *cbrt(popBal_.continuousTurbulence().epsilon())
-                   *pow(fi.d(), 4.0/3.0)
-                )
+                   *pow(fi.d(), 4.0/3.0))
             )
         );
 }

@@ -32,11 +32,10 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(driftModel, 0);
-    defineRunTimeSelectionTable(driftModel, dictionary);
+defineTypeNameAndDebug(driftModel, 0);
+defineRunTimeSelectionTable(driftModel, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
@@ -48,14 +47,11 @@ Foam::diameterModels::driftModel::New
     const dictionary& dict
 )
 {
-    auto* ctorPtr =
-        dictionaryConstructorTable(type);
+    auto* ctorPtr = dictionaryConstructorTable(type);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown drift model type "
-            << type << nl << nl
+        FatalErrorInFunction << "Unknown drift model type " << type << nl << nl
             << "Valid drift model types : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);
@@ -74,13 +70,15 @@ Foam::diameterModels::driftModel::driftModel
 )
 :
     popBal_(popBal)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void Foam::diameterModels::driftModel::correct()
-{}
+{
+}
 
 
 // ************************************************************************* //

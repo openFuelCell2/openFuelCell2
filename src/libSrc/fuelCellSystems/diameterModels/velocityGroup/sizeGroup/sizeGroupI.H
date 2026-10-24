@@ -21,19 +21,20 @@ License
     You should have received a copy of the GNU General Public License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
+Description
+    Inline size-group accessors for representative diameter, volume and
+    group membership.
 \*---------------------------------------------------------------------------*/
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-inline const Foam::word&
-Foam::diameterModels::sizeGroup::keyword() const
+inline const Foam::word& Foam::diameterModels::sizeGroup::keyword() const
 {
     return name();
 }
 
 
-inline const Foam::phaseModel&
-Foam::diameterModels::sizeGroup::phase() const
+inline const Foam::phaseModel& Foam::diameterModels::sizeGroup::phase() const
 {
     return phase_;
 }
@@ -46,15 +47,13 @@ Foam::diameterModels::sizeGroup::VelocityGroup() const
 }
 
 
-inline const Foam::dimensionedScalar&
-Foam::diameterModels::sizeGroup::d() const
+inline const Foam::dimensionedScalar& Foam::diameterModels::sizeGroup::d() const
 {
     return d_;
 }
 
 
-inline const Foam::dimensionedScalar&
-Foam::diameterModels::sizeGroup::x() const
+inline const Foam::dimensionedScalar& Foam::diameterModels::sizeGroup::x() const
 {
     return x_;
 }

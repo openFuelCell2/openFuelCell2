@@ -76,7 +76,6 @@ class GidaspowSchillerNaumann
 
 
 public:
-
     //- Runtime type information
     TypeName("GidaspowSchillerNaumann");
 
@@ -101,7 +100,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

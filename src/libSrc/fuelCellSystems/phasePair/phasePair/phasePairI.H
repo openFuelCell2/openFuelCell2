@@ -1,26 +1,14 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+Description
+    Inline phase-pair iteration and geometric or transport-property
+    accessors.
 \*---------------------------------------------------------------------------*/
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -39,14 +27,12 @@ inline const Foam::phaseModel& Foam::phasePair::phase2() const
 
 inline bool Foam::phasePair::contains(const phaseModel& phase) const
 {
-    return &phase1_ == &phase || & phase2_ == &phase;
+    return &phase1_ == &phase || &phase2_ == &phase;
 }
 
 
-inline const Foam::phaseModel& Foam::phasePair::otherPhase
-(
-    const phaseModel& phase
-) const
+inline const Foam::phaseModel&
+Foam::phasePair::otherPhase(const phaseModel& phase) const
 {
     if (&phase1_ == &phase)
     {
@@ -58,9 +44,8 @@ inline const Foam::phaseModel& Foam::phasePair::otherPhase
     }
     else
     {
-        FatalErrorInFunction
-            << "this phasePair does not contain phase " << phase.name()
-            << exit(FatalError);
+        FatalErrorInFunction << "this phasePair does not contain phase "
+            << phase.name() << exit(FatalError);
 
         return phase;
     }
@@ -79,9 +64,8 @@ inline Foam::label Foam::phasePair::index(const phaseModel& phase) const
     }
     else
     {
-        FatalErrorInFunction
-            << "this phasePair does not contain phase " << phase.name()
-            << exit(FatalError);
+        FatalErrorInFunction << "this phasePair does not contain phase "
+            << phase.name() << exit(FatalError);
 
         return -1;
     }
@@ -104,13 +88,15 @@ inline Foam::phasePair::const_iterator::const_iterator
 :
     pair_(pair),
     index_(index)
-{}
+{
+}
 
 
 inline Foam::phasePair::const_iterator::const_iterator(const phasePair& pair)
 :
     const_iterator(pair, 0)
-{}
+{
+}
 
 
 inline Foam::label Foam::phasePair::const_iterator::index() const
@@ -119,19 +105,15 @@ inline Foam::label Foam::phasePair::const_iterator::index() const
 }
 
 
-inline bool Foam::phasePair::const_iterator::operator==
-(
-    const const_iterator& iter
-) const
+inline bool
+Foam::phasePair::const_iterator::operator==(const const_iterator& iter) const
 {
     return (this->index_ == iter.index_);
 }
 
 
-inline bool Foam::phasePair::const_iterator::operator!=
-(
-    const const_iterator& iter
-) const
+inline bool
+Foam::phasePair::const_iterator::operator!=(const const_iterator& iter) const
 {
     return !(this->operator==(iter));
 }

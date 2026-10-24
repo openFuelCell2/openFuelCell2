@@ -38,7 +38,8 @@ Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
 :
     fixedValueFvPatchScalarField(p, iF),
     sourceFieldName_("default")
-{}
+{
+}
 
 
 Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
@@ -50,7 +51,8 @@ Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
 :
     fixedValueFvPatchScalarField(p, iF, dict),
     sourceFieldName_(dict.lookup("sourceFieldName"))
-{}
+{
+}
 
 
 Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
@@ -63,7 +65,8 @@ Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
 :
     fixedValueFvPatchScalarField(ptf, p, iF, mapper),
     sourceFieldName_(ptf.sourceFieldName_)
-{}
+{
+}
 
 
 Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
@@ -73,7 +76,8 @@ Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
 :
     fixedValueFvPatchScalarField(awfpsf, awfpsf.internalField()),
     sourceFieldName_(awfpsf.sourceFieldName_)
-{}
+{
+}
 
 
 Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
@@ -84,8 +88,8 @@ Foam::copiedFixedValueFvPatchScalarField::copiedFixedValueFvPatchScalarField
 :
     fixedValueFvPatchScalarField(awfpsf, iF),
     sourceFieldName_(awfpsf.sourceFieldName_)
-{}
-
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -119,12 +123,7 @@ void Foam::copiedFixedValueFvPatchScalarField::write(Ostream& os) const
 
 namespace Foam
 {
-    makePatchTypeField
-    (
-        fvPatchScalarField,
-        copiedFixedValueFvPatchScalarField
-    );
+makePatchTypeField(fvPatchScalarField, copiedFixedValueFvPatchScalarField);
 }
-
 
 // ************************************************************************* //

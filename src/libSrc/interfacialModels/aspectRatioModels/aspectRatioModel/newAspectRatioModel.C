@@ -29,25 +29,20 @@ License
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
 Foam::autoPtr<Foam::aspectRatioModel>
-Foam::aspectRatioModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::aspectRatioModel::New(const dictionary& dict, const phasePair& pair)
 {
     word aspectRatioModelType(dict.lookup("type"));
 
-    Info<< "Selecting aspectRatioModel for "
-        << pair << ": " << aspectRatioModelType << endl;
+    Info<< "Selecting aspectRatioModel for " << pair << ": "
+        << aspectRatioModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(aspectRatioModelType);
+    auto* ctorPtr = dictionaryConstructorTable(aspectRatioModelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown aspectRatioModelType type "
-            << aspectRatioModelType << endl << endl
+        FatalErrorInFunction << "Unknown aspectRatioModelType type "
+            << aspectRatioModelType << endl
+            << endl
             << "Valid aspectRatioModel types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

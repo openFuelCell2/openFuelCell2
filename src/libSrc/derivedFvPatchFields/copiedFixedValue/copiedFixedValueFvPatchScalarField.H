@@ -54,17 +54,16 @@ class copiedFixedValueFvPatchScalarField
     public fixedValueFvPatchScalarField
 {
 protected:
-
     // Protected data
 
+        //- Name of the field supplying the copied boundary values.
         word sourceFieldName_;
 
 public:
-
     //- Runtime type information
     TypeName("copiedFixedValue");
 
-    using fixedValueFvPatchField<scalar>::operator=;
+        using fixedValueFvPatchField<scalar>::operator=;
 
 
     // Constructors
@@ -113,16 +112,15 @@ public:
 
         // Evaluation functions
 
-            //- Update the coefficients associated with the patch field
-            virtual void updateCoeffs();
+        //- Update the coefficients associated with the patch field
+        virtual void updateCoeffs();
 
 
         // I-O
 
-            //- Write
-            virtual void write(Ostream&) const;
+        //- Write
+        virtual void write(Ostream&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

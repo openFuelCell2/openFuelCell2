@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace swarmCorrections
 {
-    defineTypeNameAndDebug(noSwarm, 0);
-    addToRunTimeSelectionTable(swarmCorrection, noSwarm, dictionary);
+defineTypeNameAndDebug(noSwarm, 0);
+addToRunTimeSelectionTable(swarmCorrection, noSwarm, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -48,13 +47,15 @@ Foam::swarmCorrections::noSwarm::noSwarm
 )
 :
     swarmCorrection(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::swarmCorrections::noSwarm::~noSwarm()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -63,21 +64,15 @@ Foam::tmp<Foam::volScalarField> Foam::swarmCorrections::noSwarm::Cs() const
 {
     const fvMesh& mesh(this->pair_.phase1().mesh());
 
-    return
-        tmp<volScalarField>
+    return tmp<volScalarField>
+    (
+        new volScalarField
         (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "one",
-                    mesh.time().timeName(),
-                    mesh
-                ),
-                mesh,
-                dimensionedScalar("one", dimless, 1)
-            )
-        );
+            IOobject("one", mesh.time().timeName(), mesh),
+            mesh,
+            dimensionedScalar("one", dimless, 1)
+        )
+    );
 }
 
 

@@ -32,14 +32,9 @@ namespace Foam
 {
 namespace blendingMethods
 {
-    defineTypeNameAndDebug(linear, 0);
+defineTypeNameAndDebug(linear, 0);
 
-    addToRunTimeSelectionTable
-    (
-        blendingMethod,
-        linear,
-        dictionary
-    );
+addToRunTimeSelectionTable(blendingMethod, linear, dictionary);
 }
 }
 
@@ -53,7 +48,12 @@ Foam::blendingMethods::linear::linear
 :
     blendingMethod(dict)
 {
-    forAllConstIter(wordList, phaseNames, iter)
+    forAllConstIter
+    (
+        wordList,
+        phaseNames,
+        iter
+    )
     {
         const word nameFull
         (
@@ -63,12 +63,7 @@ Foam::blendingMethods::linear::linear
         minFullyContinuousAlpha_.insert
         (
             *iter,
-            dimensionedScalar
-            (
-                nameFull,
-                dimless,
-                dict
-            )
+            dimensionedScalar(nameFull, dimless, dict)
         );
 
         const word namePart
@@ -79,25 +74,15 @@ Foam::blendingMethods::linear::linear
         minPartlyContinuousAlpha_.insert
         (
             *iter,
-            dimensionedScalar
-            (
-                namePart,
-                dimless,
-                dict
-            )
+            dimensionedScalar(namePart, dimless, dict)
         );
 
-        if
-        (
-            minFullyContinuousAlpha_[*iter]
-          < minPartlyContinuousAlpha_[*iter]
-        )
+        if (minFullyContinuousAlpha_[*iter] < minPartlyContinuousAlpha_[*iter])
         {
             FatalErrorInFunction
-                << "The supplied fully continuous volume fraction for "
-                << *iter
-                << " is less than the partly continuous value."
-                << endl << exit(FatalError);
+                << "The supplied fully continuous volume fraction for " << *iter
+                << " is less than the partly continuous value." << endl
+                << exit(FatalError);
         }
     }
 }
@@ -106,7 +91,8 @@ Foam::blendingMethods::linear::linear
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::blendingMethods::linear::~linear()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -117,22 +103,25 @@ Foam::tmp<Foam::volScalarField> Foam::blendingMethods::linear::f1
     const phaseModel& phase2
 ) const
 {
-    const dimensionedScalar
-        minFullAlpha(minFullyContinuousAlpha_[phase2.name()]);
-    const dimensionedScalar
-        minPartAlpha(minPartlyContinuousAlpha_[phase2.name()]);
+    const dimensionedScalar minFullAlpha
+    (
+        minFullyContinuousAlpha_[phase2.name()]
+    );
+    const dimensionedScalar minPartAlpha
+    (
+        minPartlyContinuousAlpha_[phase2.name()]
+    );
 
-    return
-        min
+    return min
+    (
+        max
         (
-            max
-            (
-                (phase2 - minPartAlpha)
-               /(minFullAlpha - minPartAlpha + SMALL),      // S.Hess
-                scalar(0)
-            ),
-            scalar(1)
-        );
+            (phase2 - minPartAlpha)/(minFullAlpha - minPartAlpha + SMALL),
+            // S.Hess
+            scalar(0)
+        ),
+        scalar(1)
+    );
 }
 
 
@@ -142,22 +131,25 @@ Foam::tmp<Foam::volScalarField> Foam::blendingMethods::linear::f2
     const phaseModel& phase2
 ) const
 {
-    const dimensionedScalar
-        minFullAlpha(minFullyContinuousAlpha_[phase1.name()]);
-    const dimensionedScalar
-        minPartAlpha(minPartlyContinuousAlpha_[phase1.name()]);
+    const dimensionedScalar minFullAlpha
+    (
+        minFullyContinuousAlpha_[phase1.name()]
+    );
+    const dimensionedScalar minPartAlpha
+    (
+        minPartlyContinuousAlpha_[phase1.name()]
+    );
 
-    return
-        min
+    return min
+    (
+        max
         (
-            max
-            (
-                (phase1 - minPartAlpha)
-               /(minFullAlpha - minPartAlpha + SMALL),  // S.Hess
-                scalar(0)
-            ),
-            scalar(1)
-        );
+            (phase1 - minPartAlpha)/(minFullAlpha - minPartAlpha + SMALL),
+            // S.Hess
+            scalar(0)
+        ),
+        scalar(1)
+    );
 }
 
 

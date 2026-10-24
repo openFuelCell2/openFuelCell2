@@ -55,7 +55,6 @@ class noTurbulentDispersion
     public turbulentDispersionModel
 {
 public:
-
     //- Runtime type information
     TypeName("none");
 
@@ -63,11 +62,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        noTurbulentDispersion
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        noTurbulentDispersion(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -83,7 +78,6 @@ public:
         //- Turbulent dispersion force
         virtual tmp<volVectorField> F() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

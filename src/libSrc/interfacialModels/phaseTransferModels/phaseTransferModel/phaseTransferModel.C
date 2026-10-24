@@ -31,14 +31,13 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(phaseTransferModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(phaseTransferModel, 0);
-    defineRunTimeSelectionTable(phaseTransferModel, dictionary);
+defineTypeNameAndDebug(phaseTransferModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(phaseTransferModel, 0);
+defineRunTimeSelectionTable(phaseTransferModel, dictionary);
 }
 
-const Foam::dimensionSet Foam::phaseTransferModel::dimDmdt =
-    Foam::dimDensity/Foam::dimTime;
-
+const Foam::dimensionSet Foam::phaseTransferModel::dimDmdt
+    = Foam::dimDensity/Foam::dimTime;
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,13 +48,15 @@ Foam::phaseTransferModel::phaseTransferModel
 )
 :
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::phaseTransferModel::~phaseTransferModel()
-{}
+{
+}
 
 
 // ************************************************************************* //

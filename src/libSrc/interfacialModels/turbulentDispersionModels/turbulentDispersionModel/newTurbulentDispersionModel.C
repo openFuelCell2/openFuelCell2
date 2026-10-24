@@ -37,20 +37,19 @@ Foam::turbulentDispersionModel::New
 {
     word turbulentDispersionModelType(dict.lookup("type"));
 
-    Info<< "Selecting turbulentDispersionModel for "
-        << pair << ": " << turbulentDispersionModelType << endl;
+    Info<< "Selecting turbulentDispersionModel for " << pair << ": "
+        << turbulentDispersionModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(turbulentDispersionModelType);
+    auto* ctorPtr = dictionaryConstructorTable(turbulentDispersionModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
             << "Unknown turbulentDispersionModelType type "
-            << turbulentDispersionModelType << endl << endl
+            << turbulentDispersionModelType << endl
+            << endl
             << "Valid turbulentDispersionModel types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return ctorPtr(dict, pair);

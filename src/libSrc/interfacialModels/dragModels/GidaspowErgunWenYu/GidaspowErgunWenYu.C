@@ -35,11 +35,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(GidaspowErgunWenYu, 0);
-    addToRunTimeSelectionTable(dragModel, GidaspowErgunWenYu, dictionary);
+defineTypeNameAndDebug(GidaspowErgunWenYu, 0);
+addToRunTimeSelectionTable(dragModel, GidaspowErgunWenYu, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -51,31 +50,17 @@ Foam::dragModels::GidaspowErgunWenYu::GidaspowErgunWenYu
 )
 :
     dragModel(dict, pair, registerObject),
-    Ergun_
-    (
-        new Ergun
-        (
-            dict,
-            pair,
-            false
-        )
-    ),
-    WenYu_
-    (
-        new WenYu
-        (
-            dict,
-            pair,
-            false
-        )
-    )
-{}
+    Ergun_(new Ergun(dict, pair, false)),
+    WenYu_(new WenYu(dict, pair, false))
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::GidaspowErgunWenYu::~GidaspowErgunWenYu()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -83,9 +68,8 @@ Foam::dragModels::GidaspowErgunWenYu::~GidaspowErgunWenYu()
 Foam::tmp<Foam::volScalarField>
 Foam::dragModels::GidaspowErgunWenYu::CdRe() const
 {
-    return
-        pos0(pair_.continuous() - 0.8)*WenYu_->CdRe()
-      + neg(pair_.continuous() - 0.8)*Ergun_->CdRe();
+    return pos0(pair_.continuous() - 0.8)*WenYu_->CdRe()
+        + neg(pair_.continuous() - 0.8)*Ergun_->CdRe();
 }
 
 

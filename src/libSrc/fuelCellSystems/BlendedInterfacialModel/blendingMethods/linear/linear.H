@@ -54,8 +54,7 @@ class linear
     // Private data
 
         //- Minimum fraction of phases which can be considered fully continuous
-        HashTable<dimensionedScalar, word, word::hash>
-            minFullyContinuousAlpha_;
+        HashTable<dimensionedScalar, word, word::hash> minFullyContinuousAlpha_;
 
         //- Minimum fraction of phases which can be considered partly continuous
         HashTable<dimensionedScalar, word, word::hash>
@@ -63,7 +62,6 @@ class linear
 
 
 public:
-
     //- Runtime type information
     TypeName("linear");
 
@@ -71,11 +69,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and two phases
-        linear
-        (
-            const dictionary& dict,
-            const wordList& phaseNames
-        );
+        linear(const dictionary& dict, const wordList& phaseNames);
 
 
     //- Destructor
@@ -85,20 +79,13 @@ public:
     // Member Functions
 
         //- Factor for primary phase
-        virtual tmp<volScalarField> f1
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const;
+        virtual tmp<volScalarField>
+        f1(const phaseModel& phase1, const phaseModel& phase2) const;
 
         //- Factor for secondary phase
-        virtual tmp<volScalarField> f2
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const;
+        virtual tmp<volScalarField>
+        f2(const phaseModel& phase1, const phaseModel& phase2) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

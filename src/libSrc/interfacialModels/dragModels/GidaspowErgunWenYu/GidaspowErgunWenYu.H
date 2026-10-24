@@ -75,7 +75,6 @@ class GidaspowErgunWenYu
 
 
 public:
-
     //- Runtime type information
     TypeName("GidaspowErgunWenYu");
 
@@ -100,7 +99,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

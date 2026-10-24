@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace wallLubricationModels
 {
-    defineTypeNameAndDebug(Antal, 0);
-    addToRunTimeSelectionTable
-    (
-        wallLubricationModel,
-        Antal,
-        dictionary
-    );
+defineTypeNameAndDebug(Antal, 0);
+addToRunTimeSelectionTable(wallLubricationModel, Antal, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -55,13 +49,15 @@ Foam::wallLubricationModels::Antal::Antal
     wallLubricationModel(dict, pair),
     Cw1_("Cw1", dimless, dict),
     Cw2_("Cw2", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallLubricationModels::Antal::~Antal()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -79,9 +75,7 @@ Foam::tmp<Foam::volVectorField> Foam::wallLubricationModels::Antal::Fi() const
             dimensionedScalar("zero", dimless/dimLength, 0),
             Cw1_/pair_.dispersed().d() + Cw2_/yWall()
         )
-       *pair_.continuous().rho()
-       *magSqr(Ur - (Ur & n)*n)
-       *n
+        *pair_.continuous().rho()*magSqr(Ur - (Ur & n)*n)*n
     );
 }
 

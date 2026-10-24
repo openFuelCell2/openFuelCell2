@@ -1,3 +1,20 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+Description
+    Correct drift-flux pressure and phase fluxes using the face-momentum
+    formulation.
+
+Usage
+    Textual include fragment; use within the owning solver scope after
+    declaring its required fields and controls.
+\*---------------------------------------------------------------------------*/
+
 surfaceScalarField alphaf1("alphaf1", fvc::interpolate(alpha1));
 surfaceScalarField alphaf2("alphaf2", scalar(1) - alphaf1);
 
@@ -6,8 +23,7 @@ surfaceScalarField alphaRhof10
     "alphaRhof10",
     fvc::interpolate
     (
-        max(alpha1.oldTime(), phase1_.residualAlpha())
-       *rho1.oldTime()
+        max(alpha1.oldTime(), phase1_.residualAlpha())*rho1.oldTime()
     )
 );
 
@@ -16,29 +32,14 @@ surfaceScalarField alphaRhof20
     "alphaRhof20",
     fvc::interpolate
     (
-        max(alpha2.oldTime(), phase2_.residualAlpha())
-       *rho2.oldTime()
+        max(alpha2.oldTime(), phase2_.residualAlpha())*rho2.oldTime()
     )
 );
 
-surfaceScalarField rhof
-(
-    "rhof",
-    fvc::interpolate
-    (
-       rho_.oldTime()
-    )
-);
+surfaceScalarField rhof("rhof", fvc::interpolate(rho_.oldTime()));
 
-surfaceScalarField rAUf
-(
-    "rAUf",
-    1.0
-  / (
-        byDt(rhof)
-      + fvc::interpolate(UEqn.A())
-    )
-);
+surfaceScalarField
+    rAUf("rAUf", 1.0/(byDt(rhof) + fvc::interpolate(UEqn.A())));
 
 while (pimple.correct())
 {
@@ -58,25 +59,14 @@ while (pimple.correct())
         ghf*fvc::snGrad(rho_)*mesh.magSf()
     );
 
-    const surfaceScalarField phigF
-    (
-        rAUf * ghSnGradRho
-    );
+    const surfaceScalarField phigF(rAUf * ghSnGradRho);
 
     // Predicted fluxes
-    surfaceScalarField phiHbyA
-    (
-        "phiHbyA",
-        phi_
-    );
+    surfaceScalarField phiHbyA("phiHbyA", phi_);
 
-    phiHbyA =
-        rAUf
-       *(
-            rhof*byDt(MRF_.absolute(phi_.oldTime()))
-          + fvc::flux(UEqn.H())
-        )
-      - phigF;
+    phiHbyA = rAUf
+            *(rhof*byDt(MRF_.absolute(phi_.oldTime())) + fvc::flux(UEqn.H()))
+        - phigF;
 
     MRF_.makeRelative(phiHbyA);
 
@@ -84,39 +74,31 @@ while (pimple.correct())
     setSnGrad<fixedFluxPressureFvPatchScalarField>
     (
         p_rgh_.boundaryFieldRef(),
-        (
-            phiHbyA.boundaryField()
-          - phi_.boundaryField()
-        )/(mesh.magSf().boundaryField()*rAUf.boundaryField())
+        (phiHbyA.boundaryField() - phi_.boundaryField())
+            /(mesh.magSf().boundaryField()*rAUf.boundaryField())
     );
 
     // Construct the compressibility parts of the pressure equation
     tmp<fvScalarMatrix> pEqnComp1, pEqnComp2;
     if (phase1_.compressible())
     {
-        pEqnComp1 =
-            (
-                fvc::ddt(alpha1, rho1) + fvc::div(phase1_.alphaRhoPhi())
-              - fvc::Sp(fvc::ddt(alpha1) + fvc::div(alphaPhi1), rho1)
-            )/rho1
-          + (alpha1*psi1/rho1)*correction(fvm::ddt(p_rgh_));
+        pEqnComp1 = (fvc::ddt(alpha1, rho1) + fvc::div(phase1_.alphaRhoPhi())
+                     - fvc::Sp(fvc::ddt(alpha1) + fvc::div(alphaPhi1), rho1))
+                /rho1
+            + (alpha1*psi1/rho1)*correction(fvm::ddt(p_rgh_));
     }
     if (phase2_.compressible())
     {
-        pEqnComp2 =
-            (
-                fvc::ddt(alpha2, rho2) + fvc::div(phase2_.alphaRhoPhi())
-              - fvc::Sp(fvc::ddt(alpha2) + fvc::div(alphaPhi2), rho2)
-            )/rho2
-          + (alpha2*psi2/rho2)*correction(fvm::ddt(p_rgh_));
+        pEqnComp2 = (fvc::ddt(alpha2, rho2) + fvc::div(phase2_.alphaRhoPhi())
+                     - fvc::Sp(fvc::ddt(alpha2) + fvc::div(alphaPhi2), rho2))
+                /rho2
+            + (alpha2*psi2/rho2)*correction(fvm::ddt(p_rgh_));
     }
 
     tmp<fvScalarMatrix> pEqnComp;
-    pEqnComp =
-        (
-            fvc::ddt(rho_) + fvc::div(rhoPhi_)
-          - fvc::Sp(fvc::div(phi_), rho_)
-        )/rho_
+    pEqnComp
+        = (fvc::ddt(rho_) + fvc::div(rhoPhi_) - fvc::Sp(fvc::div(phi_), rho_))
+            /rho_
         + (scalar(1)/p_rgh_)*correction(fvm::ddt(p_rgh_));
     // Add option sources
     {
@@ -129,7 +111,7 @@ while (pimple.correct())
             }
             else
             {
-                pEqnComp1 = fvm::Su(- (optEqn1 & rho1)/rho1, p_rgh_);
+                pEqnComp1 = fvm::Su(-(optEqn1 & rho1)/rho1, p_rgh_);
             }
         }
         if (fvOptions.appliesToField(rho2.name()))
@@ -141,7 +123,7 @@ while (pimple.correct())
             }
             else
             {
-                pEqnComp2 = fvm::Su(- (optEqn2 & rho2)/rho2, p_rgh_);
+                pEqnComp2 = fvm::Su(-(optEqn2 & rho2)/rho2, p_rgh_);
             }
         }
 
@@ -163,7 +145,7 @@ while (pimple.correct())
             }
             else
             {
-                pEqnComp1 = fvm::Su(- dmdts[0]/rho1, p_rgh_);
+                pEqnComp1 = fvm::Su(-dmdts[0]/rho1, p_rgh_);
             }
         }
         if (dmdts.set(1))
@@ -174,7 +156,7 @@ while (pimple.correct())
             }
             else
             {
-                pEqnComp2 = fvm::Su(- dmdts[1]/rho2, p_rgh_);
+                pEqnComp2 = fvm::Su(-dmdts[1]/rho2, p_rgh_);
             }
         }
     }
@@ -188,7 +170,7 @@ while (pimple.correct())
         }
         else
         {
-            pEqnComp1 = fvm::Su(- dmdt1/rho1, p_rgh_);
+            pEqnComp1 = fvm::Su(-dmdt1/rho1, p_rgh_);
         }
 
         if (pEqnComp2.valid())
@@ -197,7 +179,7 @@ while (pimple.correct())
         }
         else
         {
-            pEqnComp2 = fvm::Su(- dmdt2/rho2, p_rgh_);
+            pEqnComp2 = fvm::Su(-dmdt2/rho2, p_rgh_);
         }
 
         pEqnComp.ref() -= (dmdt1 + dmdt2)/rho_;
@@ -210,8 +192,7 @@ while (pimple.correct())
     {
         fvScalarMatrix pEqnIncomp
         (
-            fvc::div(phiHbyA)
-          - fvm::laplacian(rAUf, p_rgh_)
+            fvc::div(phiHbyA) - fvm::laplacian(rAUf, p_rgh_)
         );
 
         {
@@ -222,11 +203,7 @@ while (pimple.correct())
                 pEqn += pEqnComp();
             }
 
-            ::solve
-            (
-                pEqn,
-                mesh.solver(p_rgh_.select(pimple.finalInnerIter()))
-            );
+            ::solve(pEqn, mesh.solver(p_rgh_.select(pimple.finalInnerIter())));
         }
 
         if (pimple.finalNonOrthogonalIter())
@@ -265,7 +242,7 @@ while (pimple.correct())
                 fvOptions.correct(U1);
                 U2.correctBoundaryConditions();
                 fvOptions.correct(U2);
-           }
+            }
 
             // Set the phase dilatation rates
             if (pEqnComp1.valid())

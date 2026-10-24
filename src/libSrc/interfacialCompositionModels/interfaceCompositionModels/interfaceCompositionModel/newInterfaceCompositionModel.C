@@ -38,28 +38,23 @@ Foam::interfaceCompositionModel::New
 {
     word interfaceCompositionModelType
     (
-        word(dict.lookup("type"))
-      + "<"
-      + pair.phase1().thermo().type()
-      + ","
-      + pair.phase2().thermo().type()
-      + ">"
+        word(dict.lookup("type")) + "<" + pair.phase1().thermo().type() + ","
+        + pair.phase2().thermo().type() + ">"
     );
 
-    Info<< "Selecting interfaceCompositionModel for "
-        << pair << ": " << interfaceCompositionModelType << endl;
+    Info<< "Selecting interfaceCompositionModel for " << pair << ": "
+        << interfaceCompositionModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(interfaceCompositionModelType);
+    auto* ctorPtr = dictionaryConstructorTable(interfaceCompositionModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
             << "Unknown interfaceCompositionModelType type "
-            << interfaceCompositionModelType << endl << endl
+            << interfaceCompositionModelType << endl
+            << endl
             << "Valid interfaceCompositionModel types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return ctorPtr(dict, pair);

@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(TomiyamaCorrelated, 0);
-    addToRunTimeSelectionTable(dragModel, TomiyamaCorrelated, dictionary);
+defineTypeNameAndDebug(TomiyamaCorrelated, 0);
+addToRunTimeSelectionTable(dragModel, TomiyamaCorrelated, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,13 +49,15 @@ Foam::dragModels::TomiyamaCorrelated::TomiyamaCorrelated
 :
     dragModel(dict, pair, registerObject),
     A_("A", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::TomiyamaCorrelated::~TomiyamaCorrelated()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -67,18 +68,11 @@ Foam::dragModels::TomiyamaCorrelated::CdRe() const
     volScalarField Re(pair_.Re());
     volScalarField Eo(pair_.Eo());
 
-    return
-        max
-        (
-            A_
-           *min
-            (
-                (1 + 0.15*pow(Re, 0.687)),
-                scalar(3)
-            ),
-            8*Eo*Re/(3*Eo + 12)
-        );
-
+    return max
+    (
+        A_*min((1 + 0.15*pow(Re, 0.687)), scalar(3)),
+        8*Eo*Re/(3*Eo + 12)
+    );
 }
 
 

@@ -27,25 +27,20 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::saturationModel> Foam::saturationModel::New
-(
-    const dictionary& dict,
-    const objectRegistry& db
-)
+Foam::autoPtr<Foam::saturationModel>
+Foam::saturationModel::New(const dictionary& dict, const objectRegistry& db)
 {
     word saturationModelType(dict.lookup("type"));
 
-    Info<< "Selecting saturationModel: "
-        << saturationModelType << endl;
+    Info<< "Selecting saturationModel: " << saturationModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(saturationModelType);
+    auto* ctorPtr = dictionaryConstructorTable(saturationModelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown saturationModelType type "
-            << saturationModelType << endl << endl
+        FatalErrorInFunction << "Unknown saturationModelType type "
+            << saturationModelType << endl
+            << endl
             << "Valid saturationModel types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

@@ -21,12 +21,14 @@ License
     You should have received a copy of the GNU General Public License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
+Description
+    Inline velocity-group accessors for size distributions, transfer rates
+    and population-balance coupling.
 \*---------------------------------------------------------------------------*/
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-inline const Foam::word&
-Foam::diameterModels::velocityGroup::popBalName() const
+inline const Foam::word& Foam::diameterModels::velocityGroup::popBalName() const
 {
     return popBalName_;
 }
@@ -60,8 +62,8 @@ Foam::diameterModels::velocityGroup::mvConvection() const
 }
 
 
-inline const Foam::volScalarField& Foam::diameterModels::velocityGroup::
-dmdt() const
+inline const Foam::volScalarField&
+Foam::diameterModels::velocityGroup::dmdt() const
 {
     return dmdt_;
 }

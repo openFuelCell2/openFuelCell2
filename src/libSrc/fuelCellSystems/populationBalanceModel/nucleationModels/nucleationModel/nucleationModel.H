@@ -51,7 +51,6 @@ namespace diameterModels
 class nucleationModel
 {
 protected:
-
     // Protected data
 
         //- Reference to the populationBalanceModel
@@ -59,77 +58,77 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("nucleationModel");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            nucleationModel,
-            dictionary,
-            (
-                const populationBalanceModel& popBal,
-                const dictionary& dict
-            ),
-            (popBal, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        nucleationModel,
+        dictionary,
+        (const populationBalanceModel& popBal, const dictionary& dict),
+        (popBal, dict)
+    );
 
-
-    //- Class used for the read-construction of
-    //  PtrLists of nucleation models
-    class iNew
-    {
-        const populationBalanceModel& popBal_;
-
-    public:
-
-        iNew(const populationBalanceModel& popBal)
-        :
-            popBal_(popBal)
-        {}
-
-        autoPtr<nucleationModel> operator()(Istream& is) const
+        //- Class used for the read-construction of
+        //  PtrLists of nucleation models
+        class iNew
         {
-            word type(is);
-            dictionary dict(is);
-            return nucleationModel::New(type, popBal_, dict);
-        }
-    };
+                //- Population-balance model owning this sub-model or stream factory.
+                const populationBalanceModel& popBal_;
 
+        public:
+                //- Construct a stream factory bound to its owning model.
+                iNew(const populationBalanceModel& popBal)
+                :
+                    popBal_(popBal)
+                {
+                }
 
-    // Constructor
+                //- Construct the selected model from stream data.
+                autoPtr<nucleationModel> operator()(Istream& is) const
+                {
+                    word type(is);
+                    dictionary dict(is);
+                    return nucleationModel::New(type, popBal_, dict);
+                }
+        };
 
+        // Constructor
+
+        //- Construct the model from field data and dictionary settings.
         nucleationModel
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
+        //- Copy the patch field with the supplied internal-field reference.
         autoPtr<nucleationModel> clone() const
         {
             NotImplemented;
             return autoPtr<nucleationModel>(nullptr);
         }
 
+        // Selector
 
-    // Selector
-
-        static autoPtr<nucleationModel> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<nucleationModel>
+        New
         (
             const word& type,
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~nucleationModel()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -143,13 +142,10 @@ public:
         virtual void correct();
 
         //- Add to nucleationRate
-        virtual void addToNucleationRate
-        (
-            volScalarField& nucleationRate,
-            const label i
-        ) = 0;
+        virtual void
+        addToNucleationRate(volScalarField& nucleationRate, const label i)
+            = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

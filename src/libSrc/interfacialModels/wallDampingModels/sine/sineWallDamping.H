@@ -61,7 +61,6 @@ class sine
 
 
 protected:
-
     // Protected member functions
 
         //- Return the force limiter field
@@ -69,7 +68,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("sine");
 
@@ -77,17 +75,12 @@ public:
     // Constructors
 
         //- Construct from components
-        sine
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        sine(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
     virtual ~sine();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

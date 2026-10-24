@@ -25,7 +25,6 @@ License
 
 #include "PopulationBalancePhaseSystem.H"
 
-
 // * * * * * * * * * * * * Private Member Functions * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
@@ -49,11 +48,9 @@ Foam::PopulationBalancePhaseSystem<BasePhaseSystem>::pDmdt
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::PopulationBalancePhaseSystem<BasePhaseSystem>::
-PopulationBalancePhaseSystem
-(
-    const fvMesh& mesh
-)
+Foam::PopulationBalancePhaseSystem<
+    BasePhaseSystem>::
+PopulationBalancePhaseSystem(const fvMesh& mesh)
 :
     BasePhaseSystem(mesh),
 
@@ -65,8 +62,8 @@ PopulationBalancePhaseSystem
 {
     forAll(populationBalances_, i)
     {
-        const Foam::diameterModels::populationBalanceModel& popBal =
-            populationBalances_[i];
+        const Foam::diameterModels::populationBalanceModel& popBal
+            = populationBalances_[i];
 
         forAllConstIter(phaseSystem::phasePairTable, popBal.phasePairs(), iter)
         {
@@ -129,9 +126,11 @@ PopulationBalancePhaseSystem
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::PopulationBalancePhaseSystem<BasePhaseSystem>::
+Foam::PopulationBalancePhaseSystem<
+    BasePhaseSystem>::
 ~PopulationBalancePhaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -153,13 +152,18 @@ Foam::PopulationBalancePhaseSystem<BasePhaseSystem>::dmdts() const
 {
     PtrList<volScalarField> dmdts(BasePhaseSystem::dmdts());
 
-    forAllConstIter(pDmdtTable, pDmdt_, pDmdtIter)
+    forAllConstIter
+    (
+        pDmdtTable,
+        pDmdt_,
+        pDmdtIter
+    )
     {
         const phasePair& pair = this->phasePairs_[pDmdtIter.key()];
         const volScalarField& pDmdt = *pDmdtIter();
 
         this->addField(pair.phase1(), "dmdt", pDmdt, dmdts);
-        this->addField(pair.phase2(), "dmdt", - pDmdt, dmdts);
+        this->addField(pair.phase2(), "dmdt", -pDmdt, dmdts);
     }
 
     return dmdts;
@@ -170,8 +174,8 @@ template<class BasePhaseSystem>
 Foam::autoPtr<Foam::phaseSystem::massTransferTable>
 Foam::PopulationBalancePhaseSystem<BasePhaseSystem>::massTransfer() const
 {
-    autoPtr<phaseSystem::massTransferTable> eqnsPtr =
-        BasePhaseSystem::massTransfer();
+    autoPtr<phaseSystem::massTransferTable> eqnsPtr
+        = BasePhaseSystem::massTransfer();
 
     phaseSystem::massTransferTable& eqns = eqnsPtr();
 
@@ -203,23 +207,18 @@ Foam::PopulationBalancePhaseSystem<BasePhaseSystem>::massTransfer() const
 
         forAll(Yi, i)
         {
-            const word name
-            (
-                IOobject::groupName(Yi[i].member(), phase.name())
-            );
+            const word name(IOobject::groupName(Yi[i].member(), phase.name()));
 
             const word otherName
             (
                 IOobject::groupName(Yi[i].member(), otherPhase.name())
             );
 
-            *eqns[name] +=
-                dmdt21*eqns[otherName]->psi()
-              + fvm::Sp(dmdt12, eqns[name]->psi());
+            *eqns[name] += dmdt21*eqns[otherName]->psi()
+                + fvm::Sp(dmdt12, eqns[name]->psi());
 
-            *eqns[otherName] -=
-                dmdt12*eqns[name]->psi()
-              + fvm::Sp(dmdt21, eqns[otherName]->psi());
+            *eqns[otherName] -= dmdt12*eqns[name]->psi()
+                + fvm::Sp(dmdt21, eqns[otherName]->psi());
         }
     }
 

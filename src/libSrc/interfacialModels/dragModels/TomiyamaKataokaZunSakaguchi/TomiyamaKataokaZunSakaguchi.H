@@ -74,7 +74,6 @@ class TomiyamaKataokaZunSakaguchi
 
 
 public:
-
     //- Runtime type information
     TypeName("TomiyamaKataokaZunSakaguchi");
 
@@ -99,7 +98,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

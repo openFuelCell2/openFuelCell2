@@ -74,7 +74,6 @@ class Antal
 
 
 public:
-
     //- Runtime type information
     TypeName("Antal");
 
@@ -82,11 +81,7 @@ public:
     // Constructors
 
         //- Construct from components
-        Antal
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Antal(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -98,7 +93,6 @@ public:
         //- Return phase-intensive wall lubrication force
         tmp<volVectorField> Fi() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

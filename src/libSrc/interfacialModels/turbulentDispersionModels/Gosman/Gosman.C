@@ -35,16 +35,10 @@ namespace Foam
 {
 namespace turbulentDispersionModels
 {
-    defineTypeNameAndDebug(Gosman, 0);
-    addToRunTimeSelectionTable
-    (
-        turbulentDispersionModel,
-        Gosman,
-        dictionary
-    );
+defineTypeNameAndDebug(Gosman, 0);
+addToRunTimeSelectionTable(turbulentDispersionModel, Gosman, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -56,13 +50,15 @@ Foam::turbulentDispersionModels::Gosman::Gosman
 :
     turbulentDispersionModel(dict, pair),
     sigma_("sigma", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::turbulentDispersionModels::Gosman::~Gosman()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -71,26 +67,17 @@ Foam::tmp<Foam::volScalarField>
 Foam::turbulentDispersionModels::Gosman::D() const
 {
     const fvMesh& mesh(pair_.phase1().mesh());
-    const dragModel&
-        drag
+    const dragModel& drag
+    (
+        mesh.lookupObject<dragModel>
         (
-            mesh.lookupObject<dragModel>
-            (
-                IOobject::groupName(dragModel::typeName, pair_.name())
-            )
-        );
-
-    return
-        0.75
-       *drag.CdRe()
-       *pair_.dispersed()
-       *pair_.continuous().nu()
-       *continuousTurbulence().nut()
-       /(
-            sigma_
-           *sqr(pair_.dispersed().d())
+            IOobject::groupName(dragModel::typeName, pair_.name())
         )
-       *pair_.continuous().rho();
+    );
+
+    return 0.75*drag.CdRe()*pair_.dispersed()*pair_.continuous().nu()
+        *continuousTurbulence().nut()/(sigma_*sqr(pair_.dispersed().d()))
+        *pair_.continuous().rho();
 }
 
 

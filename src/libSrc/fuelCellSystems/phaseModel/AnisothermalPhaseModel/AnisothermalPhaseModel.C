@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "AnisothermalPhaseModel.H"
@@ -37,16 +21,14 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::filterPressureWork
 {
     const volScalarField& alpha = *this;
 
-    scalar pressureWorkAlphaLimit =
-        this->thermo_->lookupOrDefault("pressureWorkAlphaLimit", 0.0);
+    scalar pressureWorkAlphaLimit
+        = this->thermo_->lookupOrDefault("pressureWorkAlphaLimit", 0.0);
 
     if (pressureWorkAlphaLimit > 0)
     {
-        return
-        (
-            max(alpha - pressureWorkAlphaLimit, scalar(0))
-           /max(alpha - pressureWorkAlphaLimit, pressureWorkAlphaLimit)
-        )*pressureWork;
+        return (max(alpha - pressureWorkAlphaLimit, scalar(0))
+                /max(alpha - pressureWorkAlphaLimit, pressureWorkAlphaLimit))
+            *pressureWork;
     }
     else
     {
@@ -66,14 +48,16 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::AnisothermalPhaseModel
 )
 :
     BasePhaseModel(fluid, phaseName, index)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseModel>
 Foam::AnisothermalPhaseModel<BasePhaseModel>::~AnisothermalPhaseModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -116,12 +100,7 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::heEqn()
     //- Non-dimension, created via alpha
     volScalarField porosity
     (
-        IOobject
-        (
-            "porosity",
-            this->mesh().time().timeName(),
-            this->mesh()
-        ),
+        IOobject("porosity", this->mesh().time().timeName(), this->mesh()),
         this->mesh(),
         dimensionedScalar("por", dimless, 1.0)
     );
@@ -130,8 +109,10 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::heEqn()
     {
         forAll(this->fluid().porousZone(), iz)
         {
-            label znId = this->mesh().
-                cellZones().findZoneID(this->fluid().porousZone()[iz].zoneName());
+            label znId = this->mesh().cellZones().findZoneID
+            (
+                this->fluid().porousZone()[iz].zoneName()
+            );
 
             scalar por = this->fluid().porousZone()[iz].porosity();
 
@@ -148,17 +129,15 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::heEqn()
 
     tmp<fvScalarMatrix> tEEqn
     (
-        fvm::ddt(alpha, rho, he)
-      + fvm::div(alphaRhoPhi, he)
-      + fvm::SuSp(-contErr, he)
+        fvm::ddt(alpha, rho, he) + fvm::div(alphaRhoPhi, he)
+        + fvm::SuSp(-contErr, he)
 
-      + fvc::ddt(alpha, rho, K) + fvc::div(alphaRhoPhi, K)
-      - contErr*K
+        + fvc::ddt(alpha, rho, K) + fvc::div(alphaRhoPhi, K) - contErr*K
 
-      - fvm::laplacian
+        - fvm::laplacian
         (
             fvc::interpolate(alpha*porosity)
-           *fvc::interpolate(this->alphaEff()),
+                *fvc::interpolate(this->alphaEff()),
             he
         )
     );
@@ -184,8 +163,8 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::heQdot()
 
     tmp<volScalarField> qdot
     (
-      - fvc::ddt(alpha, this->rho(), K) - fvc::div(alphaRhoPhi, K)
-      + contErr*K
+        -fvc::ddt(alpha, this->rho(), K) - fvc::div(alphaRhoPhi, K)
+        + contErr*K
     );
 
     // Add the appropriate pressure-work term
@@ -194,7 +173,7 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::heQdot()
         qdot.ref() -= filterPressureWork
         (
             fvc::div(fvc::absolute(alphaPhi, alpha, U), this->thermo().p())
-          + this->thermo().p()*fvc::ddt(alpha)
+            + this->thermo().p()*fvc::ddt(alpha)
         );
     }
     else if (this->thermo_->dpdt())
@@ -204,5 +183,6 @@ Foam::AnisothermalPhaseModel<BasePhaseModel>::heQdot()
 
     return qdot;
 }
+
 
 // ************************************************************************* //

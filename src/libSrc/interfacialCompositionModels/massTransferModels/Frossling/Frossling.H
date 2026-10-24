@@ -63,7 +63,6 @@ class Frossling
 
 
 public:
-
     //- Runtime type information
     TypeName("Frossling");
 
@@ -71,11 +70,7 @@ public:
     // Constructors
 
         //- Construct from components
-        Frossling
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Frossling(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -87,7 +82,6 @@ public:
         //- The implicit mass transfer coefficient
         virtual tmp<volScalarField> K() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

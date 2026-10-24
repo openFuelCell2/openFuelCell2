@@ -28,26 +28,21 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::surfaceTensionModel >
-Foam::surfaceTensionModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::autoPtr<Foam::surfaceTensionModel>
+Foam::surfaceTensionModel::New(const dictionary& dict, const phasePair& pair)
 {
     word surfaceTensionModelType(dict.lookup("type"));
 
-    Info<< "Selecting surfaceTensionModel for "
-        << pair << ": " << surfaceTensionModelType << endl;
+    Info<< "Selecting surfaceTensionModel for " << pair << ": "
+        << surfaceTensionModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(surfaceTensionModelType);
+    auto* ctorPtr = dictionaryConstructorTable(surfaceTensionModelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown surfaceTensionModelType type "
-            << surfaceTensionModelType << endl << endl
+        FatalErrorInFunction << "Unknown surfaceTensionModelType type "
+            << surfaceTensionModelType << endl
+            << endl
             << "Valid surfaceTensionModel types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

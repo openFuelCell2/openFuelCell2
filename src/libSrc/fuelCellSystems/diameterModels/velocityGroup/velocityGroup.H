@@ -25,50 +25,11 @@ Class
     Foam::diameterModels::velocityGroup
 
 Description
-    This diameterModel is intended for use with a populationBalanceModel in
-    order to simulate polydispersed bubbly or particulate flows. It can hold any
-    number of sizeGroups from which the Sauter mean diameter is calculated. It
-    can also be used as a diameterModel without a populationBalance and would
-    then behave like a constantDiameter model. In this case, some arbitrary name
-    must be entered for the populationBalance keyword.
-
-Usage
-    \table
-        Property          | Description
-        populationBalance | Name of the corresponding populationBalance
-        formFactor        | Form factor for converting diameter into volume
-        sizeGroups        | List of sizeGroups
-    \endtable
-
-    Example
-    \verbatim
-    diameterModel   velocityGroup;
-    velocityGroupCoeffs
-    {
-        populationBalance    bubbles;
-
-        formFactor      0.5235987756;
-
-        sizeGroups
-        (
-            f0{d  1.00e-3; value 0;}
-            f1{d  1.08e-3; value 0;}
-            f2{d  1.16e-3; value 0.25;}
-            f3{d  1.25e-3; value 0.5;}
-            f4{d  1.36e-3; value 0.25;}
-            f5{d  1.46e-3; value 0;}
-            ...
-        );
-    }
-    \endverbatim
-
-See also
-    Foam::diameterModels::sizeGroup
-    Foam::diameterModels::populationBalanceModel
+    Dispersed-phase velocity group containing multiple particle size groups
+    for population-balance transport.
 
 SourceFiles
     velocityGroup.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef velocityGroup_H
@@ -127,17 +88,20 @@ class velocityGroup
 
     // Private member functions
 
+        //- Return the Sauter mean particle diameter.
         tmp<volScalarField> dsm() const;
 
+        //- Sum the size-group fractions within this velocity group.
         tmp<volScalarField> fSum() const;
 
+        //- Normalize the size-group fractions within the velocity group.
         void renormalize();
 
+        //- Return the multivariate species convection scheme.
         tmp<Foam::fv::convectionScheme<Foam::scalar>> mvconvection() const;
 
 
 public:
-
     //- Runtime type information
     TypeName("velocityGroup");
 
@@ -191,7 +155,6 @@ public:
         //- Return the Sauter-mean diameter
         virtual tmp<volScalarField> d() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

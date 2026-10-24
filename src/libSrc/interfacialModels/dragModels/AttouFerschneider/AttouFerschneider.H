@@ -88,29 +88,19 @@ class AttouFerschneider
     // Private member functions
 
         //- Return the momentum transfer coefficient between gas and liquid
-        virtual tmp<volScalarField> KGasLiquid
-        (
-            const phaseModel& gas,
-            const phaseModel& liquid
-        ) const;
+        virtual tmp<volScalarField>
+        KGasLiquid(const phaseModel& gas, const phaseModel& liquid) const;
 
         //- Return the momentum transfer coefficient between gas and solid
-        virtual tmp<volScalarField> KGasSolid
-        (
-            const phaseModel& gas,
-            const phaseModel& solid
-        ) const;
+        virtual tmp<volScalarField>
+        KGasSolid(const phaseModel& gas, const phaseModel& solid) const;
 
         //- Return the momentum transfer coefficient between liquid and solid
-        virtual tmp<volScalarField> KLiquidSolid
-        (
-            const phaseModel& liquid,
-            const phaseModel& solid
-        ) const;
+        virtual tmp<volScalarField>
+        KLiquidSolid(const phaseModel& liquid, const phaseModel& solid) const;
 
 
 public:
-
     //- Runtime type information
     TypeName("AttouFerschneider");
 
@@ -141,7 +131,6 @@ public:
         //- The drag coefficient used in the face-momentum equations
         virtual tmp<surfaceScalarField> Kf() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

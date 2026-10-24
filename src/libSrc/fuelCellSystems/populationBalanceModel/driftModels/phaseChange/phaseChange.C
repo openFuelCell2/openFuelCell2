@@ -36,12 +36,11 @@ namespace diameterModels
 {
 namespace driftModels
 {
-    defineTypeNameAndDebug(phaseChange, 0);
-    addToRunTimeSelectionTable(driftModel, phaseChange, dictionary);
+defineTypeNameAndDebug(phaseChange, 0);
+addToRunTimeSelectionTable(driftModel, phaseChange, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -55,27 +54,18 @@ Foam::diameterModels::driftModels::phaseChange::phaseChange
     pairNames_(dict.lookup("pairNames")),
     iDmdt_
     (
-        IOobject
-        (
-            "iDmdt",
-            popBal.time().timeName(),
-            popBal.mesh()
-        ),
+        IOobject("iDmdt", popBal.time().timeName(), popBal.mesh()),
         popBal.mesh(),
         dimensionedScalar("Sui", dimDensity/dimTime, Zero)
     ),
     N_
     (
-        IOobject
-        (
-            "N",
-            popBal.mesh().time().timeName(),
-            popBal.mesh()
-        ),
+        IOobject("N", popBal.mesh().time().timeName(), popBal.mesh()),
         popBal.mesh(),
         dimensionedScalar("Sui", inv(dimVolume), Zero)
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -89,11 +79,10 @@ void Foam::diameterModels::driftModels::phaseChange::correct()
     {
         const word& pairName = pairNames_[i];
 
-        iDmdt_ +=
-            popBal_.mesh().lookupObject<volScalarField>
-            (
-                IOobject::groupName("iDmdt", pairName)
-            );
+        iDmdt_ += popBal_.mesh().lookupObject<volScalarField>
+        (
+            IOobject::groupName("iDmdt", pairName)
+        );
     }
 
     N_ *= 0.0;

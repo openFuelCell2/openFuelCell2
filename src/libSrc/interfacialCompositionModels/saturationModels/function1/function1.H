@@ -100,7 +100,6 @@ class function1
 
 
 public:
-
     //- Runtime type information
     TypeName("function1");
 
@@ -128,7 +127,6 @@ public:
         //- Saturation temperature
         virtual tmp<volScalarField> Tsat(const volScalarField& p) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -32,14 +32,9 @@ namespace Foam
 {
 namespace blendingMethods
 {
-    defineTypeNameAndDebug(hyperbolic, 0);
+defineTypeNameAndDebug(hyperbolic, 0);
 
-    addToRunTimeSelectionTable
-    (
-        blendingMethod,
-        hyperbolic,
-        dictionary
-    );
+addToRunTimeSelectionTable(blendingMethod, hyperbolic, dictionary);
 }
 }
 
@@ -52,26 +47,21 @@ Foam::blendingMethods::hyperbolic::hyperbolic
 )
 :
     blendingMethod(dict),
-    transitionAlphaScale_
-    (
-        "transitionAlphaScale",
-        dimless,
-        dict
-    )
+    transitionAlphaScale_("transitionAlphaScale", dimless, dict)
 {
-    forAllConstIter(wordList, phaseNames, iter)
+    forAllConstIter
+    (
+        wordList,
+        phaseNames,
+        iter
+    )
     {
         const word name(IOobject::groupName("minContinuousAlpha", *iter));
 
         minContinuousAlpha_.insert
         (
             *iter,
-            dimensionedScalar
-            (
-                name,
-                dimless,
-                dict
-            )
+            dimensionedScalar(name, dimless, dict)
         );
     }
 }
@@ -80,7 +70,8 @@ Foam::blendingMethods::hyperbolic::hyperbolic
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::blendingMethods::hyperbolic::~hyperbolic()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -91,15 +82,13 @@ Foam::tmp<Foam::volScalarField> Foam::blendingMethods::hyperbolic::f1
     const phaseModel& phase2
 ) const
 {
-    return
-        (
-            1
-          + tanh
+    return (1
+            + tanh
             (
                 (4/transitionAlphaScale_)
-               *(phase2 - minContinuousAlpha_[phase2.name()])
-            )
-        )/2;
+                *(phase2 - minContinuousAlpha_[phase2.name()])
+            ))
+        /2;
 }
 
 
@@ -109,15 +98,13 @@ Foam::tmp<Foam::volScalarField> Foam::blendingMethods::hyperbolic::f2
     const phaseModel& phase2
 ) const
 {
-    return
-        (
-            1
-          + tanh
+    return (1
+            + tanh
             (
                 (4/transitionAlphaScale_)
-               *(phase1 - minContinuousAlpha_[phase1.name()])
-            )
-        )/2;
+                *(phase1 - minContinuousAlpha_[phase1.name()])
+            ))
+        /2;
 }
 
 

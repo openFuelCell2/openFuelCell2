@@ -62,34 +62,24 @@ class powerLaw
 
 
 public:
-
     //- Runtime type information
     TypeName("powerLaw");
 
-    // Constructor
+        // Constructor
 
-        powerLaw
-        (
-            const populationBalanceModel& popBal,
-            const dictionary& dict
-        );
-
+        //- Construct the model from field data and dictionary settings.
+        powerLaw(const populationBalanceModel& popBal, const dictionary& dict);
 
     //- Destructor
     virtual ~powerLaw()
-    {}
-
+    {
+    }
 
     // Member Functions
 
         //- Set total breakupRate
-        virtual void setBreakupRate
-        (
-            volScalarField& breakupRate,
-            const label i
-        );
+        virtual void setBreakupRate(volScalarField& breakupRate, const label i);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

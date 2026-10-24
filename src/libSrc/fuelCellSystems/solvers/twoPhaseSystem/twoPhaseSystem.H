@@ -1,36 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::twoPhaseSystem
 
 Description
-    Class which solves the equations for two phase systems.
-    See availabel types in twoPhaseSystems.C.
+    Fluid system solving two-phase momentum, pressure and phase-fraction
+    transport with the selected interfacial closures.
 
 SourceFiles
     twoPhaseSystem.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef twoPhaseSystem_H
@@ -56,7 +40,6 @@ class twoPhaseSystem
 {
 
 private:
-
     // Private member functions
 
         //- Return the drag coefficient for phase pair
@@ -68,10 +51,10 @@ private:
         //- Return the virtual mass coefficient for phase pair
         virtual tmp<volScalarField> Vm(const phasePairKey& key) const = 0;
 
+        //- Solve the phase-fraction transport equations.
         void solveAlpha(phaseModel& phase1);
 
 protected:
-
     // Protected data
 
         //- Flag to indicate that returned lists of fields are "complete"; i.e.,
@@ -92,7 +75,6 @@ protected:
         volTensorField dpcds_;
 
 public:
-
     //- Runtime type information
     TypeName("twoPhaseSystem");
 
@@ -147,81 +129,68 @@ public:
 
         // Transfers
 
-            //- Return the momentum transfer matrices for the cell-based
-            //  algorithm
-            virtual autoPtr<momentumTransferTable> momentumTransfer() = 0;
+        //- Return the momentum transfer matrices for the cell-based
+        //  algorithm
+        virtual autoPtr<momentumTransferTable> momentumTransfer() = 0;
 
-            //- Return the momentum transfer matrices for the face-based
-            //  algorithm
-            virtual autoPtr<momentumTransferTable> momentumTransferf() = 0;
+        //- Return the momentum transfer matrices for the face-based
+        //  algorithm
+        virtual autoPtr<momentumTransferTable> momentumTransferf() = 0;
 
-            //- Return the implicit force coefficients for the face-based
-            //  algorithm
-            virtual PtrList<surfaceScalarField> AFfs() const = 0;
+        //- Return the implicit force coefficients for the face-based
+        //  algorithm
+        virtual PtrList<surfaceScalarField> AFfs() const = 0;
 
-            //- Return the force fluxes for the cell-based algorithm
-            virtual PtrList<surfaceScalarField> phiFs
-            (
-                const PtrList<volScalarField>& rAUs
-            ) = 0;
+        //- Return the force fluxes for the cell-based algorithm
+        virtual PtrList<surfaceScalarField>
+        phiFs(const PtrList<volScalarField>& rAUs) = 0;
 
-            //- Return the force fluxes for the face-based algorithm
-            virtual PtrList<surfaceScalarField> phiFfs
-            (
-                const PtrList<surfaceScalarField>& rAUfs
-            ) = 0;
+        //- Return the force fluxes for the face-based algorithm
+        virtual PtrList<surfaceScalarField>
+        phiFfs(const PtrList<surfaceScalarField>& rAUfs) = 0;
 
-            //- Return the force fluxes for the cell-based algorithm
-            virtual PtrList<surfaceScalarField> phiKdPhis
-            (
-                const PtrList<volScalarField>& rAUs
-            ) const = 0;
+        //- Return the force fluxes for the cell-based algorithm
+        virtual PtrList<surfaceScalarField>
+        phiKdPhis(const PtrList<volScalarField>& rAUs) const = 0;
 
-            //- Return the force fluxes for the face-based algorithm
-            virtual PtrList<surfaceScalarField> phiKdPhifs
-            (
-                const PtrList<surfaceScalarField>& rAUfs
-            ) const = 0;
+        //- Return the force fluxes for the face-based algorithm
+        virtual PtrList<surfaceScalarField>
+        phiKdPhifs(const PtrList<surfaceScalarField>& rAUfs) const = 0;
 
-            //- Return the explicit part of the drag force
-            virtual PtrList<volVectorField> KdUByAs
-            (
-                const PtrList<volScalarField>& rAUs
-            ) const = 0;
+        //- Return the explicit part of the drag force
+        virtual PtrList<volVectorField>
+        KdUByAs(const PtrList<volScalarField>& rAUs) const = 0;
 
-            //- Solve the drag system for the new velocities and fluxes
-            virtual void partialElimination
-            (
-                const PtrList<volScalarField>& rAUs
-            ) = 0;
+        //- Solve the drag system for the new velocities and fluxes
+        virtual void partialElimination(const PtrList<volScalarField>& rAUs)
+            = 0;
 
-            //- Solve the drag system for the new fluxes
-            virtual void partialEliminationf
-            (
-                const PtrList<surfaceScalarField>& rAUfs
-            ) = 0;
+        //- Solve the drag system for the new fluxes
+        virtual void
+        partialEliminationf(const PtrList<surfaceScalarField>& rAUfs)
+            = 0;
 
-            //- Return the flux corrections for the cell-based algorithm
-            virtual PtrList<surfaceScalarField> ddtCorrByAs
-            (
-                const PtrList<volScalarField>& rAUs,
-                const bool includeVirtualMass = false
-            ) const = 0;
+        //- Return the flux corrections for the cell-based algorithm
+        virtual PtrList<surfaceScalarField> ddtCorrByAs
+        (
+            const PtrList<volScalarField>& rAUs,
+            const bool includeVirtualMass = false
+        ) const
+            = 0;
 
-            //- Return the phase diffusivities divided by the momentum
-            //  coefficients
-            virtual const HashPtrTable<surfaceScalarField>& DByAfs() const = 0;
+        //- Return the phase diffusivities divided by the momentum
+        //  coefficients
+        virtual const HashPtrTable<surfaceScalarField>& DByAfs() const = 0;
 
-            //- Return the mass transfer matrices
-            virtual autoPtr<massTransferTable> massTransfer() const = 0;
+        //- Return the mass transfer matrices
+        virtual autoPtr<massTransferTable> massTransfer() const = 0;
 
-            //- Return max flux magnitude
-            virtual tmp<surfaceScalarField> phiMagMax() const;
+        //- Return max flux magnitude
+        virtual tmp<surfaceScalarField> phiMagMax() const;
 
-            //- Return relative magnitude flux
-            virtual tmp<surfaceScalarField> phirMag() const;
+        //- Return relative magnitude flux
+        virtual tmp<surfaceScalarField> phirMag() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 } // End namespace Foam

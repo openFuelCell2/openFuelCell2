@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "StationaryPhaseModel.H"
@@ -93,14 +77,16 @@ Foam::StationaryPhaseModel<BasePhaseModel>::StationaryPhaseModel
 )
 :
     BasePhaseModel(fluid, phaseName, index)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseModel>
 Foam::StationaryPhaseModel<BasePhaseModel>::~StationaryPhaseModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -145,11 +131,9 @@ Foam::StationaryPhaseModel<BasePhaseModel>::U() const
 
 
 template<class BasePhaseModel>
-Foam::volVectorField&
-Foam::StationaryPhaseModel<BasePhaseModel>::URef()
+Foam::volVectorField& Foam::StationaryPhaseModel<BasePhaseModel>::URef()
 {
-    FatalErrorInFunction
-        << "Cannot access the velocity of a stationary phase"
+    FatalErrorInFunction << "Cannot access the velocity of a stationary phase"
         << exit(FatalError);
 
     return const_cast<volVectorField&>(volVectorField::null());
@@ -165,11 +149,9 @@ Foam::StationaryPhaseModel<BasePhaseModel>::phi() const
 
 
 template<class BasePhaseModel>
-Foam::surfaceScalarField&
-Foam::StationaryPhaseModel<BasePhaseModel>::phiRef()
+Foam::surfaceScalarField& Foam::StationaryPhaseModel<BasePhaseModel>::phiRef()
 {
-    FatalErrorInFunction
-        << "Cannot access the flux of a stationary phase"
+    FatalErrorInFunction << "Cannot access the flux of a stationary phase"
         << exit(FatalError);
 
     return const_cast<surfaceScalarField&>(surfaceScalarField::null());
@@ -208,8 +190,7 @@ template<class BasePhaseModel>
 Foam::surfaceScalarField&
 Foam::StationaryPhaseModel<BasePhaseModel>::alphaRhoPhiRef()
 {
-    FatalErrorInFunction
-        << "Cannot access the mass flux of a stationary phase"
+    FatalErrorInFunction << "Cannot access the mass flux of a stationary phase"
         << exit(FatalError);
 
     return const_cast<surfaceScalarField&>(surfaceScalarField::null());
@@ -273,10 +254,7 @@ Foam::StationaryPhaseModel<BasePhaseModel>::divU() const
 
 
 template<class BasePhaseModel>
-void Foam::StationaryPhaseModel<BasePhaseModel>::divU
-(
-    tmp<volScalarField> divU
-)
+void Foam::StationaryPhaseModel<BasePhaseModel>::divU(tmp<volScalarField> divU)
 {
     FatalErrorInFunction
         << "Cannot set the dilatation rate of a stationary phase"

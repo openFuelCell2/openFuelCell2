@@ -1,42 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
-Namespace
-    Foam::mixtureViscosityModels
-
-Description
-    A namespace for incompressible mixtureViscosityModel implementations.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::mixtureViscosityModel
 
 Description
-    An abstract base class for incompressible mixtureViscosityModels.
+    Runtime-selected mixture-viscosity correction interface for an
+    interacting two-phase mixture.
 
 SourceFiles
     mixtureViscosityModel.C
-    mixtureViscosityModelNew.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef mixtureViscosityModel_H
@@ -61,13 +39,16 @@ class mixtureViscosityModel
 {
 
 protected:
-
     // Protected data
 
+        //- Name identifying the model, phase or porous zone.
         word name_;
+        //- Mixture-viscosity model coefficients.
         dictionary viscosityProperties_;
 
+        //- Velocity field used by the mixture transport model.
         const volVectorField& U_;
+        //- Face-flux field used by the mixture transport model.
         const surfaceScalarField& phi_;
 
 
@@ -81,32 +62,38 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("mixtureViscosityModel");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        mixtureViscosityModel,
+        dictionary,
         (
-            autoPtr,
-            mixtureViscosityModel,
-            dictionary,
-            (
-                const word& name,
-                const dictionary& viscosityProperties,
-                const volVectorField& U,
-                const surfaceScalarField& phi
-            ),
-            (name, viscosityProperties, U, phi)
-        );
+            const word& name,
+            const dictionary& viscosityProperties,
+            const volVectorField& U,
+            const surfaceScalarField& phi
+        ),
+        (
+            name,
+            viscosityProperties,
+            U,
+            phi
+        )
+    );
 
 
     // Selectors
 
         //- Return a reference to the selected viscosity model
-        static autoPtr<mixtureViscosityModel> New
+        static autoPtr<mixtureViscosityModel>
+        New
         (
             const word& name,
             const dictionary& viscosityProperties,
@@ -126,11 +113,10 @@ public:
             const surfaceScalarField& phi
         );
 
-
     //- Destructor
     virtual ~mixtureViscosityModel()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -147,7 +133,6 @@ public:
         //- Read transportProperties dictionary
         virtual bool read(const dictionary& viscosityProperties) = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

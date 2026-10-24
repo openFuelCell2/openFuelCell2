@@ -32,11 +32,10 @@ namespace Foam
 {
 namespace saturationModels
 {
-    defineTypeNameAndDebug(function1, 0);
-    addToRunTimeSelectionTable(saturationModel, function1, dictionary);
+defineTypeNameAndDebug(function1, 0);
+addToRunTimeSelectionTable(saturationModel, function1, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -47,26 +46,22 @@ Foam::saturationModels::function1::function1
 )
 :
     saturationModel(db),
-    function_
-    (
-        Function1<scalar>::New("function", dict)
-    )
-{}
+    function_(Function1<scalar>::New("function", dict))
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::saturationModels::function1::~function1()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::function1::pSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::function1::pSat(const volScalarField& T) const
 {
     NotImplemented;
     return volScalarField::null();
@@ -74,10 +69,7 @@ Foam::saturationModels::function1::pSat
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::function1::pSatPrime
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::function1::pSatPrime(const volScalarField& T) const
 {
     NotImplemented;
     return volScalarField::null();
@@ -85,10 +77,7 @@ Foam::saturationModels::function1::pSatPrime
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::function1::lnPSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::function1::lnPSat(const volScalarField& T) const
 {
     NotImplemented;
     return volScalarField::null();
@@ -96,10 +85,7 @@ Foam::saturationModels::function1::lnPSat
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::function1::Tsat
-(
-    const volScalarField& p
-) const
+Foam::saturationModels::function1::Tsat(const volScalarField& p) const
 {
     tmp<volScalarField> tTsat
     (
@@ -135,7 +121,6 @@ Foam::saturationModels::function1::Tsat
         forAll(Tsatp, facei)
         {
             Tsatp[facei] = function_->value(pp[facei]);
-
         }
     }
 

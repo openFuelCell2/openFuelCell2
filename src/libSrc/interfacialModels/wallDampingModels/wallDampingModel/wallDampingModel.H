@@ -56,7 +56,6 @@ class wallDampingModel
     public wallDependentModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -64,24 +63,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("wallDampingModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            wallDampingModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        wallDampingModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
 
     // Static data members
@@ -93,11 +89,7 @@ public:
     // Constructors
 
         //- Construct from components
-        wallDampingModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        wallDampingModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -106,34 +98,23 @@ public:
 
     // Selectors
 
-        static autoPtr<wallDampingModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<wallDampingModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
 
         //- Return damped coefficient
-        virtual tmp<volScalarField> damp
-        (
-            const tmp<volScalarField>&
-        ) const = 0;
+        virtual tmp<volScalarField> damp(const tmp<volScalarField>&) const = 0;
 
         //- Return damped force
-        virtual tmp<volVectorField> damp
-        (
-            const tmp<volVectorField>&
-        ) const = 0;
+        virtual tmp<volVectorField> damp(const tmp<volVectorField>&) const = 0;
 
         //- Return damped face force
-        virtual tmp<surfaceScalarField> damp
-        (
-            const tmp<surfaceScalarField>&
-        ) const = 0;
+        virtual tmp<surfaceScalarField>
+        damp(const tmp<surfaceScalarField>&) const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

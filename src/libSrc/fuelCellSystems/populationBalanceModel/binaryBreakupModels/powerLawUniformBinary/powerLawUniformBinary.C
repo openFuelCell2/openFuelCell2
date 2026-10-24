@@ -34,17 +34,16 @@ namespace diameterModels
 {
 namespace binaryBreakupModels
 {
-    defineTypeNameAndDebug(powerLawUniformBinary, 0);
-    addToRunTimeSelectionTable
-    (
-        binaryBreakupModel,
-        powerLawUniformBinary,
-        dictionary
-    );
+defineTypeNameAndDebug(powerLawUniformBinary, 0);
+addToRunTimeSelectionTable
+(
+    binaryBreakupModel,
+    powerLawUniformBinary,
+    dictionary
+);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -57,13 +56,13 @@ powerLawUniformBinary
 :
     binaryBreakupModel(popBal, dict),
     power_(readScalar(dict.lookup("power")))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void
-Foam::diameterModels::binaryBreakupModels::powerLawUniformBinary::
+void Foam::diameterModels::binaryBreakupModels::powerLawUniformBinary::
 addToBinaryBreakupRate
 (
     volScalarField& binaryBreakupRate,
@@ -73,8 +72,8 @@ addToBinaryBreakupRate
 {
     const sizeGroup& fj = *popBal_.sizeGroups()[j];
 
-    binaryBreakupRate.primitiveFieldRef() +=
-        pow(fj.x().value(), power_)*2.0/fj.x().value();
+    binaryBreakupRate.primitiveFieldRef()
+        += pow(fj.x().value(), power_)*2.0/fj.x().value();
 }
 
 

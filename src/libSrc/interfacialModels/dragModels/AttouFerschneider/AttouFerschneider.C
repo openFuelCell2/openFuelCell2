@@ -34,16 +34,14 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(AttouFerschneider, 0);
-    addToRunTimeSelectionTable(dragModel, AttouFerschneider, dictionary);
+defineTypeNameAndDebug(AttouFerschneider, 0);
+addToRunTimeSelectionTable(dragModel, AttouFerschneider, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::dragModels::AttouFerschneider::KGasLiquid
+Foam::tmp<Foam::volScalarField> Foam::dragModels::AttouFerschneider::KGasLiquid
 (
     const phaseModel& gas,
     const phaseModel& liquid
@@ -58,15 +56,13 @@ Foam::dragModels::AttouFerschneider::KGasLiquid
     );
     const volScalarField magURel(mag(gas.U() - liquid.U()));
 
-    return
-        E2_*gas.mu()*sqr(oneMinusGas/solid.d())*sqr(cbrtR)
-       /max(gas, gas.residualAlpha())
-      + E2_*gas.rho()*magURel*(1 - gas)/solid.d()*cbrtR;
+    return E2_*gas.mu()*sqr(oneMinusGas/solid.d())*sqr(cbrtR)
+        /max(gas, gas.residualAlpha())
+        + E2_*gas.rho()*magURel*(1 - gas)/solid.d()*cbrtR;
 }
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::dragModels::AttouFerschneider::KGasSolid
+Foam::tmp<Foam::volScalarField> Foam::dragModels::AttouFerschneider::KGasSolid
 (
     const phaseModel& gas,
     const phaseModel& solid
@@ -78,10 +74,9 @@ Foam::dragModels::AttouFerschneider::KGasSolid
         cbrt(max(solid, solid.residualAlpha())/oneMinusGas)
     );
 
-    return
-        E1_*gas.mu()*sqr(oneMinusGas/solid.d())*sqr(cbrtR)
-       /max(gas, gas.residualAlpha())
-      + E2_*gas.rho()*mag(gas.U())*(1 - gas)/solid.d()*cbrtR;
+    return E1_*gas.mu()*sqr(oneMinusGas/solid.d())*sqr(cbrtR)
+        /max(gas, gas.residualAlpha())
+        + E2_*gas.rho()*mag(gas.U())*(1 - gas)/solid.d()*cbrtR;
 }
 
 
@@ -94,10 +89,10 @@ Foam::dragModels::AttouFerschneider::KLiquidSolid
 {
     const phaseModel& gas = liquid.fluid().phases()[gasName_];
 
-    return
-        E1_*liquid.mu()*sqr(max(solid, solid.residualAlpha())/solid.d())
-       /max(liquid, liquid.residualAlpha())
-      + E2_*liquid.rho()*mag(gas.U())*solid/solid.d();
+    return E1_*liquid.mu()
+        *sqr(max(solid, solid.residualAlpha())/solid.d())
+        /max(liquid, liquid.residualAlpha())
+        + E2_*liquid.rho()*mag(gas.U())*solid/solid.d();
 }
 
 
@@ -116,13 +111,15 @@ Foam::dragModels::AttouFerschneider::AttouFerschneider
     solidName_(dict.lookup("solid")),
     E1_("E1", dimless, dict),
     E2_("E2", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::AttouFerschneider::~AttouFerschneider()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -139,37 +136,35 @@ Foam::dragModels::AttouFerschneider::CdRe() const
 }
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::dragModels::AttouFerschneider::K() const
+Foam::tmp<Foam::volScalarField> Foam::dragModels::AttouFerschneider::K() const
 {
     switch (Pair<word>::compare(pair_, phasePairKey(gasName_, liquidName_)))
     {
-        case 1:
-            return KGasLiquid(pair_.phase1(), pair_.phase2());
-        case -1:
-            return KGasLiquid(pair_.phase2(), pair_.phase1());
+    case 1:
+        return KGasLiquid(pair_.phase1(), pair_.phase2());
+    case -1:
+        return KGasLiquid(pair_.phase2(), pair_.phase1());
     }
 
     switch (Pair<word>::compare(pair_, phasePairKey(gasName_, solidName_)))
     {
-        case 1:
-            return KGasSolid(pair_.phase1(), pair_.phase2());
-        case -1:
-            return KGasSolid(pair_.phase2(), pair_.phase1());
+    case 1:
+        return KGasSolid(pair_.phase1(), pair_.phase2());
+    case -1:
+        return KGasSolid(pair_.phase2(), pair_.phase1());
     }
 
     switch (Pair<word>::compare(pair_, phasePairKey(liquidName_, solidName_)))
     {
-        case 1:
-            return KLiquidSolid(pair_.phase1(), pair_.phase2());
-        case -1:
-            return KLiquidSolid(pair_.phase2(), pair_.phase1());
+    case 1:
+        return KLiquidSolid(pair_.phase1(), pair_.phase2());
+    case -1:
+        return KLiquidSolid(pair_.phase2(), pair_.phase1());
     }
 
     FatalErrorInFunction
         << "The pair does not contain two of out of the gas, liquid and solid "
-        << "phase models."
-        << exit(FatalError);
+        << "phase models." << exit(FatalError);
 
     return tmp<volScalarField>(nullptr);
 }

@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(Lain, 0);
-    addToRunTimeSelectionTable(dragModel, Lain, dictionary);
+defineTypeNameAndDebug(Lain, 0);
+addToRunTimeSelectionTable(dragModel, Lain, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,13 +48,15 @@ Foam::dragModels::Lain::Lain
 )
 :
     dragModel(dict, pair, registerObject)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::Lain::~Lain()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -64,11 +65,11 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::Lain::CdRe() const
 {
     volScalarField Re(pair_.Re());
 
-    return
-        neg(Re - 1.5)*16.0
-      + pos0(Re - 1.5)*neg(Re - 80)*14.9*pow(Re, 0.22)
-      + pos0(Re - 80)*neg(Re - 1500)*48*(1 - 2.21/sqrt(max(Re, SMALL)))
-      + pos0(Re - 1500)*2.61*Re;
+    return neg(Re - 1.5)*16.0
+        + pos0(Re - 1.5)*neg(Re - 80)*14.9*pow(Re, 0.22)
+        + pos0(Re - 80)*neg(Re - 1500)*48
+        *(1 - 2.21/sqrt(max(Re, SMALL)))
+        + pos0(Re - 1500)*2.61*Re;
 }
 
 

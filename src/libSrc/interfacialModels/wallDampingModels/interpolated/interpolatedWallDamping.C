@@ -33,10 +33,9 @@ namespace Foam
 {
 namespace wallDampingModels
 {
-    defineTypeNameAndDebug(interpolated, 0);
+defineTypeNameAndDebug(interpolated, 0);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -47,39 +46,34 @@ Foam::wallDampingModels::interpolated::interpolated
 )
 :
     wallDampingModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallDampingModels::interpolated::~interpolated()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField>
-Foam::wallDampingModels::interpolated::damp
-(
-    const tmp<volScalarField>& F
-) const
+Foam::wallDampingModels::interpolated::damp(const tmp<volScalarField>& F) const
 {
     return limiter()*F;
 }
 
 
 Foam::tmp<Foam::volVectorField>
-Foam::wallDampingModels::interpolated::damp
-(
-    const tmp<volVectorField>& F
-) const
+Foam::wallDampingModels::interpolated::damp(const tmp<volVectorField>& F) const
 {
     return limiter()*F;
 }
 
 
-Foam::tmp<Foam::surfaceScalarField>
-Foam::wallDampingModels::interpolated::damp
+Foam::tmp<Foam::surfaceScalarField> Foam::wallDampingModels::interpolated::damp
 (
     const tmp<surfaceScalarField>& Ff
 ) const

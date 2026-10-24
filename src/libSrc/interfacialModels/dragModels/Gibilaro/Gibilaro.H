@@ -59,7 +59,6 @@ class Gibilaro
     public dragModel
 {
 public:
-
     //- Runtime type information
     TypeName("Gibilaro");
 
@@ -84,7 +83,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

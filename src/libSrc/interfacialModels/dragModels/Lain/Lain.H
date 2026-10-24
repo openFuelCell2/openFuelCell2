@@ -72,7 +72,6 @@ class Lain
     public dragModel
 {
 public:
-
     //- Runtime type information
     TypeName("Lain");
 
@@ -97,7 +96,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

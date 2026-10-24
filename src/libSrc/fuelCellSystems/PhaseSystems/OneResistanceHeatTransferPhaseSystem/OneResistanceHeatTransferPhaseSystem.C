@@ -29,36 +29,32 @@ License
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::OneResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
-OneResistanceHeatTransferPhaseSystem
-(
-    const fvMesh& mesh
-)
+Foam::OneResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
+OneResistanceHeatTransferPhaseSystem(const fvMesh& mesh)
 :
     BasePhaseSystem(mesh)
 {
-    this->generatePairsAndSubModels
-    (
-        "heatTransfer",
-        heatTransferModels_,
-        false
-    );
+    this->generatePairsAndSubModels("heatTransfer", heatTransferModels_, false);
 }
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::OneResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
+Foam::OneResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
 ~OneResistanceHeatTransferPhaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
 Foam::autoPtr<Foam::phaseSystem::heatTransferTable>
-Foam::OneResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
+Foam::OneResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
 heatTransfer() const
 {
     autoPtr<phaseSystem::heatTransferTable> eqnsPtr
@@ -91,7 +87,12 @@ heatTransfer() const
 
         const phasePair& pair(this->phasePairs_[heatTransferModelIter.key()]);
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             const phaseModel& phase = iter();
             const phaseModel& otherPhase = iter.otherPhase();
@@ -99,9 +100,9 @@ heatTransfer() const
             const volScalarField& he(phase.thermo().he());
             volScalarField Cpv(phase.thermo().Cpv());
 
-            *eqns[phase.name()] +=
-                K*(otherPhase.thermo().T() - phase.thermo().T() + he/Cpv)
-              - fvm::Sp(K/Cpv, he);
+            *eqns[phase.name()]
+                += K*(otherPhase.thermo().T() - phase.thermo().T() + he/Cpv)
+                - fvm::Sp(K/Cpv, he);
         }
     }
 
@@ -137,22 +138,20 @@ heatTransfer() const
         const volScalarField dmdt21(posPart(dmdt));
         const volScalarField dmdt12(negPart(dmdt));
 
-        *eqns[phase1.name()] +=
-            dmdt21*he2 - fvm::Sp(dmdt21, he1) + dmdt21*(K2 - K1);
+        *eqns[phase1.name()]
+            += dmdt21*he2 - fvm::Sp(dmdt21, he1) + dmdt21*(K2 - K1);
 
-        *eqns[phase2.name()] -=
-            dmdt12*he1 - fvm::Sp(dmdt12, he2) + dmdt12*(K1 - K2);
+        *eqns[phase2.name()]
+            -= dmdt12*he1 - fvm::Sp(dmdt12, he2) + dmdt12*(K1 - K2);
     }
 
     return eqnsPtr;
 }
 
 
-
 template<class BasePhaseSystem>
 Foam::autoPtr<Foam::fvScalarMatrix>
-Foam::OneResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
-heatTransfer
+Foam::OneResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
 (
     volScalarField& T,
     const labelList& cellMap
@@ -160,10 +159,7 @@ heatTransfer
 {
     const word& continuous = phaseSystem::continuous();
 
-    autoPtr<fvScalarMatrix> eqnPtr
-    (
-        new fvScalarMatrix(T, dimEnergy/dimTime)
-    );
+    autoPtr<fvScalarMatrix> eqnPtr(new fvScalarMatrix(T, dimEnergy/dimTime));
 
     const fvMesh& mesh = T.mesh();
 
@@ -182,23 +178,14 @@ heatTransfer
         const phaseModel& phase1 = pair.phase1();
         const phaseModel& phase2 = pair.phase2();
 
-        if 
-        (
-            phase1.name() != continuous &&
-            phase2.name() != continuous
-        )
+        if (phase1.name() != continuous && phase2.name() != continuous)
         {
             continue;
         }
 
         volScalarField KT
         (
-            IOobject
-            (
-                "KT",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("KT", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("k", K.dimensions(), 0.0)
         );
@@ -241,11 +228,7 @@ heatTransfer
         const phaseModel& phase1 = pair.phase1();
         const phaseModel& phase2 = pair.phase2();
 
-        if 
-        (
-            phase1.name() != continuous &&
-            phase2.name() != continuous
-        )
+        if (phase1.name() != continuous && phase2.name() != continuous)
         {
             continue;
         }
@@ -266,36 +249,21 @@ heatTransfer
 
         volScalarField dmdthe0
         (
-            IOobject
-            (
-                "dmdthe",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("dmdthe", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("dmdthe", dimPower/dimVol, 0.0)
         );
 
         volScalarField dmdtCp0
         (
-            IOobject
-            (
-                "dmdtCp",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("dmdtCp", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("dmdtCp", dimPower/dimTemperature, 0.0)
         );
 
         volScalarField dmdtKK0
         (
-            IOobject
-            (
-                "dmdtKK",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("dmdtKK", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("dmdtKK", dimPower/dimVol, 0.0)
         );

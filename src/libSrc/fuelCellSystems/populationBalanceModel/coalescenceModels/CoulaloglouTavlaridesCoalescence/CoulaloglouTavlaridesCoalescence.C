@@ -35,17 +35,16 @@ namespace diameterModels
 {
 namespace coalescenceModels
 {
-    defineTypeNameAndDebug(CoulaloglouTavlaridesCoalescence, 0);
-    addToRunTimeSelectionTable
-    (
-        coalescenceModel,
-        CoulaloglouTavlaridesCoalescence,
-        dictionary
-    );
+defineTypeNameAndDebug(CoulaloglouTavlaridesCoalescence, 0);
+addToRunTimeSelectionTable
+(
+    coalescenceModel,
+    CoulaloglouTavlaridesCoalescence,
+    dictionary
+);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -59,13 +58,13 @@ CoulaloglouTavlaridesCoalescence
     coalescenceModel(popBal, dict),
     C1_("C1", dimless, dict.lookupOrDefault<scalar>("C1", 2.8)),
     C2_("C2", inv(dimArea), dict.lookupOrDefault<scalar>("C2", 1.83e9))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void
-Foam::diameterModels::coalescenceModels::CoulaloglouTavlaridesCoalescence::
+void Foam::diameterModels::coalescenceModels::CoulaloglouTavlaridesCoalescence::
 addToCoalescenceRate
 (
     volScalarField& coalescenceRate,
@@ -77,17 +76,20 @@ addToCoalescenceRate
     const sizeGroup& fi = *popBal_.sizeGroups()[i];
     const sizeGroup& fj = *popBal_.sizeGroups()[j];
 
-    coalescenceRate +=
-        C1_*(pow(fi.x(), 2.0/3.0) + pow(fj.x(), 2.0/3.0))
-       *sqrt(pow(fi.x(), 2.0/9.0) + pow(fj.x(), 2.0/9.0))
-       *cbrt(popBal_.continuousTurbulence().epsilon())/(1 + popBal_.alphas())
-       *exp
+    coalescenceRate += C1_*(pow(fi.x(), 2.0/3.0) + pow(fj.x(), 2.0/3.0))
+        *sqrt(pow(fi.x(), 2.0/9.0) + pow(fj.x(), 2.0/9.0))
+        *cbrt(popBal_.continuousTurbulence().epsilon())
+        /(1 + popBal_.alphas())
+        *exp
         (
-          - C2_*continuousPhase.mu()*continuousPhase.rho()
-           *popBal_.continuousTurbulence().epsilon()
-           /sqr(popBal_.sigmaWithContinuousPhase(fi.phase()))
-           /pow3(1 + popBal_.alphas())
-           *pow4(cbrt(fi.x())*cbrt(fj.x())/(cbrt(fi.x()) + cbrt(fj.x())))
+            -C2_*continuousPhase.mu()*continuousPhase.rho()
+              *popBal_.continuousTurbulence().epsilon()
+              /sqr(popBal_.sigmaWithContinuousPhase(fi.phase()))
+              /pow3(1 + popBal_.alphas())
+              *pow4
+            (
+                cbrt(fi.x())*cbrt(fj.x())/(cbrt(fi.x()) + cbrt(fj.x()))
+            )
         );
 }
 

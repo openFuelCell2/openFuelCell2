@@ -59,7 +59,6 @@ class Ergun
     public dragModel
 {
 public:
-
     //- Runtime type information
     TypeName("Ergun");
 
@@ -84,7 +83,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

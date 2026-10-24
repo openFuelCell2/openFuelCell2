@@ -1,36 +1,22 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::driftFluxSystem
 
 Description
-    The class to solve a two-phase drift-flux system
-    Note: the solver is still under test. To be updated.
+    Two-phase mixture-flow system with relative-velocity transport and
+    phase-system coupling. Phase bounds, interfacial closures and source
+    conservation require independent validation for each selected composite
+    model.
 
 SourceFiles
     driftFluxSystem.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef driftFluxSystem_H
@@ -61,9 +47,10 @@ class driftFluxSystem
 
         //- Phase models
         phaseModel& phase1_;
+        //- Second phase-fraction field or model reference.
         phaseModel& phase2_;
 
-        // Mixture model
+        //- Mixture model
         autoPtr<twoPhaseInteractingMixture> mixture_;
 
         //- Mass averaged velocity
@@ -85,13 +72,12 @@ class driftFluxSystem
         autoPtr<relativeVelocityModel> UdmModel_;
 
         //- Turbulence model
-        autoPtr
-        <
-            CompressibleTurbulenceModel<twoPhaseInteractingMixture>
-        > turbulence_;
+        autoPtr<CompressibleTurbulenceModel<twoPhaseInteractingMixture>>
+            turbulence_;
 
 public:
-        TypeName("driftFluxSystem");
+    //- Declare runtime type information.
+    TypeName("driftFluxSystem");
 
     // Constructors
 
@@ -101,47 +87,46 @@ public:
     //- Destructor
     virtual ~driftFluxSystem();
 
-        // Member Functions
+    // Member Functions
 
-            //- Return phase model 1
-            const phaseModel& phase1() const;
+        //- Return phase model 1
+        const phaseModel& phase1() const;
 
-            //- Access phase model 1
-            phaseModel& phase1();
+        //- Access phase model 1
+        phaseModel& phase1();
 
-            //- Return phase model 2
-            const phaseModel& phase2() const;
+        //- Return phase model 2
+        const phaseModel& phase2() const;
 
-            //- Access phase model 2
-            phaseModel& phase2();
+        //- Access phase model 2
+        phaseModel& phase2();
 
-            //- Return the phase not given as an argument
-            const phaseModel& otherPhase(const phaseModel& phase) const;
+        //- Return the phase not given as an argument
+        const phaseModel& otherPhase(const phaseModel& phase) const;
 
-            //- Solve for the phase fractions
-            virtual void solve();
+        //- Solve for the phase fractions
+        virtual void solve();
 
-            //- is Single phase
-            virtual bool isSinglePhase() const;
+        //- is Single phase
+        virtual bool isSinglePhase() const;
 
 
         // Transfers
 
-            using phaseSystem::heatTransfer;
+        using phaseSystem::heatTransfer;
 
-            //- Return the heat transfer matrices
-            virtual autoPtr<heatTransferTable> heatTransfer() const = 0;
+        //- Return the heat transfer matrices
+        virtual autoPtr<heatTransferTable> heatTransfer() const = 0;
 
-            //- Return the mass transfer matrices
-            virtual autoPtr<massTransferTable> massTransfer() const = 0;
+        //- Return the mass transfer matrices
+        virtual autoPtr<massTransferTable> massTransfer() const = 0;
 
-            //- Return max flux magnitude
-            virtual tmp<surfaceScalarField> phiMagMax() const;
+        //- Return max flux magnitude
+        virtual tmp<surfaceScalarField> phiMagMax() const;
 
-            //- Return relative magnitude flux
-            virtual tmp<surfaceScalarField> phirMag() const;
+        //- Return relative magnitude flux
+        virtual tmp<surfaceScalarField> phirMag() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 } // End namespace Foam

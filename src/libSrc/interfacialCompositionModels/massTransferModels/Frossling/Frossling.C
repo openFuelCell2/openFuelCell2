@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace massTransferModels
 {
-    defineTypeNameAndDebug(Frossling, 0);
-    addToRunTimeSelectionTable(massTransferModel, Frossling, dictionary);
+defineTypeNameAndDebug(Frossling, 0);
+addToRunTimeSelectionTable(massTransferModel, Frossling, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,19 +48,20 @@ Foam::massTransferModels::Frossling::Frossling
 :
     massTransferModel(dict, pair),
     Le_("Le", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::massTransferModels::Frossling::~Frossling()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::massTransferModels::Frossling::K() const
+Foam::tmp<Foam::volScalarField> Foam::massTransferModels::Frossling::K() const
 {
     volScalarField Sh(2 + 0.552*sqrt(pair_.Re())*cbrt(Le_*pair_.Pr()));
 

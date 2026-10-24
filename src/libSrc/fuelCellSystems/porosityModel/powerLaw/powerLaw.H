@@ -1,49 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::powerLaw
+    Foam::porousZones::powerLaw
 
 Description
-    Power law porosity model, given by:
-
-        \f[
-            S = - \rho C_0 |U|^{(C_1 - 1)} U
-        \f]
-
-    where
-    \vartable
-        C_0      | model linear coefficient
-        C_1      | model exponent coefficient
-    \endvartable
-    
-Note
-    Capillary pressure in two-phase system not included.
+    Velocity-dependent porous momentum resistance using the configured
+    power-law coefficient and exponent.
 
 SourceFiles
     powerLaw.C
-    powerLawTemplates.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef powerLaw_H
@@ -107,19 +78,18 @@ class powerLaw
 
 
 public:
-
     //- Runtime type information
     TypeName("powerLaw");
 
-    //- Constructor
-    powerLaw
-    (
-        const word& name,
-        const word& modelType,
-        const fvMesh& mesh,
-        const dictionary& dict,
-        const word& cellZoneName
-    );
+        //- Constructor
+        powerLaw
+        (
+            const word& name,
+            const word& modelType,
+            const fvMesh& mesh,
+            const dictionary& dict,
+            const word& cellZoneName
+        );
 
     //- Destructor
     virtual ~powerLaw();
@@ -151,12 +121,10 @@ public:
         ) const;
 
         //- Add resistance
-        virtual void correct
-        (
-            const fvVectorMatrix& UEqn,
-            volTensorField& AU
-        ) const;
+        virtual void
+        correct(const fvVectorMatrix& UEqn, volTensorField& AU) const;
 
+        //- Evaluate the capillary-pressure derivative for the saturation field.
         void dpcds(volTensorField&, volTensorField&);
 
         //- update velocity
@@ -168,7 +136,7 @@ public:
             const volTensorField& dpcdc
         );
 
-    // I-O
+        // I-O
 
         //- Write
         bool writeData(Ostream& os) const;
@@ -182,7 +150,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "powerLawTemplates.C"
+#include "powerLawTemplates.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

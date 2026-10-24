@@ -33,26 +33,19 @@ namespace Foam
 {
 namespace wallDampingModels
 {
-    defineTypeNameAndDebug(sine, 0);
-    addToRunTimeSelectionTable
-    (
-        wallDampingModel,
-        sine,
-        dictionary
-    );
+defineTypeNameAndDebug(sine, 0);
+addToRunTimeSelectionTable(wallDampingModel, sine, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::wallDampingModels::sine::limiter() const
+Foam::tmp<Foam::volScalarField> Foam::wallDampingModels::sine::limiter() const
 {
     return sin
     (
         constant::mathematical::piByTwo
-       *min(yWall()/(Cd_*pair_.dispersed().d()), scalar(1))
+        *min(yWall()/(Cd_*pair_.dispersed().d()), scalar(1))
     );
 }
 
@@ -67,13 +60,15 @@ Foam::wallDampingModels::sine::sine
 :
     interpolated(dict, pair),
     Cd_("Cd", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallDampingModels::sine::~sine()
-{}
+{
+}
 
 
 // ************************************************************************* //

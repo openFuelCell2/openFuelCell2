@@ -34,11 +34,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(Tenneti, 0);
-    addToRunTimeSelectionTable(dragModel, Tenneti, dictionary);
+defineTypeNameAndDebug(Tenneti, 0);
+addToRunTimeSelectionTable(dragModel, Tenneti, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -51,13 +50,15 @@ Foam::dragModels::Tenneti::Tenneti
 :
     dragModel(dict, pair, registerObject),
     residualRe_("residualRe", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::Tenneti::~Tenneti()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -79,12 +80,13 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::Tenneti::CdRe() const
     volScalarField CdReIsolated
     (
         neg(Res - 1000)*24*(1 + 0.15*pow(Res, 0.687))
-      + pos0(Res - 1000)*0.44*max(Res, residualRe_)
+        + pos0(Res - 1000)*0.44*max(Res, residualRe_)
     );
 
     volScalarField F0
     (
-        5.81*alpha1/pow3(alpha2) + 0.48*pow(alpha1, 1.0/3.0)/pow4(alpha2)
+        5.81*alpha1/pow3(alpha2)
+        + 0.48*pow(alpha1, 1.0/3.0)/pow4(alpha2)
     );
 
     volScalarField F1
@@ -95,8 +97,7 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::Tenneti::CdRe() const
     // Tenneti et al. correlation includes the mean pressure drag.
     // This was removed here by multiplying F by alpha2 for consistency with
     // the formulation used in OpenFOAM
-    return
-        CdReIsolated + 24*sqr(alpha2)*(F0 + F1);
+    return CdReIsolated + 24*sqr(alpha2)*(F0 + F1);
 }
 
 

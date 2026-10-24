@@ -53,7 +53,6 @@ class phasePair;
 class aspectRatioModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -61,21 +60,18 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("aspectRatioModel");
 
 
     // Declare runtime construction
+    //- Declare constructors available through runtime model selection.
     declareRunTimeSelectionTable
     (
         autoPtr,
         aspectRatioModel,
         dictionary,
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        ),
+        (const dictionary& dict, const phasePair& pair),
         (dict, pair)
     );
 
@@ -83,11 +79,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and an ordered phase pair
-        aspectRatioModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        aspectRatioModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -96,11 +88,9 @@ public:
 
     // Selectors
 
-        static autoPtr<aspectRatioModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<aspectRatioModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -108,7 +98,6 @@ public:
         //- Aspect ratio
         virtual tmp<volScalarField> E() const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -57,7 +57,6 @@ class RanzMarshall
     public heatTransferModel
 {
 public:
-
     //- Runtime type information
     TypeName("RanzMarshall");
 
@@ -65,11 +64,7 @@ public:
     // Constructors
 
         //- Construct from components
-        RanzMarshall
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        RanzMarshall(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -81,7 +76,6 @@ public:
         //- The heat transfer function K used in the enthalpy equation
         tmp<volScalarField> K(const scalar residualAlpha) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

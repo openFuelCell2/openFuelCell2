@@ -1,31 +1,21 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::masterRegionToCell
 
 Description
-    A topoSetSource to select zone based on masterCellZone.
+    Select sub-mesh cells belonging to matching cellZones on the main mesh.
+    Uses cellRegionAddressing to translate main-mesh labels into local cells.
+
+Usage
+    Use the masterRegionToCell topoSet source on a prepared sub-mesh.
+    Load libmasterRegionToCell and retain its cellRegionAddressing file.
 
 SourceFiles
     masterRegionToCell.C
@@ -60,10 +50,10 @@ class masterRegionToCell
         //- Add usage string
         static addToUsageTable usage_;
 
-        //- Map to the master mesh
+        //- Stored sub-mesh-to-main cell labels.
         labelIOList cellMapIO_;
 
-        //- Map from the master mesh
+        //- Main-to-local sub-mesh cell lookup.
         Map<label> cellMap_;
 
         //- Name/regular expression of cellZone
@@ -72,57 +62,41 @@ class masterRegionToCell
 
     // Private Member Functions
 
+        //- Combine the selected cells with the requested topoSet action.
         void combine(topoSet& set, const bool add) const;
 
 
 public:
-
     //- Runtime type information
     TypeName("masterRegionToCell");
 
     // Constructors
 
         //- Construct from components
-        masterRegionToCell
-        (
-            const polyMesh& mesh,
-            const word& zoneName
-        );
+        masterRegionToCell(const polyMesh& mesh, const word& zoneName);
 
         //- Construct from dictionary
-        masterRegionToCell
-        (
-            const polyMesh& mesh,
-            const dictionary& dict
-        );
+        masterRegionToCell(const polyMesh& mesh, const dictionary& dict);
 
         //- Construct from Istream
-        masterRegionToCell
-        (
-            const polyMesh& mesh,
-            Istream&
-        );
+        masterRegionToCell(const polyMesh& mesh, Istream&);
 
 
     //- Destructor
     virtual ~masterRegionToCell();
 
-
     // Member Functions
 
+        //- Return the supported topoSet category for this source.
         virtual sourceType setType() const
         {
             return CELLSETSOURCE;
         }
 
-        virtual void applyToSet
-        (
-            const topoSetSource::setAction action,
-            topoSet&
-        ) const;
-
+        //- Apply the selected cells to the target topoSet.
+        virtual void
+        applyToSet(const topoSetSource::setAction action, topoSet&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

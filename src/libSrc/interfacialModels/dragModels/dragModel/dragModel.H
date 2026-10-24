@@ -56,7 +56,6 @@ class dragModel
     public regIOobject
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -67,25 +66,29 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("dragModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        dragModel,
+        dictionary,
         (
-            autoPtr,
-            dragModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair,
-                const bool registerObject
-            ),
-            (dict, pair, registerObject)
-        );
+            const dictionary& dict,
+            const phasePair& pair,
+            const bool registerObject
+        ),
+        (
+            dict,
+            pair,
+            registerObject
+        )
+    );
 
 
     // Static data members
@@ -97,13 +100,10 @@ public:
     // Constructors
 
         // Construct without residual constants
-        dragModel
-        (
-            const phasePair& pair,
-            const bool registerObject
-        );
+        //- Construct from the supplied model or field components.
+        dragModel(const phasePair& pair, const bool registerObject);
 
-        // Construct with residual constants
+        //- Construct with residual constants
         dragModel
         (
             const dictionary& dict,
@@ -118,11 +118,9 @@ public:
 
     // Selectors
 
-        static autoPtr<dragModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<dragModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -149,7 +147,6 @@ public:
         //- Dummy write for regIOobject
         bool writeData(Ostream& os) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

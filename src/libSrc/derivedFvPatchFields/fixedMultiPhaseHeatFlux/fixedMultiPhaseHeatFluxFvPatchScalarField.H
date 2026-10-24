@@ -72,11 +72,10 @@ class fixedMultiPhaseHeatFluxFvPatchScalarField
 
 
 public:
-
     //- Runtime type information
     TypeName("fixedMultiPhaseHeatFlux");
 
-    using fixedValueFvPatchField<scalar>::operator=;
+        using fixedValueFvPatchField<scalar>::operator=;
 
 
     // Constructors
@@ -125,16 +124,15 @@ public:
 
         // Evaluation functions
 
-            //- Update the coefficients associated with the patch field
-            virtual void updateCoeffs();
+        //- Update the coefficients associated with the patch field
+        virtual void updateCoeffs();
 
 
         // I-O
 
-            //- Write
-            virtual void write(Ostream&) const;
+        //- Write
+        virtual void write(Ostream&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

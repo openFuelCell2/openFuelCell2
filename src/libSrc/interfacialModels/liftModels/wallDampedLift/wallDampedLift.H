@@ -27,7 +27,7 @@ Class
 Description
 
 SourceFiles
-    wallDamped.C
+    wallDampedLift.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -65,7 +65,6 @@ class wallDamped
 
 
 public:
-
     //- Runtime type information
     TypeName("wallDamped");
 
@@ -73,11 +72,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        wallDamped
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        wallDamped(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -98,7 +93,6 @@ public:
         //- Return face lift force
         virtual tmp<surfaceScalarField> Ff() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

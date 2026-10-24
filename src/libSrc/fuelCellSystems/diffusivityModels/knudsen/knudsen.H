@@ -1,57 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software; you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by the
-    Free Software Foundation; either version 2 of the License, or (at your
-    option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM; if not, write to the Free Software Foundation,
-    Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::diffusivityModels::knudsen
 
 Description
-    A knudsen diffusivity model
-
-    //  D_{knudsen} = (poreDiameter/2)*97*sqrt(T/MW)  [m^2/s]
-    //  where
-    //      poreDiameter = [m]
-    //      T ............ [K]
-    //      MW ........... [kg/kmol]
-    //  Geankoplis, Christie J, Transport Processes and Unit Operations,
-    //  second edition (1983), Allyn and Bacon Series in Engineering,
-    //  ISBN 0-205-07788-9, page 452.
-
-    The input dictionary, diffusivity, is of the following form:
-
-    \vartable
-    diffusivity
-    {
-        type     knudsen;
-        Tname    T;                              // T (temperature) file name
-        dPore    dPore [0 3 0 0 0 0 0] 8e-06;    // density
-        MW       MW [1 0 0 0 -1 0 0] 31.9988;    // O2 [kg/kmol]
-    }
-    \endvartable
+    Knudsen diffusivity based on pore diameter, temperature and molecular
+    weight.
 
 SourceFiles
     knudsen.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef knudsen_H
@@ -84,8 +47,7 @@ class knudsen
 
 
 protected:
-
-    // protected data
+        // protected data
 
         //- name of temperature field
         word Tname_;
@@ -98,7 +60,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("knudsen");
 
@@ -125,12 +86,12 @@ public:
             const dimensionedScalar& MW
         );
 
-
     // Destructor
 
-        ~knudsen()
-        {}
-
+    //- Destructor.
+    ~knudsen()
+    {
+    }
 
     // Member functions
 
@@ -157,22 +118,25 @@ public:
         {
             return 0;
         }
+
+        //- Report whether the model evaluates a selected species pair.
         bool isBinary()
         {
             return 0;
         }
+
+        //- Report whether the model includes Knudsen resistance.
         bool isKnudsen()
         {
             return 1;
         }
 
+        //- Select the species pair for binary diffusivity evaluation.
         void setSpecies(word spA, word spB)
         {
             // not implemented
         }
-
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -184,4 +148,3 @@ public:
 #endif
 
 // ************************************************************************* //
-

@@ -1,38 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::porousZone
 
 Description
-    Top level model for porosity models
-    Among the derived porosity models, only DarcyForchheimer model considres the
-    capillary pressure in two-phase porous flows.
+    Runtime-selected porous-zone resistance and material-property interface
+    for fluid equations.
 
 SourceFiles
     porousZone.C
-    porousZoneNew.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef porousZone_H
@@ -69,7 +51,6 @@ class porousZone
 
 
 protected:
-
     // Protected data
 
         //- Porosity name
@@ -95,9 +76,9 @@ protected:
 
         //- Local co-ordinate system
         coordinateSystem coordSys_;
-//Added SBB
-       scalar porosity_;
-//End added SBB
+        //-Added SBB
+        scalar porosity_;
+        //End added SBB
 
     // Protected Member Functions
 
@@ -115,29 +96,31 @@ protected:
             const volScalarField& rho,
             const volScalarField& mu,
             vectorField& force
-        ) const = 0;
+        ) const
+            = 0;
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct(fvVectorMatrix& UEqn) const = 0;
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct
         (
             fvVectorMatrix& UEqn,
             const volScalarField& rho,
             const volScalarField& mu
-        ) const = 0;
+        ) const
+            = 0;
 
-        virtual void correct
-        (
-            const fvVectorMatrix& UEqn,
-            volTensorField& AU
-        ) const = 0;
+        //- Update the model using the current fields and coefficients.
+        virtual void
+        correct(const fvVectorMatrix& UEqn, volTensorField& AU) const
+            = 0;
 
         //- Return label index
         label fieldIndex(const label index) const;
 
 
 public:
-
     //- Runtime type information
     TypeName("porousZone");
 
@@ -154,63 +137,64 @@ public:
             const dictionary& dict,
             const word& cellZoneName
         ),
-        (modelName, name, mesh, dict, cellZoneName)
-    );
-
-    //- Constructor
-    porousZone
-    (
-        const word& name,
-        const word& modelType,
-        const fvMesh& mesh,
-        const dictionary& dict,
-        const word& cellZoneName = word::null
-    );
-
-    //- Return pointer to new porousZone object created on the freestore
-    //  from an Istream
-    class iNew
-    {
-        //- Reference to the mesh database
-        const fvMesh& mesh_;
-        const word& name_;
-
-    public:
-
-        iNew
         (
-            const fvMesh& mesh,
-            const word& name
+            modelName,
+            name,
+            mesh,
+            dict,
+            cellZoneName
         )
-        :
-            mesh_(mesh),
-            name_(name)
-        {}
-
-        autoPtr<porousZone> operator()(Istream& is) const
-        {
-            const dictionary dict(is);
-
-            return autoPtr<porousZone>
-            (
-                porousZone::New
-                (
-                    name_,
-                    mesh_,
-                    dict
-                )
-            );
-        }
-    };
-
-    //- Selector
-    static autoPtr<porousZone> New
-    (
-        const word& name,
-        const fvMesh& mesh,
-        const dictionary& dict,
-        const word& cellZoneName = word::null
     );
+
+        //- Constructor
+        porousZone
+        (
+            const word& name,
+            const word& modelType,
+            const fvMesh& mesh,
+            const dictionary& dict,
+            const word& cellZoneName = word::null
+        );
+
+        //- Return pointer to new porousZone object created on the freestore
+        //  from an Istream
+        class iNew
+        {
+                //- Reference to the mesh database
+                const fvMesh& mesh_;
+                //- Name identifying the model, phase or porous zone.
+                const word& name_;
+
+        public:
+                //- Construct a stream factory bound to its owning model.
+                iNew(const fvMesh& mesh, const word& name)
+                :
+                    mesh_(mesh),
+                    name_(name)
+                {
+                }
+
+                //- Construct the selected model from stream data.
+                autoPtr<porousZone> operator()(Istream& is) const
+                {
+                    const dictionary dict(is);
+
+                    return autoPtr<porousZone>
+                    (
+                        porousZone::New(name_, mesh_, dict)
+                    );
+                }
+        };
+
+        //- Selector
+        static autoPtr<porousZone>
+        New
+        (
+            const word& name,
+            const fvMesh& mesh,
+            const dictionary& dict,
+            const word& cellZoneName = word::null
+        );
 
     //- Destructor
     virtual ~porousZone();
@@ -218,19 +202,19 @@ public:
 
     // Member Functions
 
-// Added SBB
+        // Added SBB
         //- Return const access to the zone name
 
         inline const wordRe& zoneName() const;
 
-	//- dictionary values used for the porousZone
+        //- dictionary values used for the porousZone
 
         inline const dictionary& dict() const;
 
-	//- Return porosity
+        //- Return porosity
 
         inline scalar porosity() const;
-// End added SBB
+        // End added SBB
 
         //- Return const access to the porosity model name
         inline const word& name() const;
@@ -239,8 +223,8 @@ public:
         inline bool active() const;
 
         //- Return const access to the cell zone IDs
-//        inline const labelList& cellZoneIDs() const; Renamed SBB
-        inline const labelList& zoneIds() const;//End renamed SBB
+        //        inline const labelList& cellZoneIDs() const; Renamed SBB
+        inline const labelList& zoneIds() const; //End renamed SBB
 
         //- Transform the model data wrt mesh changes
         virtual void transformModelData();
@@ -273,11 +257,7 @@ public:
         );
 
         //- Capillary pressure . dpc/ds
-        virtual void dpcds
-        (
-            volTensorField& pc,
-            volTensorField& dpcds
-        ) = 0;
+        virtual void dpcds(volTensorField& pc, volTensorField& dpcds) = 0;
 
         //- Update the velocities
         //- Specifically for drift-flux model
@@ -289,7 +269,7 @@ public:
             const volTensorField& dpcdc
         ) = 0;
 
-    // I-O
+        // I-O
 
         //- Write
         virtual bool writeData(Ostream& os) const;
@@ -300,7 +280,6 @@ public:
         //- Read porosity dictionary
         virtual bool read(const dictionary& dict);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

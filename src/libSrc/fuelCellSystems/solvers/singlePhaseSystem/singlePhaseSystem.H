@@ -1,35 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::singlePhaseSystem
 
 Description
-    To solve the governing equations of single phase system, like SIMPLE(C).
+    Fluid system solving the momentum, pressure and species equations of one
+    phase, with coupling to the main thermal mesh.
 
 SourceFiles
     singlePhaseSystem.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef singlePhaseSystem_H
@@ -58,7 +43,8 @@ class singlePhaseSystem
         phaseModel& phase_;
 
 public:
-        TypeName("singlePhaseSystem");
+    //- Declare runtime type information.
+    TypeName("singlePhaseSystem");
 
     // Constructors
 
@@ -74,21 +60,20 @@ public:
         //- Correct two-phase properties other than turbulence
         virtual void correct();
 
-        // Access
+    // Access
 
-            //- Single phase
-            virtual bool isSinglePhase() const
-            {
-                return true;
-            }
+        //- Single phase
+        virtual bool isSinglePhase() const
+        {
+            return true;
+        }
 
-            //- Return relative flux magnitude
-            virtual tmp<surfaceScalarField> phirMag() const;
+        //- Return relative flux magnitude
+        virtual tmp<surfaceScalarField> phirMag() const;
 
-            //- Return max magnitude flux
-            virtual tmp<surfaceScalarField> phiMagMax() const;
+        //- Return max magnitude flux
+        virtual tmp<surfaceScalarField> phiMagMax() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 } // End namespace Foam

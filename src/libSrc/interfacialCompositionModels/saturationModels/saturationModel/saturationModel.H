@@ -63,7 +63,6 @@ class saturationModel
 
 
 public:
-
     //- Runtime type information
     TypeName("saturationModel");
 
@@ -74,9 +73,7 @@ public:
         autoPtr,
         saturationModel,
         dictionary,
-        (
-            const dictionary& dict, const objectRegistry& db
-        ),
+        (const dictionary& dict, const objectRegistry& db),
         (dict, db)
     );
 
@@ -90,11 +87,8 @@ public:
     // Selectors
 
         //- Select null constructed
-        static autoPtr<saturationModel> New
-        (
-            const dictionary& dict,
-            const objectRegistry& db
-        );
+        static autoPtr<saturationModel>
+        New(const dictionary& dict, const objectRegistry& db);
 
 
     //- Destructor
@@ -104,30 +98,18 @@ public:
     // Member Functions
 
         //- Saturation pressure
-        virtual tmp<volScalarField> pSat
-        (
-            const volScalarField& T
-        ) const = 0;
+        virtual tmp<volScalarField> pSat(const volScalarField& T) const = 0;
 
         //- Saturation pressure derivetive w.r.t. temperature
-        virtual tmp<volScalarField> pSatPrime
-        (
-            const volScalarField& T
-        ) const = 0;
+        virtual tmp<volScalarField> pSatPrime(const volScalarField& T) const
+            = 0;
 
         //- Natural log of the saturation pressure
-        virtual tmp<volScalarField> lnPSat
-        (
-            const volScalarField& T
-        ) const = 0;
+        virtual tmp<volScalarField> lnPSat(const volScalarField& T) const = 0;
 
         //- Saturation temperature
-        virtual tmp<volScalarField> Tsat
-        (
-            const volScalarField& p
-        ) const = 0;
+        virtual tmp<volScalarField> Tsat(const volScalarField& p) const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

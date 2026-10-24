@@ -1,38 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::MultiComponentPhaseModel
 
 Description
-    Class which represents a phase with multiple species. Returns the species'
-    mass fractions, and their governing equations.
-
-    The diffusion coefficient is described by Fick's law.
+    Multispecies phase layer providing mass fractions, species equations and
+    molecular/porous diffusion, including the optional dusty-gas correction.
 
 SourceFiles
     MultiComponentPhaseModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef MultiComponentPhaseModel_H
@@ -56,7 +38,6 @@ class MultiComponentPhaseModel
     public BasePhaseModel
 {
 protected:
-
     // Protected data
 
         //- diffusion coefficient
@@ -64,6 +45,7 @@ protected:
 
         //- diffusion models
         autoPtr<diffusivityModelList> diffModels_;
+
 
         //- Residual phase fraction
         dimensionedScalar residualAlpha_;
@@ -87,9 +69,9 @@ protected:
 
 
 public:
-
     // Constructors
 
+        //- Construct from the supplied model or field components.
         MultiComponentPhaseModel
         (
             const phaseSystem& phase,
@@ -109,55 +91,54 @@ public:
 
         // Species
 
-            //- Return whether the phase is pure (i.e., not multi-component)
-            virtual bool pure() const;
+        //- Return whether the phase is pure (i.e., not multi-component)
+        virtual bool pure() const;
 
-            //- Return the species fraction equation
-            virtual tmp<fvScalarMatrix> YiEqn(volScalarField& Yi);
+        //- Return the species fraction equation
+        virtual tmp<fvScalarMatrix> YiEqn(volScalarField& Yi);
 
-            //- Return the source/sink term
-            virtual const PtrList<volScalarField>& iDmdt() const;
+        //- Return the source/sink term
+        virtual const PtrList<volScalarField>& iDmdt() const;
 
-            //- Return the source/sink term by name
-            virtual const volScalarField& iDmdt(const word& name) const;
+        //- Return the source/sink term by name
+        virtual const volScalarField& iDmdt(const word& name) const;
 
-            //- Access the source/sink term
-            virtual PtrList<volScalarField>& iDmdtRef();
+        //- Access the source/sink term
+        virtual PtrList<volScalarField>& iDmdtRef();
 
-            //- Return the species mass fractions
-            virtual const PtrList<volScalarField>& Y() const;
+        //- Return the species mass fractions
+        virtual const PtrList<volScalarField>& Y() const;
 
-            //- Return a species mass fraction by name
-            virtual const volScalarField& Y(const word& name) const;
+        //- Return a species mass fraction by name
+        virtual const volScalarField& Y(const word& name) const;
 
-            //- Access the species mass fractions
-            virtual PtrList<volScalarField>& YRef();
+        //- Access the species mass fractions
+        virtual PtrList<volScalarField>& YRef();
 
-            //- Return the active species mass fractions
-            virtual const UPtrList<volScalarField>& YActive() const;
+        //- Return the active species mass fractions
+        virtual const UPtrList<volScalarField>& YActive() const;
 
-            //- Access the active species mass fractions
-            virtual UPtrList<volScalarField>& YActiveRef();
+        //- Access the active species mass fractions
+        virtual UPtrList<volScalarField>& YActiveRef();
 
-            //- Return the species mole fractions
-            virtual const PtrList<volScalarField>& X() const;
+        //- Return the species mole fractions
+        virtual const PtrList<volScalarField>& X() const;
 
-            //- Return a species mole fraction by name
-            virtual const volScalarField& X(const word& name) const;
+        //- Return a species mole fraction by name
+        virtual const volScalarField& X(const word& name) const;
 
-            //- Access the species mole fractions
-            virtual PtrList<volScalarField>& XRef();
+        //- Access the species mole fractions
+        virtual PtrList<volScalarField>& XRef();
 
-            //- Return the active species mole fractions
-            virtual const UPtrList<volScalarField>& XActive() const;
+        //- Return the active species mole fractions
+        virtual const UPtrList<volScalarField>& XActive() const;
 
-            //- Access the active species mole fractions
-            virtual UPtrList<volScalarField>& XActiveRef();
+        //- Access the active species mole fractions
+        virtual UPtrList<volScalarField>& XActiveRef();
 
-            //- Return the total mass transfer
-            virtual tmp<volScalarField> dmdt() const;
+        //- Return the total mass transfer
+        virtual tmp<volScalarField> dmdt() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -166,7 +147,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "MultiComponentPhaseModel.C"
+#include "MultiComponentPhaseModel.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

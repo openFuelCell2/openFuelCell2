@@ -53,7 +53,6 @@ class phasePair;
 class liftModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -61,24 +60,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("liftModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            liftModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        liftModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
 
     // Static data members
@@ -90,11 +86,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        liftModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        liftModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -103,11 +95,9 @@ public:
 
     // Selectors
 
-        static autoPtr<liftModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<liftModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -124,7 +114,6 @@ public:
         //- Return face lift force
         virtual tmp<surfaceScalarField> Ff() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -28,25 +28,21 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::virtualMassModel> Foam::virtualMassModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::autoPtr<Foam::virtualMassModel>
+Foam::virtualMassModel::New(const dictionary& dict, const phasePair& pair)
 {
     word virtualMassModelType(dict.lookup("type"));
 
-    Info<< "Selecting virtualMassModel for "
-        << pair << ": " << virtualMassModelType << endl;
+    Info<< "Selecting virtualMassModel for " << pair << ": "
+        << virtualMassModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(virtualMassModelType);
+    auto* ctorPtr = dictionaryConstructorTable(virtualMassModelType);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown virtualMassModelType type "
-            << virtualMassModelType << endl << endl
+        FatalErrorInFunction << "Unknown virtualMassModelType type "
+            << virtualMassModelType << endl
+            << endl
             << "Valid virtualMassModel types are : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);

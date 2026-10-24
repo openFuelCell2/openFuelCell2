@@ -31,11 +31,10 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(binaryBreakupModel, 0);
-    defineRunTimeSelectionTable(binaryBreakupModel, dictionary);
+defineTypeNameAndDebug(binaryBreakupModel, 0);
+defineRunTimeSelectionTable(binaryBreakupModel, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
@@ -47,17 +46,14 @@ Foam::diameterModels::binaryBreakupModel::New
     const dictionary& dict
 )
 {
-    auto* ctorPtr =
-        dictionaryConstructorTable(type);
+    auto* ctorPtr = dictionaryConstructorTable(type);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
-            << "Unknown binary breakup model type "
-            << type << nl << nl
+            << "Unknown binary breakup model type " << type << nl << nl
             << "Valid binary breakup model types : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return autoPtr<binaryBreakupModel>(ctorPtr(popBal, dict));
@@ -73,13 +69,15 @@ Foam::diameterModels::binaryBreakupModel::binaryBreakupModel
 )
 :
     popBal_(popBal)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void Foam::diameterModels::binaryBreakupModel::correct()
-{}
+{
+}
 
 
 // ************************************************************************* //

@@ -30,12 +30,11 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(wallDampingModel, 0);
-    defineRunTimeSelectionTable(wallDampingModel, dictionary);
+defineTypeNameAndDebug(wallDampingModel, 0);
+defineRunTimeSelectionTable(wallDampingModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::wallDampingModel::dimF(1, -2, -2, 0, 0);
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -47,13 +46,15 @@ Foam::wallDampingModel::wallDampingModel
 :
     wallDependentModel(pair.phase1().mesh()),
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallDampingModel::~wallDampingModel()
-{}
+{
+}
 
 
 // ************************************************************************* //

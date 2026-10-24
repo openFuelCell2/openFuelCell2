@@ -35,30 +35,21 @@ namespace diameterModels
 {
 namespace IATEsources
 {
-    defineTypeNameAndDebug(wakeEntrainmentCoalescence, 0);
-    addToRunTimeSelectionTable
-    (
-        IATEsource,
-        wakeEntrainmentCoalescence,
-        dictionary
-    );
+defineTypeNameAndDebug(wakeEntrainmentCoalescence, 0);
+addToRunTimeSelectionTable(IATEsource, wakeEntrainmentCoalescence, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::diameterModels::IATEsources::wakeEntrainmentCoalescence::
-wakeEntrainmentCoalescence
-(
-    const IATE& iate,
-    const dictionary& dict
-)
+wakeEntrainmentCoalescence(const IATE& iate, const dictionary& dict)
 :
     IATEsource(iate),
     Cwe_("Cwe", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -70,7 +61,11 @@ Foam::diameterModels::IATEsources::wakeEntrainmentCoalescence::R
     volScalarField& kappai
 ) const
 {
-    return -fvm::SuSp(12*phi()*Cwe_*cbrt(CD())*iate_.a()*Ur(), kappai);
+    return -fvm::SuSp
+    (
+        12*phi()*Cwe_*cbrt(CD())*iate_.a()*Ur(),
+        kappai
+    );
 }
 
 

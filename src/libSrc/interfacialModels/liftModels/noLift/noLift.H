@@ -55,7 +55,6 @@ class noLift
     public liftModel
 {
 public:
-
     //- Runtime type information
     TypeName("none");
 
@@ -63,11 +62,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        noLift
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        noLift(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -85,7 +80,6 @@ public:
         //- Lift force on faces
         virtual tmp<surfaceScalarField> Ff() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

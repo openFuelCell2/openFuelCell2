@@ -28,28 +28,22 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::dragModel> Foam::dragModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)   
+Foam::autoPtr<Foam::dragModel>
+Foam::dragModel::New(const dictionary& dict, const phasePair& pair)
 {
     word dragModelType(dict.lookup("type"));
 
-    Info<< "Selecting dragModel for "
-        << pair << ": "  << dragModelType << endl;
- 
-    auto* ctorPtr =
-        dictionaryConstructorTable(dragModelType);
+    Info<< "Selecting dragModel for " << pair << ": " << dragModelType << endl;
+
+    auto* ctorPtr = dictionaryConstructorTable(dragModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
-            << "Unknown dragModelType type "
-            << dragModelType << endl << endl
+            << "Unknown dragModelType type " << dragModelType << endl
+            << endl
             << "Valid dragModel types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return ctorPtr(dict, pair, true);

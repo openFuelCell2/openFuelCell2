@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(WenYu, 0);
-    addToRunTimeSelectionTable(dragModel, WenYu, dictionary);
+defineTypeNameAndDebug(WenYu, 0);
+addToRunTimeSelectionTable(dragModel, WenYu, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,13 +49,15 @@ Foam::dragModels::WenYu::WenYu
 :
     dragModel(dict, pair, registerObject),
     residualRe_("residualRe", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::WenYu::~WenYu()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -72,13 +73,11 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::WenYu::CdRe() const
     volScalarField CdsRes
     (
         neg(Res - 1000)*24*(1.0 + 0.15*pow(Res, 0.687))
-      + pos0(Res - 1000)*0.44*max(Res, residualRe_)
+        + pos0(Res - 1000)*0.44*max(Res, residualRe_)
     );
 
-    return
-        CdsRes
-       *pow(alpha2, -3.65)
-       *max(pair_.continuous(), pair_.continuous().residualAlpha());
+    return CdsRes*pow(alpha2, -3.65)
+        *max(pair_.continuous(), pair_.continuous().residualAlpha());
 }
 
 

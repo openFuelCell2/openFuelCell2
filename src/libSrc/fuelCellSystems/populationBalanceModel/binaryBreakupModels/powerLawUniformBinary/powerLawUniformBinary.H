@@ -63,23 +63,22 @@ class powerLawUniformBinary
 
 
 public:
-
     //- Runtime type information
     TypeName("powerLawUniformBinary");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         powerLawUniformBinary
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~powerLawUniformBinary()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -91,7 +90,6 @@ public:
             const label j
         );
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

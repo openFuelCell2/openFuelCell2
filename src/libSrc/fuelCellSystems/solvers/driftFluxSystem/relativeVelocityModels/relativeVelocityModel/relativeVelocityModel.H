@@ -1,34 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::relativeVelocityModel
 
 Description
+    Runtime-selected dispersed/continuous relative-velocity closure for a
+    two-phase drift-flux mixture.
 
 SourceFiles
     relativeVelocityModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef relativeVelocityModel_H
@@ -63,7 +49,6 @@ class relativeVelocityModel
 
 
 protected:
-
     // Protected data
 
         //- Mixture properties
@@ -86,7 +71,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("relativeVelocityModel");
 
@@ -96,8 +80,7 @@ public:
         autoPtr,
         relativeVelocityModel,
         dictionary,
-        (const dictionary& dict,
-         const twoPhaseInteractingMixture& mixture),
+        (const dictionary& dict, const twoPhaseInteractingMixture& mixture),
         (dict, mixture)
     );
 
@@ -112,17 +95,14 @@ public:
         );
 
 
-    // Selector
-    static autoPtr<relativeVelocityModel> New
-    (
-        const dictionary& dict,
-        const twoPhaseInteractingMixture& mixture
-    );
+        // Selector
+        //- Select and construct the model from its configuration.
+        static autoPtr<relativeVelocityModel>
+        New(const dictionary& dict, const twoPhaseInteractingMixture& mixture);
 
 
     //- Destructor
     virtual ~relativeVelocityModel();
-
 
     // Member Functions
 
@@ -147,7 +127,6 @@ public:
         //- Update the diffusion velocity
         virtual void correct() = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

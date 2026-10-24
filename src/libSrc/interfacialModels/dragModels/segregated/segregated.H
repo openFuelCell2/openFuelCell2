@@ -72,7 +72,6 @@ class segregated
 
 
 public:
-
     //- Runtime type information
     TypeName("segregated");
 
@@ -103,7 +102,6 @@ public:
         //- The drag function Kf used in the face-momentum equations
         virtual tmp<surfaceScalarField> Kf() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

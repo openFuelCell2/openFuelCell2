@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "porousZoneList.H"
@@ -33,10 +17,7 @@ const Foam::word Foam::porousZoneList::dictName("porousZones");
 
 // * * * * * * * * * * * * * * Private Functions * * * * * * * * * * * * * * //
 
-Foam::IOobject Foam::porousZoneList::createIOobject
-(
-    const fvMesh& mesh
-) const
+Foam::IOobject Foam::porousZoneList::createIOobject(const fvMesh& mesh) const
 {
     IOobject io
     (
@@ -63,12 +44,10 @@ Foam::IOobject Foam::porousZoneList::createIOobject
     return io;
 }
 
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::porousZoneList::porousZoneList
-(
-    const fvMesh& mesh
-)
+Foam::porousZoneList::porousZoneList(const fvMesh& mesh)
 :
     PtrList<porousZone>(),
     mesh_(mesh),
@@ -83,7 +62,8 @@ Foam::porousZoneList::porousZoneList
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::porousZoneList::~porousZoneList()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -108,7 +88,12 @@ bool Foam::porousZoneList::active(const bool warn) const
 void Foam::porousZoneList::reset(const dictionary& dict)
 {
     label count = 0;
-    forAllConstIter(dictionary, dict, iter)
+    forAllConstIter
+    (
+        dictionary,
+        dict,
+        iter
+    )
     {
         if (iter().isDict())
         {
@@ -118,18 +103,19 @@ void Foam::porousZoneList::reset(const dictionary& dict)
 
     this->setSize(count);
     label i = 0;
-    forAllConstIter(dictionary, dict, iter)
+    forAllConstIter
+    (
+        dictionary,
+        dict,
+        iter
+    )
     {
         if (iter().isDict())
         {
             const word& name = iter().keyword();
             const dictionary& modelDict = iter().dict();
 
-            this->set
-            (
-                i++,
-                porousZone::New(name, mesh_, modelDict)
-            );
+            this->set(i++, porousZone::New(name, mesh_, modelDict));
         }
     }
 }
@@ -160,10 +146,7 @@ bool Foam::porousZoneList::writeData(Ostream& os) const
 }
 
 
-void Foam::porousZoneList::addResistance
-(
-    fvVectorMatrix& UEqn
-)
+void Foam::porousZoneList::addResistance(fvVectorMatrix& UEqn)
 {
     forAll(*this, i)
     {
@@ -199,11 +182,8 @@ void Foam::porousZoneList::addResistance
     }
 }
 
-void Foam::porousZoneList::dpcds
-(
-    volTensorField& pc,
-    volTensorField& dpcds
-)
+
+void Foam::porousZoneList::dpcds(volTensorField& pc, volTensorField& dpcds)
 {
     forAll(*this, i)
     {
@@ -226,13 +206,10 @@ void Foam::porousZoneList::correctU
     }
 }
 
+
 // * * * * * * * * * * * * * * * IOstream Operators  * * * * * * * * * * * * //
 
-Foam::Ostream& Foam::operator<<
-(
-    Ostream& os,
-    const porousZoneList& models
-)
+Foam::Ostream& Foam::operator<<(Ostream& os, const porousZoneList& models)
 {
     models.writeData(os);
     return os;

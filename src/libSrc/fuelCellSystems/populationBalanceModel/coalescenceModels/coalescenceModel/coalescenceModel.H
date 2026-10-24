@@ -51,7 +51,6 @@ namespace diameterModels
 class coalescenceModel
 {
 protected:
-
     // Protected data
 
         //- Reference to the populationBalanceModel
@@ -59,77 +58,77 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("coalescenceModel");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            coalescenceModel,
-            dictionary,
-            (
-                const populationBalanceModel& popBal,
-                const dictionary& dict
-            ),
-            (popBal, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        coalescenceModel,
+        dictionary,
+        (const populationBalanceModel& popBal, const dictionary& dict),
+        (popBal, dict)
+    );
 
-
-    //- Class used for the read-construction of
-    //  PtrLists of coalescence models
-    class iNew
-    {
-        const populationBalanceModel& popBal_;
-
-    public:
-
-        iNew(const populationBalanceModel& popBal)
-        :
-            popBal_(popBal)
-        {}
-
-        autoPtr<coalescenceModel> operator()(Istream& is) const
+        //- Class used for the read-construction of
+        //  PtrLists of coalescence models
+        class iNew
         {
-            word type(is);
-            dictionary dict(is);
-            return coalescenceModel::New(type, popBal_, dict);
-        }
-    };
+                //- Population-balance model owning this sub-model or stream factory.
+                const populationBalanceModel& popBal_;
 
+        public:
+                //- Construct a stream factory bound to its owning model.
+                iNew(const populationBalanceModel& popBal)
+                :
+                    popBal_(popBal)
+                {
+                }
 
-    // Constructor
+                //- Construct the selected model from stream data.
+                autoPtr<coalescenceModel> operator()(Istream& is) const
+                {
+                    word type(is);
+                    dictionary dict(is);
+                    return coalescenceModel::New(type, popBal_, dict);
+                }
+        };
 
+        // Constructor
+
+        //- Construct the model from field data and dictionary settings.
         coalescenceModel
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
+        //- Copy the patch field with the supplied internal-field reference.
         autoPtr<coalescenceModel> clone() const
         {
             NotImplemented;
             return autoPtr<coalescenceModel>(nullptr);
         }
 
+        // Selector
 
-    // Selector
-
-        static autoPtr<coalescenceModel> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<coalescenceModel>
+        New
         (
             const word& type,
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~coalescenceModel()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -144,7 +143,6 @@ public:
             const label j
         ) = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

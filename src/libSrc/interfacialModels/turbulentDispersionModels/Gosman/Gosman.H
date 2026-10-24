@@ -71,7 +71,6 @@ class Gosman
 
 
 public:
-
     //- Runtime type information
     TypeName("Gosman");
 
@@ -79,11 +78,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        Gosman
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Gosman(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -96,7 +91,6 @@ public:
         //  multiplying the gradient of the phase-fraction
         virtual tmp<volScalarField> D() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

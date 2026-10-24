@@ -1,5 +1,14 @@
 /*---------------------------------------------------------------------------*\
-  Complementary physical phase fractions; residualAlpha regularizes closures.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+Description
+    Bound complementary phase fractions and report the resulting volume
+    changes. This emergency bound is not a conservative flux correction.
 \*---------------------------------------------------------------------------*/
 
 #ifndef boundPhaseFractions_H
@@ -27,8 +36,7 @@ inline void boundPhaseFractions
 
     if (lower > upper || alphaMax1 < 0 || alphaMax2 < 0)
     {
-        FatalErrorInFunction
-            << "Incompatible alphaMax values: " << alphaMax1
+        FatalErrorInFunction << "Incompatible alphaMax values: " << alphaMax1
             << " and " << alphaMax2 << exit(FatalError);
     }
 
@@ -51,13 +59,18 @@ inline void boundPhaseFractions
     if (report || absoluteChange1 > 1e-12*gSum(V))
     {
         Info<< "Phase fraction bounding: " << alpha1.name()
-            << " deltaV=" << change1 << " L1deltaV=" << absoluteChange1
-            << "; " << alpha2.name()
-            << " updateDeltaV=" << change2
-            << " updateL1deltaV=" << absoluteChange2
-            << " [m3]; maxSumError="
-            << gMax(mag(alpha1.primitiveField()
-                      + alpha2.primitiveField() - scalar(1))) << endl;
+            << " deltaV=" << change1 << " L1deltaV=" << absoluteChange1 << "; "
+            << alpha2.name() << " updateDeltaV=" << change2
+            << " updateL1deltaV=" << absoluteChange2 << " [m3]; maxSumError="
+            << gMax
+             (
+                 mag
+                 (
+                     alpha1.primitiveField() + alpha2.primitiveField()
+                        - scalar(1)
+                 )
+             )
+            << endl;
     }
 }
 

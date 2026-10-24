@@ -186,8 +186,7 @@ class populationBalanceModel
 {
     // Private typedefs
 
-        typedef
-            HashTable<autoPtr<phasePair>, phasePairKey, phasePairKey::hash>
+        typedef HashTable<autoPtr<phasePair>, phasePairKey, phasePairKey::hash>
             phasePairTable;
 
 
@@ -283,58 +282,71 @@ class populationBalanceModel
 
     // Private member functions
 
+        //- Register velocity groups and their particle-size groups.
         void registerVelocityAndSizeGroups();
 
+        //- Add this model or group to the population-balance registry.
         void add(sizeGroup* group);
 
+        //- Create phase pairs needed by the population-balance models.
         void createPhasePairs();
 
+        //- Update the model using the current fields and coefficients.
         void correct();
 
+        //- Assemble particle births from coalescence.
         void birthByCoalescence(const label j, const label k);
 
+        //- Assemble particle losses from coalescence.
         void deathByCoalescence(const label i, const label j);
 
+        //- Assemble particle births from break-up.
         void birthByBreakup(const label k, const label model);
 
+        //- Assemble particle losses from break-up.
         void deathByBreakup(const label i);
 
+        //- Update size-group allocation coefficients for source assembly.
         void calcDeltas();
 
+        //- Assemble particle births from binary break-up.
         void birthByBinaryBreakup(const label i, const label j);
 
+        //- Assemble particle losses from binary break-up.
         void deathByBinaryBreakup(const label j, const label i);
 
+        //- Assemble size-space drift contributions.
         void drift(const label i);
 
+        //- Assemble particle nucleation contributions.
         void nucleation(const label i);
 
+        //- Assemble the population-balance source terms.
         void sources();
 
+        //- Return the interfacial mass-transfer rate for the selected phases.
         void dmdt();
 
+        //- Update phase fractions from the size-group fractions.
         void calcAlphas();
 
+        //- Update the representative population-balance velocity.
         void calcVelocity();
 
 
 public:
+        friend class sizeGroup;
+        friend class velocityGroup;
 
-    friend class sizeGroup;
-    friend class velocityGroup;
+        // Constructor
 
-    // Constructor
-
+        //- Construct from the supplied model or field components.
         populationBalanceModel
         (
             const phaseSystem& fluid,
             const word& name,
-            HashPtrTable
-            <
-                volScalarField,
-                phasePairKey,
-                phasePairKey::hash
-            >& pDmdt
+            HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>&
+                pDmdt
         );
 
         //- Return clone
@@ -344,33 +356,38 @@ public:
         //  freestore from Istream
         class iNew
         {
-            const phaseSystem& fluid_;
+                //- Phase system supplying the model transport/interfacial fields.
+                const phaseSystem& fluid_;
 
-            HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>&
-                pDmdt_;
+                //- Population-balance contribution to interfacial mass transfer.
+                HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>&
+                    pDmdt_;
 
         public:
-
-            iNew
-            (
-                const phaseSystem& fluid,
-                HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>&
-                    pDmdt
-            )
-            :
-                fluid_(fluid),
-                pDmdt_(pDmdt)
-            {}
-
-            autoPtr<populationBalanceModel> operator()(Istream& is) const
-            {
-                return autoPtr<populationBalanceModel>
+                //- Construct a stream factory bound to its owning model.
+                iNew
                 (
-                    new populationBalanceModel(fluid_, word(is), pDmdt_)
-                );
-            }
-        };
+                    const phaseSystem& fluid,
+                    HashPtrTable<
+                        volScalarField,
+                        phasePairKey,
+                        phasePairKey::hash>& pDmdt
+                )
+                :
+                    fluid_(fluid),
+                    pDmdt_(pDmdt)
+                {
+                }
 
+                //- Construct the selected model from stream data.
+                autoPtr<populationBalanceModel> operator()(Istream& is) const
+                {
+                    return autoPtr<populationBalanceModel>
+                    (
+                        new populationBalanceModel(fluid_, word(is), pDmdt_)
+                    );
+                }
+        };
 
     //- Destructor
     virtual ~populationBalanceModel();
@@ -411,18 +428,13 @@ public:
         inline const volVectorField& U() const;
 
         //- Return allocation coefficient
-        const dimensionedScalar gamma
-        (
-            const label i,
-            const dimensionedScalar& v
-        ) const;
+        const dimensionedScalar
+        gamma(const label i, const dimensionedScalar& v) const;
 
         //- Return the surface tension coefficient between a given dispersed
         //  and the continuous phase
-        const tmp<volScalarField> sigmaWithContinuousPhase
-        (
-            const phaseModel& dispersedPhase
-        ) const;
+        const tmp<volScalarField>
+        sigmaWithContinuousPhase(const phaseModel& dispersedPhase) const;
 
         //- Return reference to turbulence model of the continuous phase
         const phaseCompressibleTurbulenceModel& continuousTurbulence() const;

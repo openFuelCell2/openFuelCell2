@@ -62,7 +62,6 @@ class constantLiftCoefficient
 
 
 public:
-
     //- Runtime type information
     TypeName("constantCoefficient");
 
@@ -70,11 +69,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        constantLiftCoefficient
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        constantLiftCoefficient(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -86,7 +81,6 @@ public:
         //- Lift coefficient
         virtual tmp<volScalarField> Cl() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

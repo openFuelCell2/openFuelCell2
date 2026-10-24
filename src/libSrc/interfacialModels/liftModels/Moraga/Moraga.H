@@ -71,7 +71,6 @@ class Moraga
     public liftModel
 {
 public:
-
     //- Runtime type information
     TypeName("Moraga");
 
@@ -79,11 +78,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        Moraga
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Moraga(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -95,7 +90,6 @@ public:
         //- Lift coefficient
         virtual tmp<volScalarField> Cl() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

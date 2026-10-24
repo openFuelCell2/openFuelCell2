@@ -25,23 +25,11 @@ Class
     Foam::diameterModels::IATE
 
 Description
-    IATE (Interfacial Area Transport Equation) bubble diameter model.
-
-    Solves for the interfacial curvature per unit volume of the phase rather
-    than interfacial area per unit volume to avoid stability issues relating to
-    the consistency requirements between the phase fraction and interfacial area
-    per unit volume.  In every other respect this model is as presented in the
-    paper:
-
-    \verbatim
-        "Development of Interfacial Area Transport Equation"
-        Ishii, M., Kim, S. and Kelly, J.,
-        Nuclear Engineering and Technology, Vol.37 No.6 December 2005
-    \endverbatim
+    Bubble diameter model solving an interfacial-area transport equation
+    with runtime-selected source mechanisms.
 
 SourceFiles
     IATE.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef IATE_H
@@ -90,12 +78,12 @@ class IATE
 
     // Private member functions
 
+        //- Return the Sauter mean particle diameter.
         tmp<volScalarField> dsm() const;
 
 
 public:
-
-    friend class IATEsource;
+        friend class IATEsource;
 
     //- Runtime type information
     TypeName("IATE");
@@ -104,16 +92,11 @@ public:
     // Constructors
 
         //- Construct from components
-        IATE
-        (
-            const dictionary& diameterProperties,
-            const phaseModel& phase
-        );
+        IATE(const dictionary& diameterProperties, const phaseModel& phase);
 
 
     //- Destructor
     virtual ~IATE();
-
 
     // Member Functions
 
@@ -141,7 +124,6 @@ public:
         //- Read phaseProperties dictionary
         virtual bool read(const dictionary& phaseProperties);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

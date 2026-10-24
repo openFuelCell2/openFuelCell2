@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace liftModels
 {
-    defineTypeNameAndDebug(constantLiftCoefficient, 0);
-    addToRunTimeSelectionTable(liftModel, constantLiftCoefficient, dictionary);
+defineTypeNameAndDebug(constantLiftCoefficient, 0);
+addToRunTimeSelectionTable(liftModel, constantLiftCoefficient, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -49,13 +48,15 @@ Foam::liftModels::constantLiftCoefficient::constantLiftCoefficient
 :
     liftModel(dict, pair),
     Cl_("Cl", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::liftModels::constantLiftCoefficient::~constantLiftCoefficient()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -65,21 +66,15 @@ Foam::liftModels::constantLiftCoefficient::Cl() const
 {
     const fvMesh& mesh(this->pair_.phase1().mesh());
 
-    return
-        tmp<volScalarField>
+    return tmp<volScalarField>
+    (
+        new volScalarField
         (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "zero",
-                    mesh.time().timeName(),
-                    mesh
-                ),
-                mesh,
-                Cl_
-            )
-        );
+            IOobject("zero", mesh.time().timeName(), mesh),
+            mesh,
+            Cl_
+        )
+    );
 }
 
 

@@ -50,21 +50,18 @@ namespace Foam
 
 class blendedInterfacialModel
 {
-    public:
-
+public:
         //- Convenience function to interpolate blending values. Needs to be
         //  specialised, so can't sit in the templated class.
         template<class GeoField>
         static inline tmp<GeoField> interpolate(tmp<volScalarField> f);
 };
 
-
 /*---------------------------------------------------------------------------*\
                     Class BlendedInterfacialModel Declaration
 \*---------------------------------------------------------------------------*/
 
-template<class ModelType>
-class BlendedInterfacialModel
+template<class ModelType> class BlendedInterfacialModel
 :
     public regIOobject
 {
@@ -105,26 +102,25 @@ class BlendedInterfacialModel
         void correctFixedFluxBCs(GeoField& field) const;
 
         //- Return the blended coeff/value
-        template
-        <
+        template<
             class Type,
             template<class> class PatchField,
             class GeoMesh,
-            class ... Args
-        >
+            class... Args>
         tmp<GeometricField<Type, PatchField, GeoMesh>> evaluate
         (
-            tmp<GeometricField<Type, PatchField, GeoMesh>>
-            (ModelType::*method)(Args ...) const,
+            tmp<GeometricField<Type, PatchField, GeoMesh>> (ModelType::*method)
+            (
+                Args...
+            ) const,
             const word& name,
             const dimensionSet& dims,
             const bool subtract,
-            Args ... args
+            Args... args
         ) const;
 
 
 public:
-
     //- Runtime type information
     TypeName("BlendedInterfacialModel");
 
@@ -197,18 +193,15 @@ public:
         bool writeData(Ostream& os) const;
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #define defineBlendedInterfacialModelTypeNameAndDebug(ModelType, DebugSwitch)  \
                                                                                \
-    defineTemplateTypeNameAndDebugWithName                                     \
-    (                                                                          \
+    defineTemplateTypeNameAndDebugWithName(                                    \
         BlendedInterfacialModel<ModelType>,                                    \
-        (                                                                      \
-            word(BlendedInterfacialModel<ModelType>::typeName_()) + "<"        \
-          + ModelType::typeName_() + ">"                                       \
-        ).c_str(),                                                             \
+        (word(BlendedInterfacialModel<ModelType>::typeName_()) + "<"           \
+         + ModelType::typeName_() + ">")                                       \
+            .c_str(),                                                          \
         DebugSwitch                                                            \
     );
 
@@ -219,7 +212,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "BlendedInterfacialModel.C"
+#include "BlendedInterfacialModel.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

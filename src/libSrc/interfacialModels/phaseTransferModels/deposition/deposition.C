@@ -34,11 +34,10 @@ namespace Foam
 {
 namespace phaseTransferModels
 {
-    defineTypeNameAndDebug(deposition, 0);
-    addToRunTimeSelectionTable(phaseTransferModel, deposition, dictionary);
+defineTypeNameAndDebug(deposition, 0);
+addToRunTimeSelectionTable(phaseTransferModel, deposition, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -52,13 +51,15 @@ Foam::phaseTransferModels::deposition::deposition
     dropletName_(dict.lookup("droplet")),
     surfaceName_(dict.lookup("surface")),
     efficiency_(dict.get<scalar>("efficiency"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::phaseTransferModels::deposition::~deposition()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -80,19 +81,16 @@ Foam::phaseTransferModels::deposition::dmdt() const
     }
     else
     {
-        FatalErrorInFunction
-            << "The specified droplet phase, " << dropletName_ << ", is not in "
-            << "the " << pair_ << " pair"
-            << exit(FatalError);
+        FatalErrorInFunction << "The specified droplet phase, " << dropletName_
+            << ", is not in "
+            << "the " << pair_ << " pair" << exit(FatalError);
     }
 
     const phaseModel& droplet = *dropletPtr;
     const phaseModel& surface = droplet.fluid().phases()[surfaceName_];
 
-    return
-        1.5*sign*efficiency_
-       *droplet.rho()*droplet*surface/surface.d()
-       *mag(droplet.U() - surface.U());
+    return 1.5*sign*efficiency_*droplet.rho()*droplet*surface
+        /surface.d()*mag(droplet.U() - surface.U());
 }
 
 

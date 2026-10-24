@@ -61,7 +61,6 @@ class cosine
 
 
 protected:
-
     // Protected member functions
 
         //- Return the force limiter field
@@ -69,7 +68,6 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("cosine");
 
@@ -77,17 +75,12 @@ public:
     // Constructors
 
         //- Construct from components
-        cosine
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        cosine(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
     virtual ~cosine();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

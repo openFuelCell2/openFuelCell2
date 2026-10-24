@@ -77,7 +77,6 @@ class TomiyamaWallLubrication
 
 
 public:
-
     //- Runtime type information
     TypeName("Tomiyama");
 
@@ -85,11 +84,7 @@ public:
     // Constructors
 
         //- Construct from components
-        TomiyamaWallLubrication
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        TomiyamaWallLubrication(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -101,7 +96,6 @@ public:
         //- Return phase-intensive wall lubrication force
         tmp<volVectorField> Fi() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

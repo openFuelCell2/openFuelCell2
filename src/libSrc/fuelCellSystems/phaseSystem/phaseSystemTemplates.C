@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "BlendedInterfacialModel.H"
@@ -31,27 +15,19 @@ template<class modelType>
 void Foam::phaseSystem::createSubModels
 (
     const dictTable& modelDicts,
-    HashTable
-    <
-        autoPtr<modelType>,
-        phasePairKey,
-        phasePairKey::hash
-    >& models
+    HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>& models
 )
 {
-    forAllConstIter(dictTable, modelDicts, iter)
+    forAllConstIter
+    (
+        dictTable,
+        modelDicts,
+        iter
+    )
     {
         const phasePairKey& key = iter.key();
 
-        models.insert
-        (
-            key,
-            modelType::New
-            (
-               *iter,
-                phasePairs_[key]
-            )
-        );
+        models.insert(key, modelType::New(*iter, phasePairs_[key]));
     }
 }
 
@@ -60,12 +36,7 @@ template<class modelType>
 void Foam::phaseSystem::generatePairsAndSubModels
 (
     const word& modelName,
-    HashTable
-    <
-        autoPtr<modelType>,
-        phasePairKey,
-        phasePairKey::hash
-    >& models
+    HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>& models
 )
 {
     dictTable modelDicts(lookup(modelName));
@@ -80,17 +51,14 @@ template<class modelType>
 void Foam::phaseSystem::generatePairsAndSubModels
 (
     const word& modelName,
-    HashTable
-    <
+    HashTable<
         autoPtr<BlendedInterfacialModel<modelType>>,
         phasePairKey,
-        phasePairKey::hash
-    >& models,
+        phasePairKey::hash>& models,
     const bool correctFixedFluxBCs
 )
 {
-    typedef
-        HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>
+    typedef HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>
         modelTypeTable;
 
     modelTypeTable tempModels;
@@ -98,16 +66,20 @@ void Foam::phaseSystem::generatePairsAndSubModels
 
     const blendingMethod& blending
     (
-        blendingMethods_.found(modelName)
-      ? blendingMethods_[modelName]
-      : blendingMethods_.found(member(modelName))
-      ? blendingMethods_[member(modelName)]
-      : blendingMethods_["default"]
+        blendingMethods_.found(modelName) ? blendingMethods_[modelName]
+            : blendingMethods_.found(member(modelName))
+            ? blendingMethods_[member(modelName)]
+            : blendingMethods_["default"]
     );
 
     autoPtr<modelType> noModel(nullptr);
 
-    forAllConstIter(typename modelTypeTable, tempModels, iter)
+    forAllConstIter
+    (
+        typename modelTypeTable,
+        tempModels,
+        iter
+    )
     {
         if (!iter().valid())
         {
@@ -128,7 +100,7 @@ void Foam::phaseSystem::generatePairsAndSubModels
                     phaseModels_[key.first()],
                     phaseModels_[key.second()],
                     blending,
-                    tempModels.found(key    ) ? tempModels[key    ] : noModel,
+                    tempModels.found(key) ? tempModels[key] : noModel,
                     tempModels.found(key1In2) ? tempModels[key1In2] : noModel,
                     tempModels.found(key2In1) ? tempModels[key2In1] : noModel,
                     correctFixedFluxBCs
@@ -159,17 +131,12 @@ template<class modelType>
 void Foam::phaseSystem::generatePairsAndSubModels
 (
     const word& modelName,
-    HashTable
-    <
-        Pair<autoPtr<modelType>>,
-        phasePairKey,
-        phasePairKey::hash
-    >& models,
+    HashTable<Pair<autoPtr<modelType>>, phasePairKey, phasePairKey::hash>&
+        models,
     const bool correctFixedFluxBCs
 )
 {
-    typedef
-        HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>
+    typedef HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>
         modelTypeTable;
 
     forAll(phaseModels_, phasei)
@@ -184,17 +151,18 @@ void Foam::phaseSystem::generatePairsAndSubModels
             correctFixedFluxBCs
         );
 
-        forAllIter(typename modelTypeTable, tempModels, tempModelIter)
+        forAllIter
+        (
+            typename modelTypeTable,
+            tempModels,
+            tempModelIter
+        )
         {
             const phasePairKey& key(tempModelIter.key());
 
             if (!models.found(key))
             {
-                models.insert
-                (
-                    key,
-                    Pair<autoPtr<modelType>>()
-                );
+                models.insert(key, Pair<autoPtr<modelType>>());
             }
 
             const phasePair& pair = phasePairs_[key];
@@ -208,7 +176,7 @@ void Foam::phaseSystem::generatePairsAndSubModels
                     << exit(FatalError);
             }
 
-             models[key][pair.index(phase)].reset(tempModelIter().ptr());
+            models[key][pair.index(phase)].reset(tempModelIter().ptr());
         }
     }
 }
@@ -232,11 +200,7 @@ void Foam::phaseSystem::addField
         fieldList.set
         (
             phase.index(),
-            new GeoField
-            (
-                IOobject::groupName(fieldName, phase.name()),
-                field
-            )
+            new GeoField(IOobject::groupName(fieldName, phase.name()), field)
         );
     }
 }
@@ -273,11 +237,7 @@ void Foam::phaseSystem::addField
         fieldTable.set
         (
             phase.name(),
-            new GeoField
-            (
-                IOobject::groupName(fieldName, phase.name()),
-                field
-            )
+            new GeoField(IOobject::groupName(fieldName, phase.name()), field)
         );
     }
 }
@@ -381,11 +341,10 @@ const modelType& Foam::phaseSystem::lookupSubModel(const phasePair& key) const
     }
     else
     {
-        return
-            mesh().lookupObject<modelType>
-            (
-                IOobject::groupName(modelType::typeName, key.otherName())
-            );
+        return mesh().lookupObject<modelType>
+        (
+            IOobject::groupName(modelType::typeName, key.otherName())
+        );
     }
 }
 
@@ -420,15 +379,14 @@ Foam::phaseSystem::lookupBlendedSubModel(const phasePair& key) const
     }
     else
     {
-        return
-            mesh().lookupObject<BlendedInterfacialModel<modelType>>
+        return mesh().lookupObject<BlendedInterfacialModel<modelType>>
+        (
+            IOobject::groupName
             (
-                IOobject::groupName
-                (
-                    BlendedInterfacialModel<modelType>::typeName,
-                    key.otherName()
-                )
-            );
+                BlendedInterfacialModel<modelType>::typeName,
+                key.otherName()
+            )
+        );
     }
 }
 

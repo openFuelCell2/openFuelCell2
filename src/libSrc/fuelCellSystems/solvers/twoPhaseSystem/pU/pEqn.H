@@ -1,3 +1,20 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+Description
+    Correct pressure, phase velocities and fluxes with the two-phase cell-
+    momentum formulation.
+
+Usage
+    Textual include fragment; use within the owning solver scope after
+    declaring its required fields and controls.
+\*---------------------------------------------------------------------------*/
+
 const surfaceScalarField alphaf1("alphaf1", fvc::interpolate(alpha1));
 const surfaceScalarField alphaf2("alphaf2", scalar(1) - alphaf1);
 
@@ -8,10 +25,8 @@ rAUs.append
     (
         IOobject::groupName("rAU", phase1_.name()),
         1.0
-       /(
-            U1Eqn.A()
-          + byDt(max(phase1_.residualAlpha() - alpha1, scalar(0))*rho1)
-        )
+        /(U1Eqn.A()
+           + byDt(max(phase1_.residualAlpha() - alpha1, scalar(0))*rho1))
     )
 );
 rAUs.append
@@ -20,28 +35,22 @@ rAUs.append
     (
         IOobject::groupName("rAU", phase2_.name()),
         1.0
-       /(
-            U2Eqn.A()
-          + byDt(max(phase2_.residualAlpha() - alpha2, scalar(0))*rho2)
-        )
+        /(U2Eqn.A()
+           + byDt(max(phase2_.residualAlpha() - alpha2, scalar(0))*rho2))
     )
 );
 const volScalarField& rAU1 = rAUs[0];
 const volScalarField& rAU2 = rAUs[1];
 
-const surfaceScalarField alpharAUf1
-(
-    fvc::interpolate(max(alpha1, phase1_.residualAlpha())*rAU1)
-);
-const surfaceScalarField alpharAUf2
-(
-    fvc::interpolate(max(alpha2, phase2_.residualAlpha())*rAU2)
-);
+const surfaceScalarField
+    alpharAUf1(fvc::interpolate(max(alpha1, phase1_.residualAlpha())*rAU1));
+const surfaceScalarField
+    alpharAUf2(fvc::interpolate(max(alpha2, phase2_.residualAlpha())*rAU2));
 
 // Drag coefficients
 const volScalarField Kd(this->Kd());
-const volScalarField rAUKd1(rAU1*Kd);
-const volScalarField rAUKd2(rAU2*Kd);
+const volScalarField rAUKd1(rAU1* Kd);
+const volScalarField rAUKd2(rAU2* Kd);
 const surfaceScalarField phiKd1(fvc::interpolate(rAUKd1));
 const surfaceScalarField phiKd2(fvc::interpolate(rAUKd2));
 
@@ -72,49 +81,31 @@ while (pimple_.correct())
     const surfaceScalarField phigF1
     (
         alpharAUf1
-       *(
-           ghSnGradRho
-         - alphaf2*fvc::interpolate(rho1 - rho2)*(g & mesh.Sf())
-        )
-      + phiF1
+            *(ghSnGradRho
+               - alphaf2*fvc::interpolate(rho1 - rho2)*(g & mesh.Sf()))
+        + phiF1
     );
 
     const surfaceScalarField phigF2
     (
         alpharAUf2
-       *(
-           ghSnGradRho
-         - alphaf1*fvc::interpolate(rho2 - rho1)*(g & mesh.Sf())
-        )
-      + phiF2
+            *(ghSnGradRho
+               - alphaf1*fvc::interpolate(rho2 - rho1)*(g & mesh.Sf()))
+        + phiF2
     );
 
     // Predicted velocities
-    volVectorField HbyA1
-    (
-        IOobject::groupName("HbyA", phase1_.name()),
-        U1
-    );
-    HbyA1 =
-        rAU1
-       *(
-            U1Eqn.H()
-          + byDt(max(phase1_.residualAlpha() - alpha1, scalar(0))*rho1)
-           *U1.oldTime()
-        );
+    volVectorField HbyA1(IOobject::groupName("HbyA", phase1_.name()), U1);
+    HbyA1 = rAU1
+        *(U1Eqn.H()
+           + byDt(max(phase1_.residualAlpha() - alpha1, scalar(0))*rho1)
+               *U1.oldTime());
 
-    volVectorField HbyA2
-    (
-        IOobject::groupName("HbyA", phase2_.name()),
-        U2
-    );
-    HbyA2 =
-        rAU2
-       *(
-            U2Eqn.H()
-         +  byDt(max(phase2_.residualAlpha() - alpha2, scalar(0))*rho2)
-           *U2.oldTime()
-        );
+    volVectorField HbyA2(IOobject::groupName("HbyA", phase2_.name()), U2);
+    HbyA2 = rAU2
+        *(U2Eqn.H()
+           + byDt(max(phase2_.residualAlpha() - alpha2, scalar(0))*rho2)
+               *U2.oldTime());
 
     // Correction force fluxes
     PtrList<surfaceScalarField> ddtCorrByAs(this->ddtCorrByAs(rAUs));
@@ -161,34 +152,27 @@ while (pimple_.correct())
     setSnGrad<fixedFluxPressureFvPatchScalarField>
     (
         p_rgh_.boundaryFieldRef(),
-        (
-            phiHbyA.boundaryField()
-          - (
-                alphaf1.boundaryField()*phi1.boundaryField()
-              + alphaf2.boundaryField()*phi2.boundaryField()
-            )
-        )/(mesh.magSf().boundaryField()*rAUf.boundaryField())
+        (phiHbyA.boundaryField()
+         - (alphaf1.boundaryField()*phi1.boundaryField()
+            + alphaf2.boundaryField()*phi2.boundaryField()))
+            /(mesh.magSf().boundaryField()*rAUf.boundaryField())
     );
 
     // Construct the compressibility parts of the pressure equation
     tmp<fvScalarMatrix> pEqnComp1, pEqnComp2;
     if (phase1_.compressible())
     {
-        pEqnComp1 =
-            (
-                fvc::ddt(alpha1, rho1) + fvc::div(phase1_.alphaRhoPhi())
-              - fvc::Sp(fvc::ddt(alpha1) + fvc::div(alphaPhi1), rho1)
-            )/rho1
-          + (alpha1*psi1/rho1)*correction(fvm::ddt(p_rgh_));
+        pEqnComp1 = (fvc::ddt(alpha1, rho1) + fvc::div(phase1_.alphaRhoPhi())
+                     - fvc::Sp(fvc::ddt(alpha1) + fvc::div(alphaPhi1), rho1))
+                /rho1
+            + (alpha1*psi1/rho1)*correction(fvm::ddt(p_rgh_));
     }
     if (phase2_.compressible())
     {
-        pEqnComp2 =
-            (
-                fvc::ddt(alpha2, rho2) + fvc::div(phase2_.alphaRhoPhi())
-              - fvc::Sp(fvc::ddt(alpha2) + fvc::div(alphaPhi2), rho2)
-            )/rho2
-          + (alpha2*psi2/rho2)*correction(fvm::ddt(p_rgh_));
+        pEqnComp2 = (fvc::ddt(alpha2, rho2) + fvc::div(phase2_.alphaRhoPhi())
+                     - fvc::Sp(fvc::ddt(alpha2) + fvc::div(alphaPhi2), rho2))
+                /rho2
+            + (alpha2*psi2/rho2)*correction(fvm::ddt(p_rgh_));
     }
 
     // Add option sources
@@ -202,7 +186,7 @@ while (pimple_.correct())
             }
             else
             {
-                pEqnComp1 = fvm::Su(- (optEqn1 & rho1)/rho1, p_rgh_);
+                pEqnComp1 = fvm::Su(-(optEqn1 & rho1)/rho1, p_rgh_);
             }
         }
         if (fvOptions.appliesToField(rho2.name()))
@@ -214,7 +198,7 @@ while (pimple_.correct())
             }
             else
             {
-                pEqnComp2 = fvm::Su(- (optEqn2 & rho2)/rho2, p_rgh_);
+                pEqnComp2 = fvm::Su(-(optEqn2 & rho2)/rho2, p_rgh_);
             }
         }
     }
@@ -230,7 +214,7 @@ while (pimple_.correct())
             }
             else
             {
-                pEqnComp1 = fvm::Su(- dmdts[0]/rho1, p_rgh_);
+                pEqnComp1 = fvm::Su(-dmdts[0]/rho1, p_rgh_);
             }
         }
         if (dmdts.set(1))
@@ -241,12 +225,12 @@ while (pimple_.correct())
             }
             else
             {
-                pEqnComp2 = fvm::Su(- dmdts[1]/rho2, p_rgh_);
+                pEqnComp2 = fvm::Su(-dmdts[1]/rho2, p_rgh_);
             }
         }
     }
 
-    // Add additional mass 
+    // Add additional mass
     // Mass transfer between regions
     {
         if (pEqnComp1.valid())
@@ -255,7 +239,7 @@ while (pimple_.correct())
         }
         else
         {
-            pEqnComp1 = fvm::Su(- dmdt1/rho1, p_rgh_);
+            pEqnComp1 = fvm::Su(-dmdt1/rho1, p_rgh_);
         }
 
         if (pEqnComp2.valid())
@@ -264,7 +248,7 @@ while (pimple_.correct())
         }
         else
         {
-            pEqnComp2 = fvm::Su(- dmdt2/rho2, p_rgh_);
+            pEqnComp2 = fvm::Su(-dmdt2/rho2, p_rgh_);
         }
     }
 
@@ -277,8 +261,7 @@ while (pimple_.correct())
         // Construct the transport part of the pressure equation
         fvScalarMatrix pEqnIncomp
         (
-            fvc::div(phiHbyA)
-          - fvm::laplacian(rAUf, p_rgh_)
+            fvc::div(phiHbyA) - fvm::laplacian(rAUf, p_rgh_)
         );
 
         {
@@ -306,11 +289,7 @@ while (pimple_.correct())
         {
             phi_ = phiHbyA + pEqnIncomp.flux();
 
-            surfaceScalarField mSfGradp
-            (
-                "mSfGradp",
-                pEqnIncomp.flux()/rAUf
-            );
+            surfaceScalarField mSfGradp("mSfGradp", pEqnIncomp.flux()/rAUf);
 
             // Partial-elimination phase-flux corrector
             {
@@ -327,7 +306,7 @@ while (pimple_.correct())
                 surfaceScalarField phir
                 (
                     ((phi1s + phiKd1*phi2s) - (phi2s + phiKd2*phi1s))
-                   /(1 - phiKd1*phiKd2)
+                    /(1 - phiKd1*phiKd2)
                 );
 
                 phi1 = phi_ + alphaf2*phir;
@@ -353,14 +332,12 @@ while (pimple_.correct())
             {
                 const volVectorField Us1
                 (
-                    HbyA1
-                  + fvc::reconstruct(alpharAUf1*mSfGradp - phigF1)
+                    HbyA1 + fvc::reconstruct(alpharAUf1*mSfGradp - phigF1)
                 );
 
                 const volVectorField Us2
                 (
-                    HbyA2
-                  + fvc::reconstruct(alpharAUf2*mSfGradp - phigF2)
+                    HbyA2 + fvc::reconstruct(alpharAUf2*mSfGradp - phigF2)
                 );
 
                 const volVectorField U
@@ -370,7 +347,8 @@ while (pimple_.correct())
 
                 const volVectorField Ur
                 (
-                    ((1 - rAUKd2)*Us1 - (1 - rAUKd1)*Us2)/(1 - rAUKd1*rAUKd2)
+                    ((1 - rAUKd2)*Us1 - (1 - rAUKd1)*Us2)
+                    /(1 - rAUKd1*rAUKd2)
                 );
 
                 U1 = U + alpha2*Ur;

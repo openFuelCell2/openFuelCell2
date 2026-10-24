@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(SchillerNaumann, 0);
-    addToRunTimeSelectionTable(dragModel, SchillerNaumann, dictionary);
+defineTypeNameAndDebug(SchillerNaumann, 0);
+addToRunTimeSelectionTable(dragModel, SchillerNaumann, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,13 +49,15 @@ Foam::dragModels::SchillerNaumann::SchillerNaumann
 :
     dragModel(dict, pair, registerObject),
     residualRe_("residualRe", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::SchillerNaumann::~SchillerNaumann()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -65,9 +66,8 @@ Foam::tmp<Foam::volScalarField> Foam::dragModels::SchillerNaumann::CdRe() const
 {
     volScalarField Re(pair_.Re());
 
-    return
-        neg(Re - 1000)*24*(1.0 + 0.15*pow(Re, 0.687))
-      + pos0(Re - 1000)*0.44*max(Re, residualRe_);
+    return neg(Re - 1000)*24*(1.0 + 0.15*pow(Re, 0.687))
+        + pos0(Re - 1000)*0.44*max(Re, residualRe_);
 }
 
 

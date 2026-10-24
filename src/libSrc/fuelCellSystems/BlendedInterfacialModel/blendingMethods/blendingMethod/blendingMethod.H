@@ -50,21 +50,18 @@ namespace Foam
 class blendingMethod
 {
 public:
-
     //- Runtime type information
     TypeName("blendingMethod");
 
 
     // Declare runtime construction
+    //- Declare constructors available through runtime model selection.
     declareRunTimeSelectionTable
     (
         autoPtr,
         blendingMethod,
         dictionary,
-        (
-            const dictionary& dict,
-            const wordList& phaseNames
-        ),
+        (const dictionary& dict, const wordList& phaseNames),
         (dict, phaseNames)
     );
 
@@ -72,15 +69,14 @@ public:
     // Constructors
 
         //- Construct from a dictionary
-        blendingMethod
-        (
-            const dictionary& dict
-        );
+        blendingMethod(const dictionary& dict);
 
 
-    // Selector
+        // Selector
 
-        static autoPtr<blendingMethod> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<blendingMethod>
+        New
         (
             const word& modelName,
             const dictionary& dict,
@@ -95,20 +91,13 @@ public:
     // Member Functions
 
         //- Factor for first phase
-        virtual tmp<volScalarField> f1
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const = 0;
+        virtual tmp<volScalarField>
+        f1(const phaseModel& phase1, const phaseModel& phase2) const = 0;
 
         //- Factor for second phase
-        virtual tmp<volScalarField> f2
-        (
-            const phaseModel& phase1,
-            const phaseModel& phase2
-        ) const = 0;
+        virtual tmp<volScalarField>
+        f2(const phaseModel& phase1, const phaseModel& phase2) const = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

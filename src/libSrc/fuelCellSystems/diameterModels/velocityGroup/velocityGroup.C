@@ -35,17 +35,11 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(velocityGroup, 0);
+defineTypeNameAndDebug(velocityGroup, 0);
 
-    addToRunTimeSelectionTable
-    (
-        diameterModel,
-        velocityGroup,
-        dictionary
-    );
+addToRunTimeSelectionTable(diameterModel, velocityGroup, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * Private Member Functions * * * * * * * * * * * * //
 
@@ -55,12 +49,7 @@ Foam::tmp<Foam::volScalarField> Foam::diameterModels::velocityGroup::dsm() const
     (
         new volScalarField
         (
-            IOobject
-            (
-                "invDsm",
-                phase_.time().timeName(),
-                phase_.mesh()
-            ),
+            IOobject("invDsm", phase_.time().timeName(), phase_.mesh()),
             phase_.mesh(),
             dimensionedScalar("invDsm", inv(dimLength), Zero)
         )
@@ -86,12 +75,7 @@ Foam::diameterModels::velocityGroup::fSum() const
     (
         new volScalarField
         (
-            IOobject
-            (
-                "sumSizeGroups",
-                phase_.time().timeName(),
-                phase_.mesh()
-            ),
+            IOobject("sumSizeGroups", phase_.time().timeName(), phase_.mesh()),
             phase_.mesh(),
             dimensionedScalar("sumSizeGroups", dimless, 0)
         )
@@ -110,27 +94,25 @@ Foam::diameterModels::velocityGroup::fSum() const
 
 void Foam::diameterModels::velocityGroup::renormalize()
 {
-        Info<< phase_.name()
-            << " renormalizing sizeGroups"
-            << endl;
+    Info<< phase_.name() << " renormalizing sizeGroups" << endl;
 
-        // Set negative values to zero
-        forAll(sizeGroups_, i)
-        {
-            sizeGroups_[i] *= pos(sizeGroups_[i]);
-        };
+    // Set negative values to zero
+    forAll(sizeGroups_, i)
+    {
+        sizeGroups_[i] *= pos(sizeGroups_[i]);
+    };
 
-        forAll(sizeGroups_, i)
-        {
-            sizeGroups_[i] /= fSum_;
-        };
+    forAll(sizeGroups_, i)
+    {
+        sizeGroups_[i] /= fSum_;
+    };
 }
 
 
 Foam::tmp<Foam::fv::convectionScheme<Foam::scalar>>
 Foam::diameterModels::velocityGroup::mvconvection() const
 {
-    tmp<fv::convectionScheme<Foam::scalar> > mvConvection
+    tmp<fv::convectionScheme<Foam::scalar>> mvConvection
     (
         fv::convectionScheme<Foam::scalar>::New
         (
@@ -165,11 +147,7 @@ Foam::diameterModels::velocityGroup::velocityGroup
             IOobject::groupName
             (
                 "f",
-                IOobject::groupName
-                (
-                    phase.name(),
-                    popBalName_
-                )
+                IOobject::groupName(phase.name(), popBalName_)
             ),
             phase.time().timeName(),
             phase.mesh(),
@@ -191,11 +169,7 @@ Foam::diameterModels::velocityGroup::velocityGroup
             IOobject::groupName
             (
                 "fsum",
-                IOobject::groupName
-                (
-                    phase.name(),
-                    popBalName_
-                )
+                IOobject::groupName(phase.name(), popBalName_)
             ),
             phase.time().timeName(),
             phase.mesh()
@@ -229,17 +203,12 @@ Foam::diameterModels::velocityGroup::velocityGroup
 {
     if
     (
-        phase_.mesh().solverDict(popBalName_).lookupOrDefault<Switch>
-        (
-            "renormalizeAtRestart",
-            false
-        )
-     ||
-        phase_.mesh().solverDict(popBalName_).lookupOrDefault<Switch>
-        (
-            "renormalize",
-            false
-        )
+        phase_.mesh()
+            .solverDict(popBalName_)
+            .lookupOrDefault<Switch>("renormalizeAtRestart", false)
+     || phase_.mesh()
+               .solverDict(popBalName_)
+               .lookupOrDefault<Switch>("renormalize", false)
     )
     {
         renormalize();
@@ -256,8 +225,8 @@ Foam::diameterModels::velocityGroup::velocityGroup
     {
         FatalErrorInFunction
             << " Initial values of the sizeGroups belonging to velocityGroup "
-            << this->phase().name()
-            << " must add to" << nl << " unity. This condition might be"
+            << this->phase().name() << " must add to" << nl
+            << " unity. This condition might be"
             << " violated due to wrong entries in the" << nl
             << " velocityGroupCoeffs subdictionary or bad initial conditions in"
             << " the startTime" << nl
@@ -282,7 +251,8 @@ Foam::diameterModels::velocityGroup::velocityGroup
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModels::velocityGroup::~velocityGroup()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -299,26 +269,20 @@ void Foam::diameterModels::velocityGroup::postSolve()
     d_ = dsm();
 
     Info<< this->phase().name() << " Sauter mean diameter, min, max = "
-        << d_.weightedAverage(d_.mesh().V()).value()
-        << ' ' << min(d_).value()
-        << ' ' << max(d_).value()
-        << endl;
+        << d_.weightedAverage(d_.mesh().V()).value() << ' ' << min(d_).value()
+        << ' ' << max(d_).value() << endl;
 
     fSum_ = fSum();
 
     Info<< phase_.name() << " sizeGroups-sum volume fraction, min, max = "
-        << fSum_.weightedAverage(phase_.mesh().V()).value()
-        << ' ' << min(fSum_).value()
-        << ' ' << max(fSum_).value()
-        << endl;
+        << fSum_.weightedAverage(phase_.mesh().V()).value() << ' '
+        << min(fSum_).value() << ' ' << max(fSum_).value() << endl;
 
     if
     (
-        phase_.mesh().solverDict(popBalName_).lookupOrDefault<Switch>
-        (
-            "renormalize",
-            false
-        )
+        phase_.mesh()
+            .solverDict(popBalName_)
+            .lookupOrDefault<Switch>("renormalize", false)
     )
     {
         renormalize();
@@ -326,8 +290,10 @@ void Foam::diameterModels::velocityGroup::postSolve()
 }
 
 
-bool Foam::diameterModels::velocityGroup::
-read(const dictionary& phaseProperties)
+bool Foam::diameterModels::velocityGroup::read
+(
+    const dictionary& phaseProperties
+)
 {
     diameterModel::read(phaseProperties);
 
@@ -335,10 +301,10 @@ read(const dictionary& phaseProperties)
 }
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::diameterModels::velocityGroup::d() const
+Foam::tmp<Foam::volScalarField> Foam::diameterModels::velocityGroup::d() const
 {
     return d_;
 }
+
 
 // ************************************************************************* //

@@ -25,18 +25,10 @@ Class
     Foam::diameterModels::IATEsources::randomCoalescence
 
 Description
-    Random coalescence IATE source as defined in paper:
-
-    \verbatim
-        "Development of Interfacial Area Transport Equation"
-        Ishii, M., Kim, S. and Kelly, J.,
-        Nuclear Engineering and Technology, Vol.37 No.6 December 2005
-    \endverbatim
-
+    Interfacial-area sink from random bubble collisions and coalescence.
 
 SourceFiles
     randomCoalescence.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef randomCoalescence_H
@@ -63,39 +55,34 @@ class randomCoalescence
 {
     // Private data
 
+        //- Random-coalescence model coefficient.
         dimensionedScalar Crc_;
+        //- Source-model coefficient.
         dimensionedScalar C_;
+        //- Maximum phase fraction used by the source model.
         dimensionedScalar alphaMax_;
 
 
 public:
-
     //- Runtime type information
     TypeName("randomCoalescence");
 
     // Constructors
 
-        randomCoalescence
-        (
-            const IATE& iate,
-            const dictionary& dict
-        );
-
+        //- Construct the model from field data and dictionary settings.
+        randomCoalescence(const IATE& iate, const dictionary& dict);
 
     //- Destructor
     virtual ~randomCoalescence()
-    {}
-
+    {
+    }
 
     // Member Functions
 
-        virtual tmp<fvScalarMatrix> R
-        (
-            const volScalarField& alphai,
-            volScalarField& kappai
-        ) const;
+        //- Return the source matrix for the transported field.
+        virtual tmp<fvScalarMatrix>
+        R(const volScalarField& alphai, volScalarField& kappai) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

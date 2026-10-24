@@ -1,36 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::regionType.C
+    Foam::regionType
 
 Description
-    The abstract class for region types.
+    Base named sub-mesh with local main/sub-mesh addressing and regional
+    model settings.
 
 SourceFiles
     regionType.C
-    newRegionType.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef regionType_H
@@ -60,64 +44,67 @@ class regionType
 {
     // Private functions
 
-      //- IOobject
-      IOobject createIOobject(const fvMesh&) const;
+        //- Locate this sub-mesh's model dictionary.
+        IOobject createIOobject(const fvMesh&) const;
 
 protected:
-        //- mesh
+        //- Main thermal mesh used for local sub-mesh addressing.
         const fvMesh& mesh_;
 
+        //- Regional or model configuration dictionary.
         const IOdictionary dict_;
 
-        //- read from files
+        //- Stored one-based signed sub-mesh-to-main face addressing.
         labelIOList faceRegionAddressingIO_;
 
+        //- Stored sub-mesh-to-main cell indices.
         labelIOList cellMapIO_;
 
+        //- Stored sub-mesh-to-main boundary-patch indices.
         labelIOList patchesMapIO_;
 
+        //- Zero-based sub-mesh-to-main face indices.
         labelList faceMap_;
 
+        //- Signed orientation of each face relative to the main mesh.
         scalarField faceMask_;
 
-        //- HashTable with label and label
+        //- Main-to-local sub-mesh face lookup on this MPI rank.
         Map<label> faceRegionAddressing_;
 
+        //- Main-to-local sub-mesh cell lookup on this MPI rank.
         Map<label> cellMap_;
 
+        //- Main-to-local sub-mesh boundary-patch lookup.
         Map<label> patchesMap_;
 
 public:
-
     //- Runtime type information
     TypeName("regionType");
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            regionType,
-            dictionary,
-            (
-                const fvMesh& mesh,
-                const word& name
-            ),
-            (mesh, name)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        regionType,
+        dictionary,
+        (const fvMesh& mesh, const word& name),
+        (mesh, name)
+    );
 
     // Constructors
-        regionType
-        (
-            const fvMesh& mesh,
-            const word& name
-        );
+        //- Construct from the supplied model or field components.
+        regionType(const fvMesh& mesh, const word& name);
 
     //- Destructor
     virtual ~regionType();
 
-        // Selectors, keep this...
-        static autoPtr<regionType> New
+    // Selectors
+        //- Select and construct the model from its configuration.
+        static autoPtr<regionType>
+        New
         (
             const fvMesh& mesh,
             const word& name,
@@ -135,66 +122,77 @@ public:
             return dict_;
         }
 
+        //- Return stored signed sub-mesh-to-main face addressing.
         const labelList& faceRegionAddressingIO() const
         {
             return faceRegionAddressingIO_;
         }
 
+        //- Return the main-to-local face-addressing lookup.
         const Map<label>& faceRegionAddressing() const
         {
             return faceRegionAddressing_;
         }
 
+        //- Return zero-based sub-mesh-to-main face indices.
         const labelList& faceMap() const
         {
             return faceMap_;
         }
 
+        //- Return face-orientation signs relative to the main mesh.
         const scalarField& faceMask() const
         {
             return faceMask_;
         }
 
+        //- Return stored sub-mesh-to-main cell addressing.
         const labelList& cellMapIO() const
         {
             return cellMapIO_;
         }
 
+        //- Return the main-to-local cell lookup on this MPI rank.
         const Map<label>& cellMap() const
         {
             return cellMap_;
         }
 
+        //- Return stored sub-mesh-to-main patch addressing.
         const labelList& patchesMapIO() const
         {
             return patchesMapIO_;
         }
 
+        //- Return the main-to-local boundary-patch lookup.
         const Map<label>& patchesMap() const
         {
             return patchesMap_;
         }
 
-        // virtual functions
-
+        //- Report whether this sub-mesh participates in the current calculation.
         virtual bool active() const
         {
             return true;
         }
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct() = 0;
 
+        //- Update the reciprocal local time-step field.
         virtual void setRDeltaT() = 0;
 
         using fvMesh::solve;
 
+        //- Solve the equations owned by this model or sub-mesh.
         virtual void solve() = 0;
 
+        //- Map sub-mesh contributions onto the main mesh.
         virtual void mapToCell(fuelCellSystem&) = 0;
 
+        //- Map main-mesh temperature into the sub-mesh fields.
         virtual void mapFromCell(fuelCellSystem&) = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

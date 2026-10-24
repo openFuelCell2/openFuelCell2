@@ -1,55 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::DarcyForchheimer
+    Foam::porousZones::DarcyForchheimer
 
 Description
-    Darcy-Forchheimer law porosity model, given by:
-
-        \f[
-            S = - (\mu d + \frac{\rho |U|}{2} f) U
-        \f]
-
-    where
-    \vartable
-        d        | Darcy coefficient [1/m2]
-        f        | Forchheimer coefficient [1/m]
-    \endvartable
-
-    Since negative Darcy/Forchheimer parameters are invalid, they can be used
-    to specify a multiplier (of the max component).
-
-    The orientation of the porous region is defined with the same notation as
-    a co-ordinate system, but only a Cartesian co-ordinate system is valid.
-
-Note:
-    The capillary pressure in two-phase system are considered with a function dpcds().
+    Anisotropic Darcy-Forchheimer momentum resistance with the porous-zone
+    pressure/capillary coupling used by the fluid system.
 
 SourceFiles
     DarcyForchheimer.C
-    DarcyForchheimerTemplates.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef DarcyForchheimer_H
@@ -83,6 +48,7 @@ class DarcyForchheimer
 
         //- Darcy coefficient - converted from dXYZ [1/m2]
         List<tensorField> D_;
+        //- Principal square roots used by the porous capillary correction.
         List<tensorField> sqrtD_;
 
         //- Forchheimer coefficient - converted from fXYZ [1/m]
@@ -146,19 +112,18 @@ class DarcyForchheimer
 
 
 public:
-
     //- Runtime type information
     TypeName("DarcyForchheimer");
 
-    //- Constructor
-    DarcyForchheimer
-    (
-        const word& name,
-        const word& modelType,
-        const fvMesh& mesh,
-        const dictionary& dict,
-        const word& cellZoneName
-    );
+        //- Constructor
+        DarcyForchheimer
+        (
+            const word& name,
+            const word& modelType,
+            const fvMesh& mesh,
+            const dictionary& dict,
+            const word& cellZoneName
+        );
 
     //- Destructor
     virtual ~DarcyForchheimer();
@@ -190,18 +155,11 @@ public:
         ) const;
 
         //- Add resistance
-        virtual void correct
-        (
-            const fvVectorMatrix& UEqn,
-            volTensorField& AU
-        ) const;
+        virtual void
+        correct(const fvVectorMatrix& UEqn, volTensorField& AU) const;
 
         //- update dpcds
-        virtual void dpcds
-        (
-            volTensorField& pc,
-            volTensorField& dpcdc
-        );
+        virtual void dpcds(volTensorField& pc, volTensorField& dpcdc);
 
         //- update velocity
         virtual void correctU
@@ -212,7 +170,7 @@ public:
             const volTensorField& dpcdc
         );
 
-    // I-O
+        // I-O
 
         //- Write
         bool writeData(Ostream& os) const;
@@ -226,7 +184,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "DarcyForchheimerTemplates.C"
+#include "DarcyForchheimerTemplates.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

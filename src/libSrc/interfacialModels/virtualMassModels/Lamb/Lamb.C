@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace virtualMassModels
 {
-    defineTypeNameAndDebug(Lamb, 0);
-    addToRunTimeSelectionTable
-    (
-        virtualMassModel,
-        Lamb,
-        dictionary
-    );
+defineTypeNameAndDebug(Lamb, 0);
+addToRunTimeSelectionTable(virtualMassModel, Lamb, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -54,13 +48,15 @@ Foam::virtualMassModels::Lamb::Lamb
 )
 :
     virtualMassModel(dict, pair, registerObject)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::virtualMassModels::Lamb::~Lamb()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -70,9 +66,7 @@ Foam::tmp<Foam::volScalarField> Foam::virtualMassModels::Lamb::Cvm() const
     volScalarField E(min(max(pair_.E(), SMALL), 1 - SMALL));
     volScalarField rtOmEsq(sqrt(1 - sqr(E)));
 
-    return
-        (rtOmEsq - E*acos(E))
-       /(E*acos(E) - sqr(E)*rtOmEsq);
+    return (rtOmEsq - E*acos(E))/(E*acos(E) - sqr(E)*rtOmEsq);
 }
 
 

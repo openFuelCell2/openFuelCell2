@@ -62,7 +62,6 @@ class SchillerNaumann
 
 
 public:
-
     //- Runtime type information
     TypeName("SchillerNaumann");
 
@@ -87,7 +86,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

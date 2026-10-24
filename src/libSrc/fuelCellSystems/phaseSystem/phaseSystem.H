@@ -1,25 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::phaseSystem
@@ -30,8 +15,6 @@ Description
 
 SourceFiles
     phaseSystem.C
-    newPhaseSystem.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef phaseSystem_H
@@ -79,7 +62,6 @@ class phaseSystem
     public IOdictionary
 {
 public:
-
     // Public typedefs
 
         typedef HashPtrTable<fvVectorMatrix> momentumTransferTable;
@@ -92,39 +74,29 @@ public:
 
         typedef UPtrList<phaseModel> phaseModelPartialList;
 
-        typedef
-            HashTable<autoPtr<phasePair>, phasePairKey, phasePairKey::hash>
+        typedef HashTable<autoPtr<phasePair>, phasePairKey, phasePairKey::hash>
             phasePairTable;
 
 
 protected:
-
     // Protected typedefs
 
-        typedef
-            HashTable<dictionary, phasePairKey, phasePairKey::hash>
+        typedef HashTable<dictionary, phasePairKey, phasePairKey::hash>
             dictTable;
 
-        typedef
-            HashTable<autoPtr<blendingMethod>, word, word::hash>
+        typedef HashTable<autoPtr<blendingMethod>, word, word::hash>
             blendingMethodTable;
 
-        typedef
-            HashTable
-            <
-                autoPtr<surfaceTensionModel>,
-                phasePairKey,
-                phasePairKey::hash
-            >
+        typedef HashTable<
+            autoPtr<surfaceTensionModel>,
+            phasePairKey,
+            phasePairKey::hash>
             surfaceTensionModelTable;
 
-        typedef
-            HashTable
-            <
-                autoPtr<aspectRatioModel>,
-                phasePairKey,
-                phasePairKey::hash
-            >
+        typedef HashTable<
+            autoPtr<aspectRatioModel>,
+            phasePairKey,
+            phasePairKey::hash>
             aspectRatioModelTable;
 
 
@@ -189,11 +161,11 @@ protected:
 
         // Sub Models
 
-            //- Surface tension models
-            surfaceTensionModelTable surfaceTensionModels_;
+        //- Surface tension models
+        surfaceTensionModelTable surfaceTensionModels_;
 
-            //- Aspect ratio models
-            aspectRatioModelTable aspectRatioModels_;
+        //- Aspect ratio models
+        aspectRatioModelTable aspectRatioModels_;
 
 
     // Protected member functions
@@ -202,28 +174,19 @@ protected:
         IOobject createIOobject(const fvMesh& mesh) const;
 
         //- Calculate and return the mixture flux
-        tmp<surfaceScalarField> calcPhi
-        (
-            const phaseModelList& phaseModels
-        ) const;
+        tmp<surfaceScalarField>
+        calcPhi(const phaseModelList& phaseModels) const;
 
         //- Generate pairs
-        void generatePairs
-        (
-            const dictTable& modelDicts
-        );
+        void generatePairs(const dictTable& modelDicts);
 
         //- Generate pairs and sub-model tables
         template<class modelType>
         void createSubModels
         (
             const dictTable& modelDicts,
-            HashTable
-            <
-                autoPtr<modelType>,
-                phasePairKey,
-                phasePairKey::hash
-            >& models
+            HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>&
+                models
         );
 
         //- Generate pairs and sub-model tables
@@ -231,12 +194,8 @@ protected:
         void generatePairsAndSubModels
         (
             const word& modelName,
-            HashTable
-            <
-                autoPtr<modelType>,
-                phasePairKey,
-                phasePairKey::hash
-            >& models
+            HashTable<autoPtr<modelType>, phasePairKey, phasePairKey::hash>&
+                models
         );
 
         //- Generate pairs and blended sub-model tables
@@ -244,12 +203,10 @@ protected:
         void generatePairsAndSubModels
         (
             const word& modelName,
-            HashTable
-            <
+            HashTable<
                 autoPtr<BlendedInterfacialModel<modelType>>,
                 phasePairKey,
-                phasePairKey::hash
-            >& models,
+                phasePairKey::hash>& models,
             const bool correctFixedFluxBCs = true
         );
 
@@ -258,12 +215,10 @@ protected:
         void generatePairsAndSubModels
         (
             const word& modelName,
-            HashTable
-            <
+            HashTable<
                 Pair<autoPtr<modelType>>,
                 phasePairKey,
-                phasePairKey::hash
-            >& models,
+                phasePairKey::hash>& models,
             const bool correctFixedFluxBCs = true
         );
 
@@ -313,25 +268,23 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("phaseSystem");
 
-    //- Default name of the phase properties dictionary
-    static const word propertiesName;
+        //- Default name of the phase properties dictionary
+        static const word propertiesName;
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            phaseSystem,
-            dictionary,
-            (
-                const fvMesh& mesh
-            ),
-            (mesh)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        phaseSystem,
+        dictionary,
+        (const fvMesh& mesh),
+        (mesh)
+    );
 
     // Constructors
 
@@ -343,210 +296,194 @@ public:
     virtual ~phaseSystem();
 
 
-
-    //- selector
-        static autoPtr<phaseSystem> New
-        (
-            const fvMesh& mesh
-        );
+        //- selector
+        static autoPtr<phaseSystem> New(const fvMesh& mesh);
 
 
     // Member Functions
 
-        // Access
+    // Access
 
-            //- Return the mesh
-            inline const fvMesh& mesh() const;
+        //- Return the mesh
+        inline const fvMesh& mesh() const;
 
-            //- Return the phase models
-            inline const phaseModelList& phases() const;
+        //- Return the phase models
+        inline const phaseModelList& phases() const;
 
-            //- Access the phase models
-            inline phaseModelList& phases();
+        //- Access the phase models
+        inline phaseModelList& phases();
 
-            //- Return the models for phases that are moving
-            inline const phaseModelPartialList& movingPhases() const;
+        //- Return the models for phases that are moving
+        inline const phaseModelPartialList& movingPhases() const;
 
-            //- Access the models for phases that are moving
-            inline phaseModelPartialList& movingPhases();
+        //- Access the models for phases that are moving
+        inline phaseModelPartialList& movingPhases();
 
-            //- Return the models for phases that are stationary
-            inline const phaseModelPartialList& stationaryPhases() const;
+        //- Return the models for phases that are stationary
+        inline const phaseModelPartialList& stationaryPhases() const;
 
-            //- Access the models for phases that are stationary
-            inline phaseModelPartialList& stationaryPhases();
+        //- Access the models for phases that are stationary
+        inline phaseModelPartialList& stationaryPhases();
 
-            //- Return the models for phases that have variable temperature
-            inline const phaseModelPartialList& anisothermalPhases() const;
+        //- Return the models for phases that have variable temperature
+        inline const phaseModelPartialList& anisothermalPhases() const;
 
-            //- Access the models for phases that have variable temperature
-            inline phaseModelPartialList& anisothermalPhases();
+        //- Access the models for phases that have variable temperature
+        inline phaseModelPartialList& anisothermalPhases();
 
-            //- Return the models for phases that have multiple species
-            inline const phaseModelPartialList& multiComponentPhases() const;
+        //- Return the models for phases that have multiple species
+        inline const phaseModelPartialList& multiComponentPhases() const;
 
-            //- Access the models for phases that have multiple species
-            inline phaseModelPartialList& multiComponentPhases();
+        //- Access the models for phases that have multiple species
+        inline phaseModelPartialList& multiComponentPhases();
 
-            //- Return the phase pairs
-            inline const phasePairTable& phasePairs() const;
+        //- Return the phase pairs
+        inline const phasePairTable& phasePairs() const;
 
-            //- Return the mixture flux
-            inline const surfaceScalarField& phi() const;
+        //- Return the mixture flux
+        inline const surfaceScalarField& phi() const;
 
-            //- Access the mixture flux
-            inline surfaceScalarField& phi();
+        //- Access the mixture flux
+        inline surfaceScalarField& phi();
 
-            //- Return the rate of change of the pressure
-            inline const volScalarField& dpdt() const;
+        //- Return the rate of change of the pressure
+        inline const volScalarField& dpdt() const;
 
-            //- Access the rate of change of the pressure
-            inline volScalarField& dpdt();
+        //- Access the rate of change of the pressure
+        inline volScalarField& dpdt();
 
-            //- Return MRF zones
-            inline const IOMRFZoneList& MRF() const;
+        //- Return MRF zones
+        inline const IOMRFZoneList& MRF() const;
 
-            //- Access the fvOptions
-            inline fv::options& fvOptions() const;
+        //- Access the fvOptions
+        inline fv::options& fvOptions() const;
 
-            //- Return porousZones
-            inline const porousZoneList& porousZone() const;
+        //- Return porousZones
+        inline const porousZoneList& porousZone() const;
 
-            inline porousZoneList& porousZone();
+        //- Return the porous-zone resistance and material models.
+        inline porousZoneList& porousZone();
 
-            //- Name of continuous phase
-            inline const word& continuous() const;
+        //- Name of continuous phase
+        inline const word& continuous() const;
 
-            inline word& continuous();
+        //- Identify the continuous phase used by this fluid system.
+        inline word& continuous();
 
-            //- Pressure
-            inline const volScalarField& p_rgh() const;
+        //- Pressure
+        inline const volScalarField& p_rgh() const;
 
-            inline volScalarField& p_rgh();
+        //- Return pressure relative to the hydrostatic contribution [Pa].
+        inline volScalarField& p_rgh();
 
-            //- return phase status, single or two
-            virtual bool isSinglePhase() const = 0;
+        //- return phase status, single or two
+        virtual bool isSinglePhase() const = 0;
 
         // Sub-model lookup
 
-            //- Return a sub model between a phase pair
-            template<class modelType>
-            const modelType& lookupSubModel(const phasePair& key) const;
+        //- Return a sub model between a phase pair
+        template<class modelType>
+        const modelType& lookupSubModel(const phasePair& key) const;
 
-            //- Return a sub model between two phases
-            template<class modelType>
-            const modelType& lookupSubModel
-            (
-                const phaseModel& dispersed,
-                const phaseModel& continuous
-            ) const;
+        //- Return a sub model between two phases
+        template<class modelType>
+        const modelType& lookupSubModel
+        (
+            const phaseModel& dispersed,
+            const phaseModel& continuous
+        ) const;
 
-            //- Return a blended sub model between a phase pair
-            template<class modelType>
-            const BlendedInterfacialModel<modelType>&
-            lookupBlendedSubModel(const phasePair& key) const;
+        //- Return a blended sub model between a phase pair
+        template<class modelType>
+        const BlendedInterfacialModel<modelType>&
+        lookupBlendedSubModel(const phasePair& key) const;
 
 
         // Field construction
 
-            //- Fill up gaps in a phase-indexed list of fields with zeros
-            template
-            <
-                class Type,
-                template<class> class PatchField,
-                class GeoMesh
-            >
-            void fillFields
-            (
-                const word& name,
-                const dimensionSet& dims,
-                PtrList<GeometricField<Type, PatchField, GeoMesh>>& fieldList
-            ) const;
+        //- Fill up gaps in a phase-indexed list of fields with zeros
+        template<class Type, template<class> class PatchField, class GeoMesh>
+        void fillFields
+        (
+            const word& name,
+            const dimensionSet& dims,
+            PtrList<GeometricField<Type, PatchField, GeoMesh>>& fieldList
+        ) const;
 
-            //- Fill up gaps in a phase-indexed table of fields with zeros
-            template
-            <
-                class Type,
-                template<class> class PatchField,
-                class GeoMesh
-            >
-            void fillFields
-            (
-                const word& name,
-                const dimensionSet& dims,
-                HashPtrTable<GeometricField<Type, PatchField, GeoMesh>>&
-                    fieldTable
-            ) const;
+        //- Fill up gaps in a phase-indexed table of fields with zeros
+        template<class Type, template<class> class PatchField, class GeoMesh>
+        void fillFields
+        (
+            const word& name,
+            const dimensionSet& dims,
+            HashPtrTable<GeometricField<Type, PatchField, GeoMesh>>& fieldTable
+        ) const;
 
 
         // Properties
 
-            //- Return the mixture density
-            tmp<volScalarField> rho() const;
+        //- Return the mixture density
+        tmp<volScalarField> rho() const;
 
-            //- Return the mixture velocity
-            tmp<volVectorField> U() const;
+        //- Return the mixture velocity
+        tmp<volVectorField> U() const;
 
-            //- Return the aspect-ratio for a pair
-            tmp<volScalarField> E(const phasePairKey& key) const;
+        //- Return the aspect-ratio for a pair
+        tmp<volScalarField> E(const phasePairKey& key) const;
 
-            //- Return the surface tension coefficient for a pair
-            tmp<volScalarField> sigma(const phasePairKey& key) const;
+        //- Return the surface tension coefficient for a pair
+        tmp<volScalarField> sigma(const phasePairKey& key) const;
 
-            //- Return the mass transfer rate for a pair
-            virtual tmp<volScalarField> dmdt(const phasePairKey& key) const;
+        //- Return the mass transfer rate for a pair
+        virtual tmp<volScalarField> dmdt(const phasePairKey& key) const;
 
-            //- Return the mass transfer rates for each phase
-            //- Xfer is not included in openfoam esi
-            virtual PtrList<volScalarField> dmdts() const;
+        //- Return the mass transfer rates for each phase
+        //- Xfer is not included in openfoam esi
+        virtual PtrList<volScalarField> dmdts() const;
 
-            //- Return relative flux magnitude
-            virtual tmp<surfaceScalarField> phirMag() const = 0;
+        //- Return relative flux magnitude
+        virtual tmp<surfaceScalarField> phirMag() const = 0;
 
-            //- Return max magnitude flux
-            virtual tmp<surfaceScalarField> phiMagMax() const = 0;
+        //- Return max magnitude flux
+        virtual tmp<surfaceScalarField> phiMagMax() const = 0;
 
 
-            //- Return the heat transfer matrices
-            virtual autoPtr<heatTransferTable> heatTransfer() const;
+        //- Return the heat transfer matrices
+        virtual autoPtr<heatTransferTable> heatTransfer() const;
 
-            //- Return the heat transfer matrices
-            virtual autoPtr<fvScalarMatrix> heatTransfer
-            (
-                volScalarField& T,
-                labelList& cellMap
-            ) const;
+        //- Return the heat transfer matrices
+        virtual autoPtr<fvScalarMatrix>
+        heatTransfer(volScalarField& T, labelList& cellMap) const;
 
         // Evolution
 
-            //- Solve for the phase fractions
-            virtual void solve() = 0;
+        //- Solve for the phase fractions
+        virtual void solve() = 0;
 
-            //- Correct the fluid properties other than those listed below
-            virtual void correct();
+        //- Correct the fluid properties other than those listed below
+        virtual void correct();
 
-            //- Correct the kinematics
-            virtual void correctKinematics();
+        //- Correct the kinematics
+        virtual void correctKinematics();
 
-            //- Correct the thermodynamics
-            virtual void correctThermo();
+        //- Correct the thermodynamics
+        virtual void correctThermo();
 
-            //- Correct the turbulence
-            virtual void correctTurbulence();
+        //- Correct the turbulence
+        virtual void correctTurbulence();
 
-            //- Correct the energy transport e.g. alphat
-            virtual void correctEnergyTransport();
+        //- Correct the energy transport e.g. alphat
+        virtual void correctEnergyTransport();
 
-            //- Set delta T
-            void setRDeltaT();
+        //- Set delta T
+        void setRDeltaT();
 
 
-        // IO
+    // IO
 
-            //- Read base phaseProperties dictionary
-            virtual bool read();
+        //- Read base phaseProperties dictionary
+        virtual bool read();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -564,7 +501,7 @@ tmp<surfaceScalarField> byDt(const surfaceScalarField& sf);
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "phaseSystemTemplates.C"
+#include "phaseSystemTemplates.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

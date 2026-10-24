@@ -1,25 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::porousZoneList
@@ -29,7 +14,6 @@ Description
 
 SourceFiles
     porousZoneList.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef porousZoneList_H
@@ -71,19 +55,18 @@ class porousZoneList
 
 
 protected:
-
     // Protected data
 
         //- Reference to the mesh database
         const fvMesh& mesh_;
 
+        //- Regional or model configuration dictionary.
         const IOdictionary dict_;
 
 
 public:
-
-    //- Constructor
-    porousZoneList(const fvMesh& mesh);
+        //- Constructor
+        porousZoneList(const fvMesh& mesh);
 
     //- Destructor
     ~porousZoneList();
@@ -91,6 +74,7 @@ public:
 
     // Member Functions
 
+        //- Name of the configuration dictionary used for model I/O.
         static const word dictName;
 
         //- Return active status
@@ -118,12 +102,10 @@ public:
             bool correctAUprocBC = true
         );
 
-        void dpcds
-        (
-            volTensorField& pc,
-            volTensorField& dpcds
-        );
+        //- Evaluate the capillary-pressure derivative for the saturation field.
+        void dpcds(volTensorField& pc, volTensorField& dpcds);
 
+        //- Apply the porous-zone velocity correction.
         void correctU
         (
             volVectorField& U1,
@@ -134,18 +116,14 @@ public:
 
         // I-O
 
-            //- Read dictionary
-            bool read(const dictionary& dict);
+        //- Read dictionary
+        bool read(const dictionary& dict);
 
-            //- Write data to Ostream
-            bool writeData(Ostream& os) const;
+        //- Write data to Ostream
+        bool writeData(Ostream& os) const;
 
-            //- Ostream operator
-            friend Ostream& operator<<
-            (
-                Ostream& os,
-                const porousZoneList& models
-            );
+        //- Ostream operator
+        friend Ostream& operator<<(Ostream& os, const porousZoneList& models);
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace liftModels
 {
-    defineTypeNameAndDebug(TomiyamaLift, 0);
-    addToRunTimeSelectionTable(liftModel, TomiyamaLift, dictionary);
+defineTypeNameAndDebug(TomiyamaLift, 0);
+addToRunTimeSelectionTable(liftModel, TomiyamaLift, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -48,13 +47,15 @@ Foam::liftModels::TomiyamaLift::TomiyamaLift
 )
 :
     liftModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::liftModels::TomiyamaLift::~TomiyamaLift()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -68,10 +69,9 @@ Foam::tmp<Foam::volScalarField> Foam::liftModels::TomiyamaLift::Cl() const
         0.0010422*pow3(EoH) - 0.0159*sqr(EoH) - 0.0204*EoH + 0.474
     );
 
-    return
-        neg(EoH - scalar(4))*min(0.288*tanh(0.121*pair_.Re()), f)
-      + pos0(EoH - scalar(4))*neg(EoH - scalar(10.7))*f
-      + pos0(EoH - scalar(10.7))*(-0.288);
+    return neg(EoH - scalar(4))*min(0.288*tanh(0.121*pair_.Re()), f)
+        + pos0(EoH - scalar(4))*neg(EoH - scalar(10.7))*f
+        + pos0(EoH - scalar(10.7))*(-0.288);
 }
 
 

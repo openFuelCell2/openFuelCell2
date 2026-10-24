@@ -31,13 +31,15 @@ License
 Foam::wallDependentModel::wallDependentModel(const fvMesh& mesh)
 :
     mesh_(mesh)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallDependentModel::~wallDependentModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //

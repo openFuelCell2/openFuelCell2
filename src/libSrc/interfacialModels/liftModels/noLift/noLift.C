@@ -33,28 +33,25 @@ namespace Foam
 {
 namespace liftModels
 {
-    defineTypeNameAndDebug(noLift, 0);
-    addToRunTimeSelectionTable(liftModel, noLift, dictionary);
+defineTypeNameAndDebug(noLift, 0);
+addToRunTimeSelectionTable(liftModel, noLift, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::liftModels::noLift::noLift
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::liftModels::noLift::noLift(const dictionary& dict, const phasePair& pair)
 :
     liftModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::liftModels::noLift::~noLift()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "noneDWModel.H"
@@ -33,14 +17,9 @@ namespace Foam
 {
 namespace dissolvedModels
 {
-    defineTypeNameAndDebug(noneDWModel, 0);
+defineTypeNameAndDebug(noneDWModel, 0);
 
-    addToRunTimeSelectionTable
-    (
-        dissolvedModel,
-        noneDWModel,
-        dictionary
-    );
+addToRunTimeSelectionTable(dissolvedModel, noneDWModel, dictionary);
 }
 }
 
@@ -55,13 +34,15 @@ Foam::dissolvedModels::noneDWModel::noneDWModel
     dissolvedModel(mesh),
 
     dict_(dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dissolvedModels::noneDWModel::~noneDWModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -77,28 +58,19 @@ void Foam::dissolvedModels::noneDWModel::correct()
 }
 
 
-void Foam::dissolvedModels::noneDWModel::update
-(
-    const word& clName
-)
+void Foam::dissolvedModels::noneDWModel::update(const word& clName)
 {
     // nothing
 }
 
 
-void Foam::dissolvedModels::noneDWModel::mapToCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::dissolvedModels::noneDWModel::mapToCell(fuelCellSystem& fuelCell)
 {
     // nothing
 }
 
 
-void Foam::dissolvedModels::noneDWModel::mapFromCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::dissolvedModels::noneDWModel::mapFromCell(fuelCellSystem& fuelCell)
 {
     // nothing
 }
@@ -108,4 +80,6 @@ bool Foam::dissolvedModels::noneDWModel::read(const dictionary& dict)
 {
     return dict.isDict(type() + "Coeffs");
 }
+
+
 // ************************************************************************* //

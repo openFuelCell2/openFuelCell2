@@ -49,6 +49,7 @@ blendedInterfacialModel::interpolate(tmp<volScalarField> f)
     return fvc::interpolate(f);
 }
 
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
@@ -69,9 +70,9 @@ void Foam::BlendedInterfacialModel<ModelType>::correctFixedFluxBCs
         if
         (
             isA<fixedValueFvsPatchScalarField>
-            (
-                phase1_.phi()().boundaryField()[patchi]
-            )
+        (
+            phase1_.phi()().boundaryField()[patchi]
+        )
         )
         {
             fieldBf[patchi] = Zero;
@@ -81,22 +82,20 @@ void Foam::BlendedInterfacialModel<ModelType>::correctFixedFluxBCs
 
 
 template<class ModelType>
-template
-<
+template<
     class Type,
     template<class> class PatchField,
     class GeoMesh,
-    class ... Args
->
+    class... Args>
 Foam::tmp<Foam::GeometricField<Type, PatchField, GeoMesh>>
 Foam::BlendedInterfacialModel<ModelType>::evaluate
 (
-    tmp<GeometricField<Type, PatchField, GeoMesh>>
-    (ModelType::*method)(Args ...) const,
+    tmp<GeometricField<Type, PatchField, GeoMesh>> (ModelType::*method)(Args...)
+        const,
     const word& name,
     const dimensionSet& dims,
     const bool subtract,
-    Args ... args
+    Args... args
 ) const
 {
     typedef GeometricField<scalar, PatchField, GeoMesh> scalarGeoField;
@@ -106,20 +105,18 @@ Foam::BlendedInterfacialModel<ModelType>::evaluate
 
     if (model_.valid() || model1In2_.valid())
     {
-        f1 =
-            blendedInterfacialModel::interpolate<scalarGeoField>
-            (
-                blending_.f1(phase1_, phase2_)
-            );
+        f1 = blendedInterfacialModel::interpolate<scalarGeoField>
+        (
+            blending_.f1(phase1_, phase2_)
+        );
     }
 
     if (model_.valid() || model2In1_.valid())
     {
-        f2 =
-            blendedInterfacialModel::interpolate<scalarGeoField>
-            (
-                blending_.f2(phase1_, phase2_)
-            );
+        f2 = blendedInterfacialModel::interpolate<scalarGeoField>
+        (
+            blending_.f2(phase1_, phase2_)
+        );
     }
 
     tmp<typeGeoField> x
@@ -150,17 +147,17 @@ Foam::BlendedInterfacialModel<ModelType>::evaluate
                 << exit(FatalError);
         }
 
-        x.ref() += (model_().*method)(args ...)*(scalar(1) - f1() - f2());
+        x.ref() += (model_().*method)(args...)*(scalar(1) - f1() - f2());
     }
 
     if (model1In2_.valid())
     {
-        x.ref() += (model1In2_().*method)(args ...)*f1;
+        x.ref() += (model1In2_().*method)(args...)*f1;
     }
 
     if (model2In1_.valid())
     {
-        tmp<typeGeoField> dx = (model2In1_().*method)(args ...)*f2;
+        tmp<typeGeoField> dx = (model2In1_().*method)(args...)*f2;
 
         if (subtract)
         {
@@ -215,7 +212,8 @@ Foam::BlendedInterfacialModel<ModelType>::BlendedInterfacialModel
     model1In2_(model1In2),
     model2In1_(model2In1),
     correctFixedFluxBCs_(correctFixedFluxBCs)
-{}
+{
+}
 
 
 template<class ModelType>
@@ -245,38 +243,17 @@ Foam::BlendedInterfacialModel<ModelType>::BlendedInterfacialModel
 {
     if (modelTable.found(pair))
     {
-        model_.set
-        (
-            ModelType::New
-            (
-                modelTable[pair],
-                pair
-            ).ptr()
-        );
+        model_.set(ModelType::New(modelTable[pair], pair).ptr());
     }
 
     if (modelTable.found(pair1In2))
     {
-        model1In2_.set
-        (
-            ModelType::New
-            (
-                modelTable[pair1In2],
-                pair1In2
-            ).ptr()
-        );
+        model1In2_.set(ModelType::New(modelTable[pair1In2], pair1In2).ptr());
     }
 
     if (modelTable.found(pair2In1))
     {
-        model2In1_.set
-        (
-            ModelType::New
-            (
-                modelTable[pair2In1],
-                pair2In1
-            ).ptr()
-        );
+        model2In1_.set(ModelType::New(modelTable[pair2In1], pair2In1).ptr());
     }
 }
 
@@ -285,7 +262,8 @@ Foam::BlendedInterfacialModel<ModelType>::BlendedInterfacialModel
 
 template<class ModelType>
 Foam::BlendedInterfacialModel<ModelType>::~BlendedInterfacialModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -296,10 +274,7 @@ bool Foam::BlendedInterfacialModel<ModelType>::hasModel
     const class phaseModel& phase
 ) const
 {
-    return
-       &phase == &(phase1_)
-      ? model1In2_.valid()
-      : model2In1_.valid();
+    return &phase == &(phase1_) ? model1In2_.valid() : model2In1_.valid();
 }
 
 

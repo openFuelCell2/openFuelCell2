@@ -59,11 +59,9 @@ namespace aspectRatioModels
 
 class TomiyamaAspectRatio
 :
-    public VakhrushevEfremov,
-    public wallDependentModel
+    public VakhrushevEfremov, public wallDependentModel
 {
 public:
-
     //- Runtime type information
     TypeName("Tomiyama");
 
@@ -71,11 +69,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and an ordered phase pair
-        TomiyamaAspectRatio
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        TomiyamaAspectRatio(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -87,7 +81,6 @@ public:
         //- Aspect ratio
         virtual tmp<volScalarField> E() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

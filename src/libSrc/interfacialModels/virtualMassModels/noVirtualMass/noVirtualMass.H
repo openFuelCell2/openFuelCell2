@@ -55,7 +55,6 @@ class noVirtualMass
     public virtualMassModel
 {
 public:
-
     //- Runtime type information
     TypeName("none");
 
@@ -83,7 +82,6 @@ public:
         //- The virtual mass function K used in the momentum equation
         virtual tmp<volScalarField> K() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

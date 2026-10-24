@@ -1,3 +1,20 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+Description
+    Transport the drift-flux phase fraction and update the complementary
+    phase.
+
+Usage
+    Textual include fragment; use within the owning solver scope after
+    declaring its required fields and controls.
+\*---------------------------------------------------------------------------*/
+
 {
     const Time& runTime = mesh_.time();
 
@@ -24,57 +41,33 @@
 
     if (phase1_.divU().valid() && phase2_.divU().valid())
     {
-        tdgdt =
-        (
-            alpha2()
-           *phase1_.divU()()()
-          - alpha1()
-           *phase2_.divU()()()
-        );
+        tdgdt = (alpha2()*phase1_.divU()()() - alpha1()*phase2_.divU()()());
     }
     else if (phase1_.divU().valid())
     {
-        tdgdt =
-        (
-            alpha2()
-           *phase1_.divU()()()
-        );
+        tdgdt = (alpha2()*phase1_.divU()()());
     }
     else if (phase2_.divU().valid())
     {
-        tdgdt =
-        (
-          - alpha1()
-           *phase2_.divU()()()
-        );
+        tdgdt = (-alpha1()*phase2_.divU()()());
     }
 
     alpha1.correctBoundaryConditions();
 
     surfaceScalarField phir("phir", phi1 - phi2);
 
-    for (int acorr=0; acorr<nAlphaCorr; acorr++)
+    for (int acorr = 0; acorr < nAlphaCorr; acorr++)
     {
         volScalarField::Internal Sp
         (
-            IOobject
-            (
-                "Sp",
-                runTime.timeName(),
-                mesh_
-            ),
+            IOobject("Sp", runTime.timeName(), mesh_),
             mesh_,
             dimensionedScalar("Sp", dimless/dimTime, 0.0)
         );
 
         volScalarField::Internal Su
         (
-            IOobject
-            (
-                "Su",
-                runTime.timeName(),
-                mesh_
-            ),
+            IOobject("Su", runTime.timeName(), mesh_),
             // Divergence term is handled explicitly to be
             // consistent with the explicit transport solution
             fvc::div(phi_)*min(alpha1, scalar(1))
@@ -100,15 +93,10 @@
 
         surfaceScalarField alphaPhi1
         (
-            fvc::flux
+            fvc::flux(phi_, alpha1, alphaScheme)
+            + fvc::flux
             (
-                phi_,
-                alpha1,
-                alphaScheme
-            )
-          + fvc::flux
-            (
-               -fvc::flux(-phir, scalar(1) - alpha1, alpharScheme),
+                -fvc::flux(-phir, scalar(1) - alpha1, alpharScheme),
                 alpha1,
                 alpharScheme
             )
@@ -122,14 +110,21 @@
 
             if (LTS)
             {
-                trSubDeltaT =
-                    fv::localEulerDdt::localRSubDeltaT(mesh_, nAlphaSubCycles);
+                trSubDeltaT = fv::localEulerDdt::localRSubDeltaT
+                (
+                    mesh_,
+                    nAlphaSubCycles
+                );
             }
 
             for
             (
-                subCycle<volScalarField> alphaSubCycle(alpha1, nAlphaSubCycles);
-                !(++alphaSubCycle).end();
+                subCycle<volScalarField> alphaSubCycle
+            (
+                alpha1,
+                nAlphaSubCycles
+            );
+                 !(++alphaSubCycle).end();
             )
             {
                 surfaceScalarField alphaPhi10(alphaPhi1);
@@ -175,19 +170,18 @@
             phase1_.alphaPhiRef() = alphaPhi1;
         }
 
-        phase1_.alphaRhoPhiRef() =
-            fvc::interpolate(phase1_.rho())*phase1_.alphaPhi();
+        phase1_.alphaRhoPhiRef()
+            = fvc::interpolate(phase1_.rho())*phase1_.alphaPhi();
 
         phase2_.alphaPhiRef() = phi_ - phase1_.alphaPhi();
         phase2_.correctInflowOutflow(phase2_.alphaPhiRef());
-        phase2_.alphaRhoPhiRef() =
-            fvc::interpolate(phase2_.rho())*phase2_.alphaPhi();
+        phase2_.alphaRhoPhiRef()
+            = fvc::interpolate(phase2_.rho())*phase2_.alphaPhi();
 
         Info<< alpha1.name() << " volume fraction = "
             << alpha1.weightedAverage(mesh_.V()).value()
             << "  Min(alpha1) = " << min(alpha1).value()
-            << "  Max(alpha1) = " << max(alpha1).value()
-            << endl;
+            << "  Max(alpha1) = " << max(alpha1).value() << endl;
 
         // Ensure the phase-fractions are bounded
         alpha1.clamp_range(SMALL, 1);

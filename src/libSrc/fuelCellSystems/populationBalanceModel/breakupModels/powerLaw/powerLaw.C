@@ -34,12 +34,11 @@ namespace diameterModels
 {
 namespace breakupModels
 {
-    defineTypeNameAndDebug(powerLaw, 0);
-    addToRunTimeSelectionTable(breakupModel, powerLaw, dictionary);
+defineTypeNameAndDebug(powerLaw, 0);
+addToRunTimeSelectionTable(breakupModel, powerLaw, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -51,7 +50,8 @@ Foam::diameterModels::breakupModels::powerLaw::powerLaw
 :
     breakupModel(popBal, dict),
     power_(readScalar(dict.lookup("power")))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
@@ -32,13 +16,12 @@ License
 
 namespace Foam
 {
-    namespace porousZones
-    {
-        defineTypeNameAndDebug(DarcyForchheimer, 0);
-        addToRunTimeSelectionTable(porousZone, DarcyForchheimer, mesh);
-    }
+namespace porousZones
+{
+defineTypeNameAndDebug(DarcyForchheimer, 0);
+addToRunTimeSelectionTable(porousZone, DarcyForchheimer, mesh);
 }
-
+}
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -70,8 +53,7 @@ Foam::porousZones::DarcyForchheimer::DarcyForchheimer
 
     if (alphaMin_ <= 0 || alphaMin_ > 1)
     {
-        FatalErrorInFunction
-            << "alphaMin must lie in (0, 1], got " << alphaMin_
+        FatalErrorInFunction << "alphaMin must lie in (0, 1], got " << alphaMin_
             << exit(FatalError);
     }
 
@@ -82,7 +64,8 @@ Foam::porousZones::DarcyForchheimer::DarcyForchheimer
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::porousZones::DarcyForchheimer::~DarcyForchheimer()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -113,9 +96,9 @@ void Foam::porousZones::DarcyForchheimer::calcTranformModelData()
         {
             D_[zonei].resize(1);
             F_[zonei].resize(1);
-            sqrtD_[zonei].resize(1);                // S.Hess
+            sqrtD_[zonei].resize(1); // S.Hess
 
-            sqrtD_[zonei] = coordSys_.transform(sqrtDCoeff);    // S.Hess
+            sqrtD_[zonei] = coordSys_.transform(sqrtDCoeff); // S.Hess
             D_[zonei] = coordSys_.transform(darcyCoeff);
             F_[zonei] = coordSys_.transform(forchCoeff);
         }
@@ -131,10 +114,10 @@ void Foam::porousZones::DarcyForchheimer::calcTranformModelData()
             );
 
             D_[zonei] = coordSys_.transform(cc, darcyCoeff);
-             sqrtD_[zonei] = coordSys_.transform(cc, sqrtDCoeff);
+            sqrtD_[zonei] = coordSys_.transform(cc, sqrtDCoeff);
             F_[zonei] = coordSys_.transform(cc, forchCoeff);
         }
-    }                                                           // up to here
+    } // up to here
 
     if (debug && mesh_.time().outputTime())
     {
@@ -192,10 +175,7 @@ void Foam::porousZones::DarcyForchheimer::calcForce
 }
 
 
-void Foam::porousZones::DarcyForchheimer::correct
-(
-    fvVectorMatrix& UEqn
-) const
+void Foam::porousZones::DarcyForchheimer::correct(fvVectorMatrix& UEqn) const
 {
     const volVectorField& U = UEqn.psi();
     const scalarField& V = mesh_.V();
@@ -212,12 +192,7 @@ void Foam::porousZones::DarcyForchheimer::correct
     (
         new volScalarField
         (
-            IOobject
-            (
-                "alpha0",
-                mesh_.time().timeName(),
-                mesh_
-            ),
+            IOobject("alpha0", mesh_.time().timeName(), mesh_),
             mesh_,
             dimensionedScalar("0", dimless, 1.0)
         )
@@ -247,15 +222,15 @@ void Foam::porousZones::DarcyForchheimer::correct
 
         if (mesh_.foundObject<volScalarField>(muName))
         {
-            const volScalarField& mu =
-                mesh_.lookupObject<volScalarField>(muName);
+            const volScalarField& mu
+                = mesh_.lookupObject<volScalarField>(muName);
 
             apply(Udiag, Usource, V, rho, mu/alpha, U);
         }
         else
         {
-            const volScalarField& nu =
-                mesh_.lookupObject<volScalarField>(nuName);
+            const volScalarField& nu
+                = mesh_.lookupObject<volScalarField>(nuName);
 
             apply(Udiag, Usource, V, rho, rho*nu/alpha, U);
         }
@@ -264,17 +239,17 @@ void Foam::porousZones::DarcyForchheimer::correct
     {
         if (mesh_.foundObject<volScalarField>(nuName))
         {
-            const volScalarField& nu =
-                mesh_.lookupObject<volScalarField>(nuName);
+            const volScalarField& nu
+                = mesh_.lookupObject<volScalarField>(nuName);
 
             apply(Udiag, Usource, V, geometricOneField(), nu/alpha, U);
         }
         else
         {
-            const volScalarField& rho =
-                mesh_.lookupObject<volScalarField>(rhoName);
-            const volScalarField& mu =
-                mesh_.lookupObject<volScalarField>(muName);
+            const volScalarField& rho
+                = mesh_.lookupObject<volScalarField>(rhoName);
+            const volScalarField& mu
+                = mesh_.lookupObject<volScalarField>(muName);
 
             apply(Udiag, Usource, V, geometricOneField(), mu/rho/alpha, U);
         }
@@ -321,17 +296,17 @@ void Foam::porousZones::DarcyForchheimer::correct
     {
         if (mesh_.foundObject<volScalarField>(nuName))
         {
-            const volScalarField& nu =
-                mesh_.lookupObject<volScalarField>(nuName);
+            const volScalarField& nu
+                = mesh_.lookupObject<volScalarField>(nuName);
 
             apply(AU, geometricOneField(), nu, U);
         }
         else
         {
-            const volScalarField& rho =
-                mesh_.lookupObject<volScalarField>(rhoName);
-            const volScalarField& mu =
-                mesh_.lookupObject<volScalarField>(muName);
+            const volScalarField& rho
+                = mesh_.lookupObject<volScalarField>(rhoName);
+            const volScalarField& mu
+                = mesh_.lookupObject<volScalarField>(muName);
 
             apply(AU, geometricOneField(), mu/rho, U);
         }
@@ -349,9 +324,10 @@ void Foam::porousZones::DarcyForchheimer::dpcds
 
     word alphaName(IOobject::groupName(alphaName_, phaseName));
 
-    if(mesh_.foundObject<volScalarField>(alphaName))
+    if (mesh_.foundObject<volScalarField>(alphaName))
     {
-        const volScalarField& alpha = mesh_.lookupObject<volScalarField>(alphaName);
+        const volScalarField& alpha
+            = mesh_.lookupObject<volScalarField>(alphaName);
 
         forAll(cellZoneIDs_, zoneI)
         {
@@ -363,21 +339,21 @@ void Foam::porousZones::DarcyForchheimer::dpcds
             {
                 const label cellI = cells[i];
                 const label j = this->fieldIndex(i);
-                pc[cellI]=
-                    sigma_*cos(theta_)*sqrt(porosity_)*dZones[j]
-                    *(
-                        theta_ < Foam::constant::mathematical::pi/2.0
-                        ? (1.42*(1.0 - alpha[cellI]) - 2.12*pow(1.0 - alpha[cellI], 2) + 1.26*pow(1.0 - alpha[cellI], 3))
-                        : (1.42*alpha[cellI] - 2.12*pow(alpha[cellI], 2) + 1.26*pow(alpha[cellI], 3))
-                    );
+                pc[cellI] = sigma_*cos(theta_)*sqrt(porosity_)*dZones[j]
+                    *(theta_ < Foam::constant::mathematical::pi/2.0
+                           ? (1.42*(1.0 - alpha[cellI])
+                              - 2.12*pow(1.0 - alpha[cellI], 2)
+                              + 1.26*pow(1.0 - alpha[cellI], 3))
+                           : (1.42*alpha[cellI] - 2.12*pow(alpha[cellI], 2)
+                              + 1.26*pow(alpha[cellI], 3)));
 
-                dpcds[cellI] =
-                    sigma_*cos(theta_)*sqrt(porosity_)*dZones[j]
-                    *(
-                        theta_ < Foam::constant::mathematical::pi/2.0
-                        ? (-1.42 + 2.0*2.12*(1.0 - alpha[cellI]) - 3.0*1.26*pow(1.0 - alpha[cellI], 2))
-                        : (1.42 -2.0*2.12*alpha[cellI] + 3.0*1.26*pow(alpha[cellI], 2))
-                    );
+                dpcds[cellI] = sigma_*cos(theta_)*sqrt(porosity_)
+                    *dZones[j]
+                    *(theta_ < Foam::constant::mathematical::pi/2.0
+                           ? (-1.42 + 2.0*2.12*(1.0 - alpha[cellI])
+                              - 3.0*1.26*pow(1.0 - alpha[cellI], 2))
+                           : (1.42 - 2.0*2.12*alpha[cellI]
+                              + 3.0*1.26*pow(alpha[cellI], 2)));
             }
         }
     }
@@ -402,8 +378,10 @@ void Foam::porousZones::DarcyForchheimer::correctU
     const volScalarField& mu2 = mesh_.lookupObject<volScalarField>(mu2Name);
 
     //- phase saturation
-    const volScalarField& alpha1 = mesh_.lookupObject<volScalarField>(alpha1Name);
-    const volScalarField& alpha2 = mesh_.lookupObject<volScalarField>(alpha2Name);
+    const volScalarField& alpha1
+        = mesh_.lookupObject<volScalarField>(alpha1Name);
+    const volScalarField& alpha2
+        = mesh_.lookupObject<volScalarField>(alpha2Name);
 
     //- temperary velocities
     volVectorField U10 = dpcds & fvc::grad(alpha1);
@@ -432,15 +410,12 @@ void Foam::porousZones::DarcyForchheimer::correctU
             //- only update velocity in porous media
             U2[cellI] = U[cellI];
 
-            U1[cellI] = - Foam::sqr(a1)/mu1[cellI]*U10[cellI]/dZones[j]
-                        + (
-                              Foam::sqr(a2) * mu2[cellI]
-                            / Foam::sqr(a1) / mu1[cellI]
-                          ) * U[cellI];
+            U1[cellI] = -Foam::sqr(a1)/mu1[cellI]*U10[cellI]/dZones[j]
+                + (Foam::sqr(a2)*mu2[cellI]/Foam::sqr(a1)/mu1[cellI])
+                    *U[cellI];
         }
     }
 }
-
 
 
 bool Foam::porousZones::DarcyForchheimer::writeData(Ostream& os) const

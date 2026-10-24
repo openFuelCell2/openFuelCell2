@@ -63,7 +63,6 @@ class sphericalMassTransfer
 
 
 public:
-
     //- Runtime type information
     TypeName("spherical");
 
@@ -71,11 +70,7 @@ public:
     // Constructors
 
         //- Construct from components
-        sphericalMassTransfer
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        sphericalMassTransfer(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -87,7 +82,6 @@ public:
         //- The implicit mass transfer coefficient
         virtual tmp<volScalarField> K() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

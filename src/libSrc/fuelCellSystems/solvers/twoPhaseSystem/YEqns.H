@@ -1,9 +1,27 @@
-{
-    autoPtr<phaseSystem::massTransferTable>
-        massTransferPtr(this->massTransfer());
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
-    phaseSystem::massTransferTable&
-        massTransfer(massTransferPtr());
+Description
+    Solve active species equations in both phases with interphase mass-
+    transfer sources.
+
+Usage
+    Textual include fragment; use within the owning solver scope after
+    declaring its required fields and controls.
+\*---------------------------------------------------------------------------*/
+
+{
+    autoPtr<phaseSystem::massTransferTable> massTransferPtr
+    (
+        this->massTransfer()
+    );
+
+    phaseSystem::massTransferTable& massTransfer(massTransferPtr());
 
     if (!phase1_.pure())
     {
@@ -14,9 +32,7 @@
             fvScalarMatrix Y1iEqn
             (
                 phase1_.YiEqn(Y1[i])
-             ==
-               *massTransfer[Y1[i].name()]
-              + fvOptions(alpha1, rho1, Y1[i])
+                == *massTransfer[Y1[i].name()] + fvOptions(alpha1, rho1, Y1[i])
             );
 
             Y1iEqn.relax();
@@ -25,9 +41,8 @@
             Y1[i].max(SMALL);
             Y1[i].min(1.0);
 
-            Info << "Y: " << Y1[i].name() << ":"
-                 << gMin(Y1[i]) << " -> " << gMax(Y1[i])
-                 << endl;
+            Info<< "Y: " << Y1[i].name() << ":" << gMin(Y1[i]) << " -> "
+                << gMax(Y1[i]) << endl;
         }
     }
 
@@ -40,9 +55,7 @@
             fvScalarMatrix Y2iEqn
             (
                 phase2_.YiEqn(Y2[i])
-             ==
-               *massTransfer[Y2[i].name()]
-              + fvOptions(alpha2, rho2, Y2[i])
+                == *massTransfer[Y2[i].name()] + fvOptions(alpha2, rho2, Y2[i])
             );
 
             Y2iEqn.relax();
@@ -51,9 +64,8 @@
             Y2[i].max(SMALL);
             Y2[i].min(1.0);
 
-            Info << "Y: " << Y2[i].name() << ":"
-                 << gMin(Y2[i]) << " -> " << gMax(Y2[i])
-                 << endl;
+            Info<< "Y: " << Y2[i].name() << ":" << gMin(Y2[i]) << " -> "
+                << gMax(Y2[i]) << endl;
         }
     }
 }

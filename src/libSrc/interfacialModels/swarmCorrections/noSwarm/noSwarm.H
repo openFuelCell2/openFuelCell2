@@ -55,7 +55,6 @@ class noSwarm
     public swarmCorrection
 {
 public:
-
     //- Runtime type information
     TypeName("none");
 
@@ -63,11 +62,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        noSwarm
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        noSwarm(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -79,7 +74,6 @@ public:
         //- Swarm correction coefficient
         tmp<volScalarField> Cs() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

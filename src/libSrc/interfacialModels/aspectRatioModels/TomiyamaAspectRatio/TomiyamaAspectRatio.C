@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace aspectRatioModels
 {
-    defineTypeNameAndDebug(TomiyamaAspectRatio, 0);
-    addToRunTimeSelectionTable
-    (
-        aspectRatioModel,
-        TomiyamaAspectRatio,
-        dictionary
-    );
+defineTypeNameAndDebug(TomiyamaAspectRatio, 0);
+addToRunTimeSelectionTable(aspectRatioModel, TomiyamaAspectRatio, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -54,13 +48,15 @@ Foam::aspectRatioModels::TomiyamaAspectRatio::TomiyamaAspectRatio
 :
     VakhrushevEfremov(dict, pair),
     wallDependentModel(pair.phase1().mesh())
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::aspectRatioModels::TomiyamaAspectRatio::~TomiyamaAspectRatio()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -68,13 +64,8 @@ Foam::aspectRatioModels::TomiyamaAspectRatio::~TomiyamaAspectRatio()
 Foam::tmp<Foam::volScalarField>
 Foam::aspectRatioModels::TomiyamaAspectRatio::E() const
 {
-    return
-        VakhrushevEfremov::E()
-       *max
-       (
-           scalar(1) - 0.35*yWall()/pair_.dispersed().d(),
-           scalar(0.65)
-       );
+    return VakhrushevEfremov::E()
+        *max(scalar(1) - 0.35*yWall()/pair_.dispersed().d(), scalar(0.65));
 }
 
 

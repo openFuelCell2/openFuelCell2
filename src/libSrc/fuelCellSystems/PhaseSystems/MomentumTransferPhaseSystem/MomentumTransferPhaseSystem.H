@@ -47,8 +47,7 @@ SourceFiles
 namespace Foam
 {
 
-template<class modelType>
-class BlendedInterfacialModel;
+template<class modelType> class BlendedInterfacialModel;
 
 class blendingMethod;
 class dragModel;
@@ -67,75 +66,58 @@ class MomentumTransferPhaseSystem
     public BasePhaseSystem
 {
 protected:
-
     // Protected typedefs
 
-        typedef HashPtrTable
-        <
-            volScalarField,
-            phasePairKey,
-            phasePairKey::hash
-        > KdTable;
+        typedef HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>
+            KdTable;
 
-        typedef HashPtrTable
-        <
+        typedef HashPtrTable<
             surfaceScalarField,
             phasePairKey,
-            phasePairKey::hash
-        > KdfTable;
+            phasePairKey::hash>
+            KdfTable;
 
-        typedef HashPtrTable
-        <
-            volScalarField,
-            phasePairKey,
-            phasePairKey::hash
-        > VmTable;
+        typedef HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>
+            VmTable;
 
-        typedef HashPtrTable
-        <
+        typedef HashPtrTable<
             surfaceScalarField,
             phasePairKey,
-            phasePairKey::hash
-        > VmfTable;
+            phasePairKey::hash>
+            VmfTable;
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<BlendedInterfacialModel<dragModel>>,
             phasePairKey,
-            phasePairKey::hash
-        > dragModelTable;
+            phasePairKey::hash>
+            dragModelTable;
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<BlendedInterfacialModel<virtualMassModel>>,
             phasePairKey,
-            phasePairKey::hash
-        > virtualMassModelTable;
+            phasePairKey::hash>
+            virtualMassModelTable;
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<BlendedInterfacialModel<liftModel>>,
             phasePairKey,
-            phasePairKey::hash
-        > liftModelTable;
+            phasePairKey::hash>
+            liftModelTable;
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<BlendedInterfacialModel<wallLubricationModel>>,
             phasePairKey,
-            phasePairKey::hash
-        > wallLubricationModelTable;
+            phasePairKey::hash>
+            wallLubricationModelTable;
 
-        typedef HashTable
-        <
+        typedef HashTable<
             autoPtr<BlendedInterfacialModel<turbulentDispersionModel>>,
             phasePairKey,
-            phasePairKey::hash
-        > turbulentDispersionModelTable;
+            phasePairKey::hash>
+            turbulentDispersionModelTable;
 
 
 private:
-
     // Private data
 
         //- Drag coefficients
@@ -155,20 +137,20 @@ private:
 
         // Sub Models
 
-            //- Drag models
-            dragModelTable dragModels_;
+        //- Drag models
+        dragModelTable dragModels_;
 
-            //- Virtual mass models
-            virtualMassModelTable virtualMassModels_;
+        //- Virtual mass models
+        virtualMassModelTable virtualMassModels_;
 
-            //- Lift models
-            liftModelTable liftModels_;
+        //- Lift models
+        liftModelTable liftModels_;
 
-            //- Wall lubrication models
-            wallLubricationModelTable wallLubricationModels_;
+        //- Wall lubrication models
+        wallLubricationModelTable wallLubricationModels_;
 
-            //- Turbulent dispersion models
-            turbulentDispersionModelTable turbulentDispersionModels_;
+        //- Turbulent dispersion models
+        turbulentDispersionModelTable turbulentDispersionModels_;
 
 
     // Private member functions
@@ -189,7 +171,6 @@ private:
         ) const;
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -218,52 +199,37 @@ public:
         //  do not depend on phase mass/volume fluxes, and can therefore be
         //  evaluated outside the corrector loop. This includes things like
         //  lift, turbulent dispersion, and wall lubrication.
-        virtual PtrList<surfaceScalarField> phiFs
-        (
-            const PtrList<volScalarField>& rAUs
-        );
+        virtual PtrList<surfaceScalarField>
+        phiFs(const PtrList<volScalarField>& rAUs);
 
         //- As phiFs, but for the face-based algorithm
-        virtual PtrList<surfaceScalarField> phiFfs
-        (
-            const PtrList<surfaceScalarField>& rAUfs
-        );
+        virtual PtrList<surfaceScalarField>
+        phiFfs(const PtrList<surfaceScalarField>& rAUfs);
 
         //- Return the explicit drag force fluxes for the cell-based algorithm.
         //  These depend on phase mass/volume fluxes, and must therefore be
         //  evaluated inside the corrector loop.
-        virtual PtrList<surfaceScalarField> phiKdPhis
-        (
-            const PtrList<volScalarField>& rAUs
-        ) const;
+        virtual PtrList<surfaceScalarField>
+        phiKdPhis(const PtrList<volScalarField>& rAUs) const;
 
         //- As phiKdPhis, but for the face-based algorithm
-        virtual PtrList<surfaceScalarField> phiKdPhifs
-        (
-            const PtrList<surfaceScalarField>& rAUfs
-        ) const;
+        virtual PtrList<surfaceScalarField>
+        phiKdPhifs(const PtrList<surfaceScalarField>& rAUfs) const;
 
         //- Return the explicit part of the drag force for the cell-based
         //  algorithm. This is the cell-equivalent of phiKdPhis. These depend on
         //  phase velocities, and must therefore be evaluated inside the
         //  corrector loop.
-        virtual PtrList<volVectorField> KdUByAs
-        (
-            const PtrList<volScalarField>& rAUs
-        ) const;
+        virtual PtrList<volVectorField>
+        KdUByAs(const PtrList<volScalarField>& rAUs) const;
 
         //- Solve the drag system for the velocities and fluxes
-        virtual void partialElimination
-        (
-            const PtrList<volScalarField>& rAUs
-        );
+        virtual void partialElimination(const PtrList<volScalarField>& rAUs);
 
         //- As partialElimination, but for the face-based algorithm. Only solves
         //  for the fluxes.
-        virtual void partialEliminationf
-        (
-            const PtrList<surfaceScalarField>& rAUfs
-        );
+        virtual void
+        partialEliminationf(const PtrList<surfaceScalarField>& rAUfs);
 
         //- Return the flux corrections for the cell-based algorithm. These
         //  depend on phase mass/volume fluxes, and must therefore be evaluated
@@ -281,7 +247,6 @@ public:
         virtual bool read();
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
@@ -289,7 +254,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "MomentumTransferPhaseSystem.C"
+#include "MomentumTransferPhaseSystem.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

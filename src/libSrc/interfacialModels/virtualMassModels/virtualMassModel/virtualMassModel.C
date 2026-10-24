@@ -32,13 +32,12 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(virtualMassModel, 0);
-    defineBlendedInterfacialModelTypeNameAndDebug(virtualMassModel, 0);
-    defineRunTimeSelectionTable(virtualMassModel, dictionary);
+defineTypeNameAndDebug(virtualMassModel, 0);
+defineBlendedInterfacialModelTypeNameAndDebug(virtualMassModel, 0);
+defineRunTimeSelectionTable(virtualMassModel, dictionary);
 }
 
 const Foam::dimensionSet Foam::virtualMassModel::dimK(dimDensity);
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -62,13 +61,15 @@ Foam::virtualMassModel::virtualMassModel
         )
     ),
     pair_(pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::virtualMassModel::~virtualMassModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -87,8 +88,7 @@ Foam::tmp<Foam::volScalarField> Foam::virtualMassModel::K() const
 
 Foam::tmp<Foam::surfaceScalarField> Foam::virtualMassModel::Kf() const
 {
-    return
-        fvc::interpolate(pair_.dispersed())*fvc::interpolate(Ki());
+    return fvc::interpolate(pair_.dispersed())*fvc::interpolate(Ki());
 }
 
 

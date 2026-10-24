@@ -56,7 +56,6 @@ class wallLubricationModel
     public wallDependentModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -70,24 +69,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("wallLubricationModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            wallLubricationModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        wallLubricationModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
 
     // Static data members
@@ -99,11 +95,7 @@ public:
     // Constructors
 
         //- Construct from components
-        wallLubricationModel
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        wallLubricationModel(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -112,11 +104,9 @@ public:
 
     // Selectors
 
-        static autoPtr<wallLubricationModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<wallLubricationModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -130,7 +120,6 @@ public:
         //- Return face wall lubrication force
         virtual tmp<surfaceScalarField> Ff() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

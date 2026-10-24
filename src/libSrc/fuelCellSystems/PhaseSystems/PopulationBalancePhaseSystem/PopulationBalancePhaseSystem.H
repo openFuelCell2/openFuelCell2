@@ -56,7 +56,6 @@ class PopulationBalancePhaseSystem
     public BasePhaseSystem
 {
 protected:
-
     // Protected typedefs
 
         typedef HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>
@@ -79,7 +78,6 @@ protected:
 
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -108,7 +106,6 @@ public:
         virtual void solve();
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
@@ -116,7 +113,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "PopulationBalancePhaseSystem.C"
+#include "PopulationBalancePhaseSystem.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

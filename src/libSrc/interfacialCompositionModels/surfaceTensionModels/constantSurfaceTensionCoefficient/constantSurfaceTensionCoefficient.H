@@ -59,7 +59,6 @@ class constantSurfaceTensionCoefficient
 
 
 public:
-
     //- Runtime type information
     TypeName("constant");
 
@@ -84,7 +83,6 @@ public:
         //- Aspect ratio
         virtual tmp<volScalarField> sigma() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

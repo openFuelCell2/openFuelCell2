@@ -56,23 +56,22 @@ class hydrodynamic
     public coalescenceModel
 {
 public:
-
     //- Runtime type information
     TypeName("hydrodynamic");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         hydrodynamic
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~hydrodynamic()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -84,7 +83,6 @@ public:
             const label j
         );
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -74,7 +74,6 @@ class Tenneti
 
 
 public:
-
     //- Runtime type information
     TypeName("Tenneti");
 
@@ -99,7 +98,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

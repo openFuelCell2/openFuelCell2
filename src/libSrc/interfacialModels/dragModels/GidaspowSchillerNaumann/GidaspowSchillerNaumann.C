@@ -33,11 +33,10 @@ namespace Foam
 {
 namespace dragModels
 {
-    defineTypeNameAndDebug(GidaspowSchillerNaumann, 0);
-    addToRunTimeSelectionTable(dragModel, GidaspowSchillerNaumann, dictionary);
+defineTypeNameAndDebug(GidaspowSchillerNaumann, 0);
+addToRunTimeSelectionTable(dragModel, GidaspowSchillerNaumann, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -50,13 +49,15 @@ Foam::dragModels::GidaspowSchillerNaumann::GidaspowSchillerNaumann
 :
     dragModel(dict, pair, registerObject),
     residualRe_("residualRe", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dragModels::GidaspowSchillerNaumann::~GidaspowSchillerNaumann()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -74,13 +75,11 @@ Foam::dragModels::GidaspowSchillerNaumann::CdRe() const
     volScalarField CdsRe
     (
         neg(Re - 1000)*24*(1.0 + 0.15*pow(Re, 0.687))/alpha2
-      + pos0(Re - 1000)*0.44*max(Re, residualRe_)
+        + pos0(Re - 1000)*0.44*max(Re, residualRe_)
     );
 
-    return
-        CdsRe
-       *pow(alpha2, -2.65)
-       *max(pair_.continuous(), pair_.continuous().residualAlpha());
+    return CdsRe*pow(alpha2, -2.65)
+        *max(pair_.continuous(), pair_.continuous().residualAlpha());
 }
 
 

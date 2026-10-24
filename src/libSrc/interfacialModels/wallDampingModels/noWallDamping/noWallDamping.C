@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace wallDampingModels
 {
-    defineTypeNameAndDebug(noWallDamping, 0);
-    addToRunTimeSelectionTable
-    (
-        wallDampingModel,
-        noWallDamping,
-        dictionary
-    );
+defineTypeNameAndDebug(noWallDamping, 0);
+addToRunTimeSelectionTable(wallDampingModel, noWallDamping, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,19 +47,20 @@ Foam::wallDampingModels::noWallDamping::noWallDamping
 )
 :
     wallDampingModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::wallDampingModels::noWallDamping::~noWallDamping()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::volScalarField>
-Foam::wallDampingModels::noWallDamping::damp
+Foam::tmp<Foam::volScalarField> Foam::wallDampingModels::noWallDamping::damp
 (
     const tmp<volScalarField>& Cl
 ) const
@@ -75,10 +70,7 @@ Foam::wallDampingModels::noWallDamping::damp
 
 
 Foam::tmp<Foam::volVectorField>
-Foam::wallDampingModels::noWallDamping::damp
-(
-    const tmp<volVectorField>& F
-) const
+Foam::wallDampingModels::noWallDamping::damp(const tmp<volVectorField>& F) const
 {
     return F;
 }

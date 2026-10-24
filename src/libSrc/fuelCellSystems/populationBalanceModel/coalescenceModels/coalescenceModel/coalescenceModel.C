@@ -31,11 +31,10 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(coalescenceModel, 0);
-    defineRunTimeSelectionTable(coalescenceModel, dictionary);
+defineTypeNameAndDebug(coalescenceModel, 0);
+defineRunTimeSelectionTable(coalescenceModel, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
@@ -47,15 +46,12 @@ Foam::diameterModels::coalescenceModel::New
     const dictionary& dict
 )
 {
-    auto* ctorPtr =
-        dictionaryConstructorTable(type);
+    auto* ctorPtr = dictionaryConstructorTable(type);
 
     if (!ctorPtr)
     {
-        FatalErrorInFunction
-            << "Unknown coalescence model type "
-            << type << nl << nl
-            << "Valid coalescence model types : " << endl
+        FatalErrorInFunction << "Unknown coalescence model type " << type << nl
+            << nl << "Valid coalescence model types : " << endl
             << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);
     }
@@ -73,13 +69,15 @@ Foam::diameterModels::coalescenceModel::coalescenceModel
 )
 :
     popBal_(popBal)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void Foam::diameterModels::coalescenceModel::correct()
-{}
+{
+}
 
 
 // ************************************************************************* //

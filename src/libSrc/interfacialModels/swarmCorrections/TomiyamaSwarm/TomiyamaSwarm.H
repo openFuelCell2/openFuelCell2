@@ -71,7 +71,6 @@ class TomiyamaSwarm
 
 
 public:
-
     //- Runtime type information
     TypeName("Tomiyama");
 
@@ -79,11 +78,7 @@ public:
     // Constructors
 
         //- Construct from a dictionary and a phase pair
-        TomiyamaSwarm
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        TomiyamaSwarm(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -95,7 +90,6 @@ public:
         //- Swarm correction coefficient
         virtual tmp<volScalarField> Cs() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

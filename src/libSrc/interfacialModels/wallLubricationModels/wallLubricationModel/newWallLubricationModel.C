@@ -28,28 +28,24 @@ License
 
 // * * * * * * * * * * * * * * * * Selector  * * * * * * * * * * * * * * * * //
 
-Foam::autoPtr<Foam::wallLubricationModel> Foam::wallLubricationModel::New
-(
-    const dictionary& dict,
-    const phasePair& pair
-)
+Foam::autoPtr<Foam::wallLubricationModel>
+Foam::wallLubricationModel::New(const dictionary& dict, const phasePair& pair)
 {
     word wallLubricationModelType(dict.lookup("type"));
 
-    Info<< "Selecting wallLubricationModel for "
-        << pair << ": " << wallLubricationModelType << endl;
+    Info<< "Selecting wallLubricationModel for " << pair << ": "
+        << wallLubricationModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(wallLubricationModelType);
+    auto* ctorPtr = dictionaryConstructorTable(wallLubricationModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
             << "Unknown wallLubricationModelType type "
-            << wallLubricationModelType << endl << endl
+            << wallLubricationModelType << endl
+            << endl
             << "Valid wallLubricationModel types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return ctorPtr(dict, pair);

@@ -33,16 +33,15 @@ namespace Foam
 {
 namespace massTransferModels
 {
-    defineTypeNameAndDebug(sphericalMassTransfer, 0);
-    addToRunTimeSelectionTable
-    (
-        massTransferModel,
-        sphericalMassTransfer,
-        dictionary
-    );
+defineTypeNameAndDebug(sphericalMassTransfer, 0);
+addToRunTimeSelectionTable
+(
+    massTransferModel,
+    sphericalMassTransfer,
+    dictionary
+);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -54,13 +53,15 @@ Foam::massTransferModels::sphericalMassTransfer::sphericalMassTransfer
 :
     massTransferModel(dict, pair),
     Le_("Le", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::massTransferModels::sphericalMassTransfer::~sphericalMassTransfer()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

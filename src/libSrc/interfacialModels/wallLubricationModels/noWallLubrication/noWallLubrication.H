@@ -55,7 +55,6 @@ class noWallLubrication
     public wallLubricationModel
 {
 public:
-
     //- Runtime type information
     TypeName("none");
 
@@ -63,11 +62,7 @@ public:
     // Constructors
 
         //- Construct from components
-        noWallLubrication
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        noWallLubrication(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -82,7 +77,6 @@ public:
         //- Wall lubrication force
         tmp<volVectorField> F() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

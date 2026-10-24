@@ -51,7 +51,6 @@ namespace diameterModels
 class driftModel
 {
 protected:
-
     // Protected data
 
         //- Reference to the populationBalanceModel
@@ -59,77 +58,77 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("driftModel");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            driftModel,
-            dictionary,
-            (
-                const populationBalanceModel& popBal,
-                const dictionary& dict
-            ),
-            (popBal, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        driftModel,
+        dictionary,
+        (const populationBalanceModel& popBal, const dictionary& dict),
+        (popBal, dict)
+    );
 
-
-    //- Class used for the read-construction of
-    //  PtrLists of drift models
-    class iNew
-    {
-        const populationBalanceModel& popBal_;
-
-    public:
-
-        iNew(const populationBalanceModel& popBal)
-        :
-            popBal_(popBal)
-        {}
-
-        autoPtr<driftModel> operator()(Istream& is) const
+        //- Class used for the read-construction of
+        //  PtrLists of drift models
+        class iNew
         {
-            word type(is);
-            dictionary dict(is);
-            return driftModel::New(type, popBal_, dict);
-        }
-    };
+                //- Population-balance model owning this sub-model or stream factory.
+                const populationBalanceModel& popBal_;
 
+        public:
+                //- Construct a stream factory bound to its owning model.
+                iNew(const populationBalanceModel& popBal)
+                :
+                    popBal_(popBal)
+                {
+                }
 
-    // Constructor
+                //- Construct the selected model from stream data.
+                autoPtr<driftModel> operator()(Istream& is) const
+                {
+                    word type(is);
+                    dictionary dict(is);
+                    return driftModel::New(type, popBal_, dict);
+                }
+        };
 
+        // Constructor
+
+        //- Construct the model from field data and dictionary settings.
         driftModel
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
+        //- Copy the patch field with the supplied internal-field reference.
         autoPtr<driftModel> clone() const
         {
             NotImplemented;
             return autoPtr<driftModel>(nullptr);
         }
 
+        // Selector
 
-    // Selector
-
-        static autoPtr<driftModel> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<driftModel>
+        New
         (
             const word& type,
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~driftModel()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -143,13 +142,9 @@ public:
         virtual void correct();
 
         //- Add to driftRate
-        virtual void addToDriftRate
-        (
-            volScalarField& driftRate,
-            const label i
-        ) = 0;
+        virtual void addToDriftRate(volScalarField& driftRate, const label i)
+            = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

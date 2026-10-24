@@ -34,17 +34,11 @@ namespace diameterModels
 {
 namespace coalescenceModels
 {
-    defineTypeNameAndDebug(constantCoalescence, 0);
-    addToRunTimeSelectionTable
-    (
-        coalescenceModel,
-        constantCoalescence,
-        dictionary
-    );
+defineTypeNameAndDebug(constantCoalescence, 0);
+addToRunTimeSelectionTable(coalescenceModel, constantCoalescence, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -57,13 +51,13 @@ constantCoalescence
 :
     coalescenceModel(popBal, dict),
     rate_("rate", dimVolume/dimTime, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void
-Foam::diameterModels::coalescenceModels::constantCoalescence::
+void Foam::diameterModels::coalescenceModels::constantCoalescence::
 addToCoalescenceRate
 (
     volScalarField& coalescenceRate,

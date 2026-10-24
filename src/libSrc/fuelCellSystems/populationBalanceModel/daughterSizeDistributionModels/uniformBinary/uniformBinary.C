@@ -35,36 +35,33 @@ namespace diameterModels
 {
 namespace daughterSizeDistributionModels
 {
-    defineTypeNameAndDebug(uniformBinary, 0);
-    addToRunTimeSelectionTable
-    (
-        daughterSizeDistributionModel,
-        uniformBinary,
-        dictionary
-    );
+defineTypeNameAndDebug(uniformBinary, 0);
+addToRunTimeSelectionTable
+(
+    daughterSizeDistributionModel,
+    uniformBinary,
+    dictionary
+);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::diameterModels::daughterSizeDistributionModels::uniformBinary::
-uniformBinary
-(
-    const breakupModel& breakup,
-    const dictionary& dict
-)
+uniformBinary(const breakupModel& breakup, const dictionary& dict)
 :
     daughterSizeDistributionModel(breakup, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModels::daughterSizeDistributionModels::uniformBinary::
 ~uniformBinary()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -82,15 +79,16 @@ Foam::diameterModels::daughterSizeDistributionModels::uniformBinary::calcNik
 
     if (i == 0)
     {
-        return (sizeGroups[i+1]->x() - xi)/xk;
+        return (sizeGroups[i + 1]->x() - xi)/xk;
     }
     else if (i == k)
     {
-        return (xi - sizeGroups[i-1]->x())/xk;
+        return (xi - sizeGroups[i - 1]->x())/xk;
     }
     else
     {
-        return (sizeGroups[i+1]->x() - xi)/xk + (xi - sizeGroups[i-1]->x())/xk;
+        return (sizeGroups[i + 1]->x() - xi)/xk
+            + (xi - sizeGroups[i - 1]->x())/xk;
     }
 }
 

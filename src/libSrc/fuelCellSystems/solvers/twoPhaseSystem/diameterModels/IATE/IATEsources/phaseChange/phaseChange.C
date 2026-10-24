@@ -39,12 +39,11 @@ namespace diameterModels
 {
 namespace IATEsources
 {
-    defineTypeNameAndDebug(phaseChange, 0);
-    addToRunTimeSelectionTable(IATEsource, phaseChange, dictionary);
+defineTypeNameAndDebug(phaseChange, 0);
+addToRunTimeSelectionTable(IATEsource, phaseChange, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -57,7 +56,8 @@ Foam::diameterModels::IATEsources::phaseChange::phaseChange
     IATEsource(iate),
     pairName_(dict.lookup("pairName")),
     iDmdtPtr_(nullptr)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -81,9 +81,7 @@ Foam::diameterModels::IATEsources::phaseChange::R
 
     return -fvm::SuSp
     (
-        (1.0/3.0)
-       *iDmdt()
-       /(alphai()*phase().rho()()),
+        (1.0/3.0)*iDmdt()/(alphai()*phase().rho()()),
         kappai
     );
 }

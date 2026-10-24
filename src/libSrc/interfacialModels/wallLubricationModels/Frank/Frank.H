@@ -84,7 +84,6 @@ class Frank
 
 
 public:
-
     //- Runtime type information
     TypeName("Frank");
 
@@ -92,11 +91,7 @@ public:
     // Constructors
 
         //- Construct from components
-        Frank
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Frank(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -108,7 +103,6 @@ public:
         //- Return phase-intensive wall lubrication force
         tmp<volVectorField> Fi() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

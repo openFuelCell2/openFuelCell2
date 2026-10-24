@@ -30,7 +30,7 @@ Description
     populationBalanceModel class. Rate is calculated from fvOptions mass source.
 
 SourceFiles
-    constant.C
+    constantNucleation.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -66,23 +66,22 @@ class constantNucleation
 
 
 public:
-
     //- Runtime type information
     TypeName("constant");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         constantNucleation
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~constantNucleation()
-    {}
-
+    {
+    }
 
     // Member Functions
 
@@ -90,13 +89,9 @@ public:
         virtual void correct();
 
         //- Add to nucleationRate
-        virtual void addToNucleationRate
-        (
-            volScalarField& nucleationRate,
-            const label i
-        );
+        virtual void
+        addToNucleationRate(volScalarField& nucleationRate, const label i);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

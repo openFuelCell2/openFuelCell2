@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "activationOverpotentialModel.H"
@@ -38,26 +22,23 @@ Foam::activationOverpotentialModel::New
 {
     word activationOverpotentialModelType
     (
-        word(dict.lookup("type"))
-      + "<"
-      + phase1.thermo().type()
-      + ">"
+        word(dict.lookup("type")) + "<" + phase1.thermo().type() + ">"
     );
 
     Info<< "Selecting activationOverpotentialModel: "
         << activationOverpotentialModelType << endl;
 
-    auto* ctorPtr =
-        dictionaryConstructorTable(activationOverpotentialModelType);
+    auto* ctorPtr
+        = dictionaryConstructorTable(activationOverpotentialModelType);
 
     if (!ctorPtr)
     {
         FatalErrorInFunction
             << "Unknown activationOverpotentialModelType type "
-            << activationOverpotentialModelType << endl << endl
+            << activationOverpotentialModelType << endl
+            << endl
             << "Valid activationOverpotentialModelType types are : " << endl
-            << dictionaryConstructorTablePtr_->sortedToc()
-            << exit(FatalError);
+            << dictionaryConstructorTablePtr_->sortedToc() << exit(FatalError);
     }
 
     return ctorPtr(phase1, dict);

@@ -1,37 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::fluid.C
+    Foam::regionTypes::fluid
 
 Description
-    The 'fluid' region considers the fluid part, for example, channels, porous zones.
-    Temperature and thermal properties will be mapped from and mapped to the main domain.
-    All of the flow related physical processes in this region are considered in the form of phaseSystem.
+    Fluid sub-mesh coupling phase-system flow, species and reactions to the
+    main thermal mesh.
 
 SourceFiles
     fluid.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef fluid_H
@@ -64,7 +47,7 @@ class fluid
     public regionType
 {
 protected:
-        //- mesh, parent mesh
+        //- Main thermal mesh used by the sub-mesh mapping.
         const fvMesh& mesh_;
 
         //- phase type
@@ -72,45 +55,50 @@ protected:
 
 
 public:
-        TypeName("fluid");
+    //- Declare runtime type information.
+    TypeName("fluid");
 
     // Constructors
-        fluid
-        (
-            const fvMesh& mesh,
-            const word& regionName
-        );
+        //- Construct from the supplied model or field components.
+        fluid(const fvMesh& mesh, const word& regionName);
 
     //- Destructor
     virtual ~fluid();
 
     // Member Functions
+        //- Report whether this model contributes to the current calculation.
         virtual bool active() const
         {
             return true;
         }
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct();
 
+        //- Update the reciprocal local time-step field.
         virtual void setRDeltaT();
 
+        //- Solve the equations owned by this model or sub-mesh.
         virtual void solve();
 
+        //- Map sub-mesh contributions onto the main mesh.
         virtual void mapToCell(fuelCellSystem&);
 
+        //- Map main-mesh temperature into the sub-mesh fields.
         virtual void mapFromCell(fuelCellSystem&);
 
+        //- Return the phases contained in this fluid system.
         phaseSystem& phases()
         {
             return phases_();
         }
 
+        //- Return the phases contained in this fluid system.
         const phaseSystem& phases() const
         {
             return phases_();
         }
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 } // End namespace regionTypes

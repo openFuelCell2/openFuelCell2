@@ -74,7 +74,6 @@ class AntoineExtended
 
 
 public:
-
     //- Runtime type information
     TypeName("AntoineExtended");
 
@@ -102,7 +101,6 @@ public:
         //- Saturation temperature
         virtual tmp<volScalarField> Tsat(const volScalarField& p) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -38,20 +38,13 @@ License
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
-TwoResistanceHeatTransferPhaseSystem
-(
-    const fvMesh& mesh
-)
+Foam::TwoResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
+TwoResistanceHeatTransferPhaseSystem(const fvMesh& mesh)
 :
     BasePhaseSystem(mesh)
 {
-    this->generatePairsAndSubModels
-    (
-        "heatTransfer",
-        heatTransferModels_,
-        false
-    );
+    this->generatePairsAndSubModels("heatTransfer", heatTransferModels_, false);
 
     // Check that models have been specified on both sides of the interfaces
     forAllConstIter
@@ -65,16 +58,16 @@ TwoResistanceHeatTransferPhaseSystem
 
         if (!heatTransferModels_[pair].first().valid())
         {
-            FatalErrorInFunction
-                << "A heat transfer model for the " << pair.phase1().name()
-                << " side of the " << pair << " pair is not specified"
+            FatalErrorInFunction << "A heat transfer model for the "
+                << pair.phase1().name() << " side of the "
+                << pair << " pair is not specified"
                 << exit(FatalError);
         }
         if (!heatTransferModels_[pair].second().valid())
         {
-            FatalErrorInFunction
-                << "A heat transfer model for the " << pair.phase2().name()
-                << " side of the " << pair << " pair is not specified"
+            FatalErrorInFunction << "A heat transfer model for the "
+                << pair.phase2().name() << " side of the "
+                << pair << " pair is not specified"
                 << exit(FatalError);
         }
     }
@@ -122,16 +115,19 @@ TwoResistanceHeatTransferPhaseSystem
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
+Foam::TwoResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
 ~TwoResistanceHeatTransferPhaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
 Foam::autoPtr<Foam::phaseSystem::heatTransferTable>
-Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
+Foam::TwoResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
 heatTransfer() const
 {
     autoPtr<phaseSystem::heatTransferTable> eqnsPtr
@@ -160,10 +156,7 @@ heatTransfer() const
         heatTransferModelIter
     )
     {
-        const phasePair& pair
-        (
-            this->phasePairs_[heatTransferModelIter.key()]
-        );
+        const phasePair& pair(this->phasePairs_[heatTransferModelIter.key()]);
 
         const volScalarField& Tf(*Tf_[pair]);
 
@@ -176,23 +169,27 @@ heatTransfer() const
         const volScalarField KEff
         (
             Ks.first()()*Ks.second()()
-           /max
+            /max
             (
                 Ks.first()() + Ks.second()(),
                 dimensionedScalar("small", heatTransferModel::dimK, SMALL)
             )
         );
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             const phaseModel& phase = iter();
 
             const volScalarField& he(phase.thermo().he());
             const volScalarField Cpv(phase.thermo().Cpv());
 
-            *eqns[phase.name()] +=
-                Ks[iter.index()]*(Tf - phase.thermo().T())
-              + KEff/Cpv*he - fvm::Sp(KEff/Cpv, he);
+            *eqns[phase.name()] += Ks[iter.index()]*(Tf - phase.thermo().T())
+                + KEff/Cpv*he - fvm::Sp(KEff/Cpv, he);
         }
     }
 
@@ -224,19 +221,19 @@ heatTransfer() const
         const volScalarField dmdt21(posPart(dmdt));
         const volScalarField dmdt12(negPart(dmdt));
 
-        *eqns[phase1.name()] += - fvm::Sp(dmdt21, he1) + dmdt21*(K2 - K1);
+        *eqns[phase1.name()] += -fvm::Sp(dmdt21, he1) + dmdt21*(K2 - K1);
 
-        *eqns[phase2.name()] -= - fvm::Sp(dmdt12, he2) + dmdt12*(K1 - K2);
+        *eqns[phase2.name()] -= -fvm::Sp(dmdt12, he2) + dmdt12*(K1 - K2);
 
         if (this->heatTransferModels_.found(phasePairIter.key()))
         {
             const volScalarField& Tf(*Tf_[pair]);
 
-            *eqns[phase1.name()] +=
-                dmdt21*phase1.thermo().he(phase1.thermo().p(), Tf);
+            *eqns[phase1.name()]
+                += dmdt21*phase1.thermo().he(phase1.thermo().p(), Tf);
 
-            *eqns[phase2.name()] -=
-                dmdt12*phase2.thermo().he(phase2.thermo().p(), Tf);
+            *eqns[phase2.name()]
+                -= dmdt12*phase2.thermo().he(phase2.thermo().p(), Tf);
         }
         else
         {
@@ -250,7 +247,6 @@ heatTransfer() const
 }
 
 
-
 template<class BasePhaseSystem>
 Foam::autoPtr<Foam::fvScalarMatrix>
 Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
@@ -261,10 +257,7 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
 {
     const word& continuous = phaseSystem::continuous();
 
-    autoPtr<fvScalarMatrix> eqnPtr
-    (
-        new fvScalarMatrix(T, dimEnergy/dimTime)
-    );
+    autoPtr<fvScalarMatrix> eqnPtr(new fvScalarMatrix(T, dimEnergy/dimTime));
 
     const fvMesh& mesh = T.mesh();
 
@@ -276,19 +269,12 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
         heatTransferModelIter
     )
     {
-        const phasePair& pair
-        (
-            this->phasePairs_[heatTransferModelIter.key()]
-        );
+        const phasePair& pair(this->phasePairs_[heatTransferModelIter.key()]);
 
         const phaseModel& phase1 = pair.phase1();
         const phaseModel& phase2 = pair.phase2();
 
-        if 
-        (
-            phase1.name() != continuous &&
-            phase2.name() != continuous
-        )
+        if (phase1.name() != continuous && phase2.name() != continuous)
         {
             continue;
         }
@@ -304,7 +290,7 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
         const volScalarField KEff
         (
             Ks.first()()*Ks.second()()
-           /max
+            /max
             (
                 Ks.first()() + Ks.second()(),
                 dimensionedScalar("small", heatTransferModel::dimK, SMALL)
@@ -316,12 +302,7 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
 
         volScalarField KEff0
         (
-            IOobject
-            (
-                "KEff0",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("KEff0", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("KEff", heatTransferModel::dimK, 0.0)
         );
@@ -332,18 +313,16 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
             volScalarField Ks0("Ks0", KEff0*0.0);
             Ks0.rmap(Ks.first().ref(), cellMap);
 
-            eqnPtr() +=
-                Ks0*otherT - fvm::Sp(Ks0, T)
-              + KEff0*T - fvm::Sp(KEff0, T);
+            eqnPtr() += Ks0*otherT - fvm::Sp(Ks0, T) + KEff0*T
+                - fvm::Sp(KEff0, T);
         }
         else
         {
             volScalarField Ks0("Ks0", KEff0*0.0);
             Ks0.rmap(Ks.second().ref(), cellMap);
 
-            eqnPtr() +=
-                Ks0*otherT - fvm::Sp(Ks0, T)
-              + KEff0*T - fvm::Sp(KEff0, T);
+            eqnPtr() += Ks0*otherT - fvm::Sp(Ks0, T) + KEff0*T
+                - fvm::Sp(KEff0, T);
         }
     }
 
@@ -365,11 +344,7 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
         const phaseModel& phase1 = pair.phase1();
         const phaseModel& phase2 = pair.phase2();
 
-        if 
-        (
-            phase1.name() != continuous &&
-            phase2.name() != continuous
-        )
+        if (phase1.name() != continuous && phase2.name() != continuous)
         {
             continue;
         }
@@ -386,36 +361,21 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
 
         volScalarField dmdthe0
         (
-            IOobject
-            (
-                "dmdthe",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("dmdthe", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("dmdthe", dimPower/dimVol, 0.0)
         );
 
         volScalarField dmdtCp0
         (
-            IOobject
-            (
-                "dmdtCp",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("dmdtCp", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("dmdtCp", dimPower/dimTemperature, 0.0)
         );
 
         volScalarField dmdtKK0
         (
-            IOobject
-            (
-                "dmdtKK",
-                mesh.time().timeName(),
-                mesh
-            ),
+            IOobject("dmdtKK", mesh.time().timeName(), mesh),
             mesh,
             dimensionedScalar("dmdtKK", dimPower/dimVol, 0.0)
         );
@@ -426,15 +386,15 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
 
             if (phase1.name() == continuous)
             {
-                volScalarField dmdthe =
-                    dmdt21*phase1.thermo().he(phase1.thermo().p(), Tf);
+                volScalarField dmdthe
+                    = dmdt21*phase1.thermo().he(phase1.thermo().p(), Tf);
 
                 dmdthe0.rmap(dmdthe, cellMap);
             }
             else
             {
-                volScalarField dmdthe =
-                    dmdt12*phase2.thermo().he(phase2.thermo().p(), Tf);
+                volScalarField dmdthe
+                    = dmdt12*phase2.thermo().he(phase2.thermo().p(), Tf);
 
                 dmdthe0.rmap(dmdthe, cellMap);
             }
@@ -454,7 +414,6 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
                 dmdthe0.rmap(dmdthe, cellMap);
             }
         }
-
 
         if (phase1.name() == continuous)
         {
@@ -483,7 +442,8 @@ Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::heatTransfer
 
 
 template<class BasePhaseSystem>
-void Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
+void Foam::TwoResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
 correctThermo()
 {
     phaseSystem::correctThermo();
@@ -493,7 +453,8 @@ correctThermo()
 
 
 template<class BasePhaseSystem>
-void Foam::TwoResistanceHeatTransferPhaseSystem<BasePhaseSystem>::
+void Foam::TwoResistanceHeatTransferPhaseSystem<
+    BasePhaseSystem>::
 correctInterfaceThermo()
 {
     forAllConstIter
@@ -503,10 +464,7 @@ correctInterfaceThermo()
         heatTransferModelIter
     )
     {
-        const phasePair& pair
-        (
-            this->phasePairs_[heatTransferModelIter.key()]
-        );
+        const phasePair& pair(this->phasePairs_[heatTransferModelIter.key()]);
 
         const phaseModel& phase1 = pair.phase1();
         const phaseModel& phase2 = pair.phase2();
@@ -525,15 +483,9 @@ correctInterfaceThermo()
 
         const volScalarField dmdt(this->dmdt(pair));
 
-        volScalarField H1
-        (
-            this->heatTransferModels_[pair].first()->K()
-        );
+        volScalarField H1(this->heatTransferModels_[pair].first()->K());
 
-        volScalarField H2
-        (
-            this->heatTransferModels_[pair].second()->K()
-        );
+        volScalarField H2(this->heatTransferModels_[pair].second()->K());
 
         // Limit the H[12] to avoid /0
         H1.max(SMALL);
@@ -541,11 +493,9 @@ correctInterfaceThermo()
 
         Tf = (H1*T1 + H2*T2 + dmdt*L)/(H1 + H2);
 
-        Info<< "Tf." << pair.name()
-            << ": min = " << min(Tf.primitiveField())
+        Info<< "Tf." << pair.name() << ": min = " << min(Tf.primitiveField())
             << ", mean = " << average(Tf.primitiveField())
-            << ", max = " << max(Tf.primitiveField())
-            << endl;
+            << ", max = " << max(Tf.primitiveField()) << endl;
     }
 }
 

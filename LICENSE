@@ -1,3 +1,19 @@
+openFuelCell2
+Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    for original contributions and modifications made by this organization.
+
+This project is distributed under the GNU General Public License, version 3
+or (at your option) any later version (GPL-3.0-or-later).
+Existing copyright and license notices for third-party contributions remain
+applicable to those contributions.
+The notice above does not assert sole ownership of code derived from
+openFuelCell, OpenFOAM or other contributors. Retain their original copyright,
+license and warranty notices in the relevant files.
+
+The unmodified GNU General Public License version 3 text follows.
+
+-------------------------------------------------------------------------------
+
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
@@ -631,8 +647,8 @@ to attach them to the start of each source file to most effectively
 state the exclusion of warranty; and each file should have at least
 the "copyright" line and a pointer to where the full notice is found.
 
-    fuelCellFoam
-    Copyright (C) 2022  Zhang, Shidong
+    <one line to give the program's name and a brief idea of what it does.>
+    Copyright (C) <year>  <name of author>
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -652,7 +668,7 @@ Also add information on how to contact you by electronic and paper mail.
   If the program does terminal interaction, make it output a short
 notice like this when it starts in an interactive mode:
 
-    <program>  Copyright (C) 2022  Zhang, Shidong
+    <program>  Copyright (C) <year>  <name of author>
     This program comes with ABSOLUTELY NO WARRANTY; for details type `show w'.
     This is free software, and you are welcome to redistribute it
     under certain conditions; type `show c' for details.

@@ -33,16 +33,10 @@ namespace Foam
 {
 namespace aspectRatioModels
 {
-    defineTypeNameAndDebug(constantAspectRatio, 0);
-    addToRunTimeSelectionTable
-    (
-        aspectRatioModel,
-        constantAspectRatio,
-        dictionary
-    );
+defineTypeNameAndDebug(constantAspectRatio, 0);
+addToRunTimeSelectionTable(aspectRatioModel, constantAspectRatio, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -54,13 +48,15 @@ Foam::aspectRatioModels::constantAspectRatio::constantAspectRatio
 :
     aspectRatioModel(dict, pair),
     E0_("E0", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::aspectRatioModels::constantAspectRatio::~constantAspectRatio()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -70,21 +66,20 @@ Foam::aspectRatioModels::constantAspectRatio::E() const
 {
     const fvMesh& mesh(this->pair_.phase1().mesh());
 
-    return
-        tmp<volScalarField>
+    return tmp<volScalarField>
+    (
+        new volScalarField
         (
-            new volScalarField
+            IOobject
             (
-                IOobject
-                (
-                    aspectRatioModel::typeName + ":E",
-                    mesh.time().timeName(),
-                    mesh
-                ),
-                mesh,
-                E0_
-            )
-        );
+                aspectRatioModel::typeName + ":E",
+                mesh.time().timeName(),
+                mesh
+            ),
+            mesh,
+            E0_
+        )
+    );
 }
 
 

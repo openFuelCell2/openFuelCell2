@@ -57,7 +57,6 @@ class sphericalHeatTransfer
     public heatTransferModel
 {
 public:
-
     //- Runtime type information
     TypeName("spherical");
 
@@ -65,11 +64,7 @@ public:
     // Constructors
 
         //- Construct from components
-        sphericalHeatTransfer
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        sphericalHeatTransfer(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -81,7 +76,6 @@ public:
         //- The heat transfer function K used in the enthalpy equation
         tmp<volScalarField> K(const scalar residualAlpha) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -42,17 +42,11 @@ namespace Foam
 {
 namespace diameterModels
 {
-    defineTypeNameAndDebug(IATE, 0);
+defineTypeNameAndDebug(IATE, 0);
 
-    addToRunTimeSelectionTable
-    (
-        diameterModel,
-        IATE,
-        dictionary
-    );
+addToRunTimeSelectionTable(diameterModel, IATE, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -77,12 +71,7 @@ Foam::diameterModels::IATE::IATE
     ),
     dMax_("dMax", dimLength, diameterProperties_),
     dMin_("dMin", dimLength, diameterProperties_),
-    residualAlpha_
-    (
-        "residualAlpha",
-        dimless,
-        diameterProperties_
-    ),
+    residualAlpha_("residualAlpha", dimless, diameterProperties_),
     d_
     (
         IOobject
@@ -95,18 +84,16 @@ Foam::diameterModels::IATE::IATE
         ),
         dsm()
     ),
-    sources_
-    (
-        diameterProperties_.lookup("sources"),
-        IATEsource::iNew(*this)
-    )
-{}
+    sources_(diameterProperties_.lookup("sources"), IATEsource::iNew(*this))
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModels::IATE::~IATE()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -116,27 +103,22 @@ Foam::tmp<Foam::volScalarField> Foam::diameterModels::IATE::dsm() const
     return max(6/max(kappai_, 6/dMax_), dMin_);
 }
 
+
 void Foam::diameterModels::IATE::correct()
 {
     volScalarField alphaAv
     (
-        max
-        (
-            0.5*fvc::average(phase_ + phase_.oldTime()),
-            residualAlpha_
-        )
+        max(0.5*fvc::average(phase_ + phase_.oldTime()), residualAlpha_)
     );
 
     // Initialise the accumulated source term to the dilatation effect
     fvScalarMatrix R
     (
-       -fvm::SuSp
+        -fvm::SuSp
         (
             ((1.0/3.0)/alphaAv)
-           *(
-                fvc::ddt(phase_) + fvc::div(phase_.alphaPhi())
-              - phase_.continuityError()/phase_.rho()
-            ),
+            *(fvc::ddt(phase_) + fvc::div(phase_.alphaPhi())
+               - phase_.continuityError()/phase_.rho()),
             kappai_
         )
     );
@@ -153,10 +135,8 @@ void Foam::diameterModels::IATE::correct()
     fvScalarMatrix kappaiEqn
     (
         fvm::ddt(kappai_) + fvm::div(phase_.phi(), kappai_)
-      - fvm::Sp(fvc::div(phase_.phi()), kappai_)
-     ==
-        R
-      + fvOptions(kappai_)
+            - fvm::Sp(fvc::div(phase_.phi()), kappai_)
+        == R + fvOptions(kappai_)
     );
 
     kappaiEqn.relax();
@@ -182,7 +162,8 @@ bool Foam::diameterModels::IATE::read(const dictionary& phaseProperties)
     (
         diameterProperties_.lookup("sources"),
         IATEsource::iNew(*this)
-    ).transfer(sources_);
+    )
+        .transfer(sources_);
 
     return true;
 }

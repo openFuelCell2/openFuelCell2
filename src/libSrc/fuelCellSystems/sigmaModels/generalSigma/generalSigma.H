@@ -1,51 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::sigmaModels::generalSigma
 
 Description
-    Electric conductivity is defined as a temperature dependent function.
-    The percolation theory is also used.
-    \f[
-        \sigma_0 = a + b*T + c*exp(-d/T)
-    \f]
-
-    and
-
-    \f[
-        \sigma = \sigma_0 * probablity
-    \f]
-
-    where
-    \vartable
-        \sigma_0        | Electric conductivity of electron/ion [S/m]
-        probablity      | Probability calculated from percolation theory [-]
-    \endvartable
+    Temperature-dependent electrical conductivity with the configured
+    material/percolation correction.
 
 SourceFiles
     generalSigma.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef generalSigma_H
@@ -73,8 +42,11 @@ class generalSigma
         //- a, b, c, d
         //- sigma = a + b*T + c*exp(-d/T)
         scalar a_;
+        //- Coefficient b in the configured material law.
         scalar b_;
+        //- Coefficient c in the configured material law.
         scalar c_;
+        //- Coefficient d in the configured material law.
         scalar d_;
 
         //- temperature name
@@ -99,7 +71,6 @@ class generalSigma
 
 
 public:
-
     //- Runtime type information
     TypeName("generalSigma");
 
@@ -107,11 +78,7 @@ public:
     // Constructors
 
         //- Construct from components
-        generalSigma
-        (
-            const fvMesh& mesh,
-            const dictionary& sigmaDictionary
-        );
+        generalSigma(const fvMesh& mesh, const dictionary& sigmaDictionary);
 
 
     //- Destructor
@@ -123,7 +90,6 @@ public:
         //- Return the sigma as a field
         virtual void correct(volScalarField& sigmaField) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

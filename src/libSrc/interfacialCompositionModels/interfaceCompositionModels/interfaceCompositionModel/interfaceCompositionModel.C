@@ -31,10 +31,9 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(interfaceCompositionModel, 0);
-    defineRunTimeSelectionTable(interfaceCompositionModel, dictionary);
+defineTypeNameAndDebug(interfaceCompositionModel, 0);
+defineRunTimeSelectionTable(interfaceCompositionModel, dictionary);
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -46,13 +45,15 @@ Foam::interfaceCompositionModel::interfaceCompositionModel
 :
     pair_(pair),
     speciesNames_(dict.lookup("species"))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::interfaceCompositionModel::~interfaceCompositionModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -63,10 +64,7 @@ const Foam::hashedWordList& Foam::interfaceCompositionModel::species() const
 }
 
 
-bool Foam::interfaceCompositionModel::transports
-(
-    word& speciesName
-) const
+bool Foam::interfaceCompositionModel::transports(word& speciesName) const
 {
     if (this->speciesNames_.found(speciesName))
     {

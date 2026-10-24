@@ -25,17 +25,10 @@ Class
     Foam::diameterModels::IATEsources::turbulentBreakUp
 
 Description
-    Turbulence-induced break-up IATE source as defined in paper:
-
-    \verbatim
-        "Development of Interfacial Area Transport Equation"
-        Ishii, M., Kim, S. and Kelly, J.,
-        Nuclear Engineering and Technology, Vol.37 No.6 December 2005
-    \endverbatim
+    Interfacial-area source from turbulence-induced bubble break-up.
 
 SourceFiles
     turbulentBreakUp.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef turbulentBreakUp_H
@@ -62,38 +55,32 @@ class turbulentBreakUp
 {
     // Private data
 
+        //- Turbulent break-up source coefficient.
         dimensionedScalar Cti_;
+        //- Critical Weber number for turbulent bubble break-up.
         dimensionedScalar WeCr_;
 
 
 public:
-
     //- Runtime type information
     TypeName("turbulentBreakUp");
 
     // Constructors
 
-        turbulentBreakUp
-        (
-            const IATE& iate,
-            const dictionary& dict
-        );
-
+        //- Construct the model from field data and dictionary settings.
+        turbulentBreakUp(const IATE& iate, const dictionary& dict);
 
     //- Destructor
     virtual ~turbulentBreakUp()
-    {}
-
+    {
+    }
 
     // Member Functions
 
-        virtual tmp<fvScalarMatrix> R
-        (
-            const volScalarField& alphai,
-            volScalarField& kappai
-        ) const;
+        //- Return the source matrix for the transported field.
+        virtual tmp<fvScalarMatrix>
+        R(const volScalarField& alphai, volScalarField& kappai) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -57,7 +57,6 @@ class phasePair;
 class interfaceCompositionModel
 {
 protected:
-
     // Protected data
 
         //- Phase pair
@@ -68,24 +67,21 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("interfaceCompositionModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            interfaceCompositionModel,
-            dictionary,
-            (
-                const dictionary& dict,
-                const phasePair& pair
-            ),
-            (dict, pair)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        interfaceCompositionModel,
+        dictionary,
+        (const dictionary& dict, const phasePair& pair),
+        (dict, pair)
+    );
 
 
     // Constructors
@@ -104,11 +100,9 @@ public:
 
     // Selectors
 
-        static autoPtr<interfaceCompositionModel> New
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<interfaceCompositionModel>
+        New(const dictionary& dict, const phasePair& pair);
 
 
     // Member Functions
@@ -121,44 +115,26 @@ public:
 
         //- Returns whether the species is transported by the model and
         //  provides the name of the diffused species
-        bool transports
-        (
-            word& speciesName
-        ) const;
+        bool transports(word& speciesName) const;
 
         //- Interface mass fraction
-        virtual tmp<volScalarField> Yf
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const = 0;
+        virtual tmp<volScalarField>
+        Yf(const word& speciesName, const volScalarField& Tf) const = 0;
 
         //- The interface mass fraction derivative w.r.t. temperature
-        virtual tmp<volScalarField> YfPrime
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const = 0;
+        virtual tmp<volScalarField>
+        YfPrime(const word& speciesName, const volScalarField& Tf) const = 0;
 
         //- Mass fraction difference between the interface and the field
-        virtual tmp<volScalarField> dY
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const = 0;
+        virtual tmp<volScalarField>
+        dY(const word& speciesName, const volScalarField& Tf) const = 0;
 
         //- Mass diffusivity
-        virtual tmp<volScalarField> D
-        (
-            const word& speciesName
-        ) const = 0;
+        virtual tmp<volScalarField> D(const word& speciesName) const = 0;
 
         //- Latent heat
-        virtual tmp<volScalarField> L
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const = 0;
+        virtual tmp<volScalarField>
+        L(const word& speciesName, const volScalarField& Tf) const = 0;
 
         //- Add latent heat flow rate to total
         virtual void addMDotL
@@ -167,9 +143,9 @@ public:
             const volScalarField& Tf,
             volScalarField& mDotL,
             volScalarField& mDotLPrime
-        ) const = 0;
+        ) const
+            = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

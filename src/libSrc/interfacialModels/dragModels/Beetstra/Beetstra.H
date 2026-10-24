@@ -72,7 +72,6 @@ class Beetstra
 
 
 public:
-
     //- Runtime type information
     TypeName("Beetstra");
 
@@ -97,7 +96,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

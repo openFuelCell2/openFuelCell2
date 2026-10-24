@@ -35,17 +35,15 @@ namespace diameterModels
 {
 namespace IATEsources
 {
-    defineTypeNameAndDebug(randomCoalescence, 0);
-    addToRunTimeSelectionTable(IATEsource, randomCoalescence, dictionary);
+defineTypeNameAndDebug(randomCoalescence, 0);
+addToRunTimeSelectionTable(IATEsource, randomCoalescence, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::diameterModels::IATEsources::randomCoalescence::
-randomCoalescence
+Foam::diameterModels::IATEsources::randomCoalescence::randomCoalescence
 (
     const IATE& iate,
     const dictionary& dict
@@ -55,7 +53,8 @@ randomCoalescence
     Crc_("Crc", dimless, dict),
     C_("C", dimless, dict),
     alphaMax_("alphaMax", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -92,12 +91,14 @@ Foam::diameterModels::IATEsources::randomCoalescence::R
         {
             const scalar cbrtAlphaMaxMAlpha = cbrtAlphaMax - cbrt(alpha[celli]);
 
-            R[celli] =
-                12*phi()*kappai[celli]*alpha[celli]
-               *Crc
-               *Ut[celli]
-               *(1 - exp(-C*cbrt(alpha[celli]*alphaMax)/cbrtAlphaMaxMAlpha))
-               /(cbrtAlphaMax*cbrtAlphaMaxMAlpha);
+            R[celli] = 12*phi()*kappai[celli]*alpha[celli]*Crc
+                *Ut[celli]
+                *(1
+                   - exp
+                   (
+                       -C*cbrt(alpha[celli]*alphaMax)/cbrtAlphaMaxMAlpha
+                   ))
+                /(cbrtAlphaMax*cbrtAlphaMaxMAlpha);
         }
     }
 

@@ -83,9 +83,9 @@ Foam::PhaseTransferPhaseSystem<BasePhaseSystem>::PhaseTransferPhaseSystem
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::PhaseTransferPhaseSystem<BasePhaseSystem>::
-~PhaseTransferPhaseSystem()
-{}
+Foam::PhaseTransferPhaseSystem<BasePhaseSystem>::~PhaseTransferPhaseSystem()
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -107,13 +107,18 @@ Foam::PhaseTransferPhaseSystem<BasePhaseSystem>::dmdts() const
 {
     PtrList<volScalarField> dmdts(BasePhaseSystem::dmdts());
 
-    forAllConstIter(rDmdtTable, rDmdt_, rDmdtIter)
+    forAllConstIter
+    (
+        rDmdtTable,
+        rDmdt_,
+        rDmdtIter
+    )
     {
         const phasePair& pair = this->phasePairs_[rDmdtIter.key()];
         const volScalarField& rDmdt = *rDmdtIter();
 
         this->addField(pair.phase1(), "dmdt", rDmdt, dmdts);
-        this->addField(pair.phase2(), "dmdt", - rDmdt, dmdts);
+        this->addField(pair.phase2(), "dmdt", -rDmdt, dmdts);
     }
 
     return dmdts;
@@ -172,25 +177,19 @@ Foam::PhaseTransferPhaseSystem<BasePhaseSystem>::massTransfer() const
 
         forAll(Yi, i)
         {
-            const word name
-            (
-                IOobject::groupName(Yi[i].member(), phase.name())
-            );
+            const word name(IOobject::groupName(Yi[i].member(), phase.name()));
 
             const word otherName
             (
                 IOobject::groupName(Yi[i].member(), otherPhase.name())
             );
 
-            *eqns[name] +=
-                dmdt21*eqns[otherName]->psi()
-              + fvm::Sp(dmdt12, eqns[name]->psi());
+            *eqns[name] += dmdt21*eqns[otherName]->psi()
+                + fvm::Sp(dmdt12, eqns[name]->psi());
 
-            *eqns[otherName] -=
-                dmdt12*eqns[name]->psi()
-              + fvm::Sp(dmdt21, eqns[otherName]->psi());
+            *eqns[otherName] -= dmdt12*eqns[name]->psi()
+                + fvm::Sp(dmdt21, eqns[otherName]->psi());
         }
-
     }
 
     return eqnsPtr;
@@ -209,8 +208,8 @@ void Foam::PhaseTransferPhaseSystem<BasePhaseSystem>::correct()
         phaseTransferModelIter
     )
     {
-        *rDmdt_[phaseTransferModelIter.key()] =
-            dimensionedScalar("zero", dimDensity/dimTime, 0);
+        *rDmdt_[phaseTransferModelIter.key()]
+            = dimensionedScalar("zero", dimDensity/dimTime, 0);
     }
 
     forAllConstIter
@@ -220,8 +219,8 @@ void Foam::PhaseTransferPhaseSystem<BasePhaseSystem>::correct()
         phaseTransferModelIter
     )
     {
-        *rDmdt_[phaseTransferModelIter.key()] +=
-            phaseTransferModelIter()->dmdt();
+        *rDmdt_[phaseTransferModelIter.key()]
+            += phaseTransferModelIter()->dmdt();
     }
 }
 

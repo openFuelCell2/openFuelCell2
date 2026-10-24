@@ -69,11 +69,9 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::wDmdt
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::
-ThermalPhaseChangePhaseSystem
-(
-    const fvMesh& mesh
-)
+Foam::ThermalPhaseChangePhaseSystem<
+    BasePhaseSystem>::
+ThermalPhaseChangePhaseSystem(const fvMesh& mesh)
 :
     BasePhaseSystem(mesh),
     volatile_(this->template lookupOrDefault<word>("volatile", "none")),
@@ -161,9 +159,11 @@ ThermalPhaseChangePhaseSystem
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseSystem>
-Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::
+Foam::ThermalPhaseChangePhaseSystem<
+    BasePhaseSystem>::
 ~ThermalPhaseChangePhaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -193,22 +193,32 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::dmdts() const
 {
     PtrList<volScalarField> dmdts(BasePhaseSystem::dmdts());
 
-    forAllConstIter(iDmdtTable, iDmdt_, iDmdtIter)
+    forAllConstIter
+    (
+        iDmdtTable,
+        iDmdt_,
+        iDmdtIter
+    )
     {
         const phasePair& pair = this->phasePairs_[iDmdtIter.key()];
         const volScalarField& iDmdt = *iDmdtIter();
 
         this->addField(pair.phase1(), "dmdt", iDmdt, dmdts);
-        this->addField(pair.phase2(), "dmdt", - iDmdt, dmdts);
+        this->addField(pair.phase2(), "dmdt", -iDmdt, dmdts);
     }
 
-    forAllConstIter(wDmdtTable, wDmdt_, wDmdtIter)
+    forAllConstIter
+    (
+        wDmdtTable,
+        wDmdt_,
+        wDmdtIter
+    )
     {
         const phasePair& pair = this->phasePairs_[wDmdtIter.key()];
         const volScalarField& wDmdt = *wDmdtIter();
 
         this->addField(pair.phase1(), "dmdt", wDmdt, dmdts);
-        this->addField(pair.phase2(), "dmdt", - wDmdt, dmdts);
+        this->addField(pair.phase2(), "dmdt", -wDmdt, dmdts);
     }
 
     return dmdts;
@@ -219,8 +229,8 @@ template<class BasePhaseSystem>
 Foam::autoPtr<Foam::phaseSystem::heatTransferTable>
 Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::heatTransfer() const
 {
-    autoPtr<phaseSystem::heatTransferTable> eqnsPtr =
-        BasePhaseSystem::heatTransfer();
+    autoPtr<phaseSystem::heatTransferTable> eqnsPtr
+        = BasePhaseSystem::heatTransfer();
 
     phaseSystem::heatTransferTable& eqns = eqnsPtr();
 
@@ -253,7 +263,6 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::heatTransfer() const
 }
 
 
-
 template<class BasePhaseSystem>
 Foam::autoPtr<Foam::fvScalarMatrix>
 Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::heatTransfer
@@ -262,8 +271,7 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::heatTransfer
     const labelList& cellMap
 ) const
 {
-    autoPtr<fvScalarMatrix> eqnPtr =
-        BasePhaseSystem::heatTransfer(T, cellMap);
+    autoPtr<fvScalarMatrix> eqnPtr = BasePhaseSystem::heatTransfer(T, cellMap);
 
     const word& continuous = this->continuous();
 
@@ -279,10 +287,10 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::heatTransfer
         {
             const phasePair& pair(phasePairIter());
 
-            if 
+            if
             (
-                pair.phase1().name() != continuous ||
-                pair.phase2().name() != continuous
+                pair.phase1().name() != continuous
+             || pair.phase2().name() != continuous
             )
             {
                 continue;
@@ -297,12 +305,7 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::heatTransfer
 
             volScalarField wMDotL
             (
-                IOobject
-                (
-                    "wMDotL",
-                    T.mesh().time().timeName(),
-                    T.mesh()
-                ),
+                IOobject("wMDotL", T.mesh().time().timeName(), T.mesh()),
                 T.mesh(),
                 dimensionedScalar("wMDotL", dimEnergy/dimTime, 0.0)
             );
@@ -334,8 +337,8 @@ template<class BasePhaseSystem>
 Foam::autoPtr<Foam::phaseSystem::massTransferTable>
 Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::massTransfer() const
 {
-    autoPtr<phaseSystem::massTransferTable> eqnsPtr =
-        BasePhaseSystem::massTransfer();
+    autoPtr<phaseSystem::massTransferTable> eqnsPtr
+        = BasePhaseSystem::massTransfer();
 
     phaseSystem::massTransferTable& eqns = eqnsPtr();
 
@@ -365,10 +368,7 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::massTransfer() const
                 continue;
             }
 
-            const word name
-            (
-                IOobject::groupName(volatile_, phase.name())
-            );
+            const word name(IOobject::groupName(volatile_, phase.name()));
 
             const word otherName
             (
@@ -390,8 +390,9 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::massTransfer() const
 
 
 template<class BasePhaseSystem>
-void
-Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
+void Foam::ThermalPhaseChangePhaseSystem<
+    BasePhaseSystem>::
+correctInterfaceThermo()
 {
     typedef compressible::alphatPhaseChangeWallFunctionFvPatchScalarField
         alphatPhaseChangeWallFunction;
@@ -403,10 +404,7 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
         heatTransferModelIter
     )
     {
-        const phasePair& pair
-        (
-            this->phasePairs_[heatTransferModelIter.key()]
-        );
+        const phasePair& pair(this->phasePairs_[heatTransferModelIter.key()]);
 
         const phaseModel& phase1 = pair.phase1();
         const phaseModel& phase2 = pair.phase2();
@@ -426,7 +424,7 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
         volScalarField L
         (
             (neg0(iDmdt)*hef2 + pos(iDmdt)*he2)
-          - (pos0(iDmdt)*hef1 + neg(iDmdt)*he1)
+            - (pos0(iDmdt)*hef1 + neg(iDmdt)*he1)
         );
 
         volScalarField iDmdtNew(iDmdt);
@@ -454,11 +452,9 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
 
         Tf = (H1*T1 + H2*T2 + iDmdtNew*L)/(H1 + H2);
 
-        Info<< "Tf." << pair.name()
-            << ": min = " << min(Tf.primitiveField())
+        Info<< "Tf." << pair.name() << ": min = " << min(Tf.primitiveField())
             << ", mean = " << average(Tf.primitiveField())
-            << ", max = " << max(Tf.primitiveField())
-            << endl;
+            << ", max = " << max(Tf.primitiveField()) << endl;
 
         scalar iDmdtRelax(this->mesh().fieldRelaxationFactor("iDmdt"));
         iDmdt = (1 - iDmdtRelax)*iDmdt + iDmdtRelax*iDmdtNew;
@@ -480,7 +476,12 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
 
         bool wallBoilingActive = false;
 
-        forAllConstIter(phasePair, pair, iter)
+        forAllConstIter
+        (
+            phasePair,
+            pair,
+            iter
+        )
         {
             const phaseModel& phase = iter();
             const phaseModel& otherPhase = iter.otherPhase();
@@ -488,15 +489,15 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
             if
             (
                 phase.mesh().foundObject<volScalarField>
-                (
-                    "alphat." +  phase.name()
-                )
+            (
+                "alphat." + phase.name()
+            )
             )
             {
-                const volScalarField& alphat =
-                    phase.mesh().lookupObject<volScalarField>
+                const volScalarField& alphat
+                    = phase.mesh().lookupObject<volScalarField>
                     (
-                        "alphat." +  phase.name()
+                        "alphat." + phase.name()
                     );
 
                 const fvPatchList& patches = this->mesh().boundary();
@@ -507,13 +508,13 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
                     if
                     (
                         isA<alphatPhaseChangeWallFunction>
-                        (
-                            alphat.boundaryField()[patchi]
-                        )
+                    (
+                        alphat.boundaryField()[patchi]
+                    )
                     )
                     {
-                        const alphatPhaseChangeWallFunction& PCpatch =
-                            refCast<const alphatPhaseChangeWallFunction>
+                        const alphatPhaseChangeWallFunction& PCpatch
+                            = refCast<const alphatPhaseChangeWallFunction>
                             (
                                 alphat.boundaryField()[patchi]
                             );
@@ -524,20 +525,15 @@ Foam::ThermalPhaseChangePhaseSystem<BasePhaseSystem>::correctInterfaceThermo()
                         {
                             wallBoilingActive = true;
 
-                            const scalarField& patchDmdt =
-                                PCpatch.dmdt(key);
-                            const scalarField& patchMDotL =
-                                PCpatch.mDotL(key);
+                            const scalarField& patchDmdt = PCpatch.dmdt(key);
+                            const scalarField& patchMDotL = PCpatch.mDotL(key);
 
-                            const scalar sign
-                            (
-                                Pair<word>::compare(pair, key)
-                            );
+                            const scalar sign(Pair<word>::compare(pair, key));
 
                             forAll(patchDmdt, facei)
                             {
-                                const label faceCelli =
-                                    currPatch.faceCells()[facei];
+                                const label faceCelli
+                                    = currPatch.faceCells()[facei];
                                 wDmdt[faceCelli] -= sign*patchDmdt[facei];
                                 wMDotL[faceCelli] -= sign*patchMDotL[facei];
                             }

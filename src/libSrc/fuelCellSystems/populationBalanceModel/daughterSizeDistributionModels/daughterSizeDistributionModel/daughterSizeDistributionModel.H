@@ -54,7 +54,6 @@ class breakupModel;
 class daughterSizeDistributionModel
 {
 protected:
-
     // Protected data
 
         //- Reference to the breakupModel
@@ -65,28 +64,26 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("daughterSizeDistributionModel");
 
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            daughterSizeDistributionModel,
-            dictionary,
-            (
-                const breakupModel& breakup,
-                const dictionary& dict
-            ),
-            (breakup, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        daughterSizeDistributionModel,
+        dictionary,
+        (const breakupModel& breakup, const dictionary& dict),
+        (breakup, dict)
+    );
 
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         daughterSizeDistributionModel
         (
             const breakupModel& breakup,
@@ -100,11 +97,9 @@ public:
 
     // Selectors
 
-        static autoPtr<daughterSizeDistributionModel> New
-        (
-            const breakupModel& breakup,
-            const dictionary& dict
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<daughterSizeDistributionModel>
+        New(const breakupModel& breakup, const dictionary& dict);
 
 
     // Member Functions
@@ -118,13 +113,9 @@ public:
 
         //- Calculate and return total number of particles assigned to class i
         //  when a particle of class k breaks
-        virtual dimensionedScalar calcNik
-        (
-            const label i,
-            const label k
-        ) const = 0;
+        virtual dimensionedScalar calcNik(const label i, const label k) const
+            = 0;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -58,7 +58,6 @@ class SyamlalOBrien
     public dragModel
 {
 public:
-
     //- Runtime type information
     TypeName("SyamlalOBrien");
 
@@ -83,7 +82,6 @@ public:
         //- Drag coefficient
         virtual tmp<volScalarField> CdRe() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

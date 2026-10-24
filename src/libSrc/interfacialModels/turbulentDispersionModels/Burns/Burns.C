@@ -36,16 +36,10 @@ namespace Foam
 {
 namespace turbulentDispersionModels
 {
-    defineTypeNameAndDebug(Burns, 0);
-    addToRunTimeSelectionTable
-    (
-        turbulentDispersionModel,
-        Burns,
-        dictionary
-    );
+defineTypeNameAndDebug(Burns, 0);
+addToRunTimeSelectionTable(turbulentDispersionModel, Burns, dictionary);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -67,13 +61,15 @@ Foam::turbulentDispersionModels::Burns::Burns
             pair_.dispersed().residualAlpha().value()
         )
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::turbulentDispersionModels::Burns::~Burns()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -82,27 +78,16 @@ Foam::tmp<Foam::volScalarField>
 Foam::turbulentDispersionModels::Burns::D() const
 {
     const fvMesh& mesh(pair_.phase1().mesh());
-    const dragModel& drag =
-        mesh.lookupObject<dragModel>
-        (
-            IOobject::groupName(dragModel::typeName, pair_.name())
-        );
+    const dragModel& drag = mesh.lookupObject<dragModel>
+    (
+        IOobject::groupName(dragModel::typeName, pair_.name())
+    );
 
-    return
-        0.75
-       *drag.CdRe()
-       *pair_.continuous().nu()
-       *continuousTurbulence().nut()
-       /(
-            sigma_
-           *sqr(pair_.dispersed().d())
-        )
-       *pair_.continuous().rho()
-       *pair_.dispersed()
-       *(
-           1.0/max(pair_.dispersed(), residualAlpha_)
-         + 1.0/max(pair_.continuous(), residualAlpha_)
-        );
+    return 0.75*drag.CdRe()*pair_.continuous().nu()
+        *continuousTurbulence().nut()/(sigma_*sqr(pair_.dispersed().d()))
+        *pair_.continuous().rho()*pair_.dispersed()
+        *(1.0/max(pair_.dispersed(), residualAlpha_)
+           + 1.0/max(pair_.continuous(), residualAlpha_));
 }
 
 

@@ -35,17 +35,15 @@ namespace diameterModels
 {
 namespace IATEsources
 {
-    defineTypeNameAndDebug(turbulentBreakUp, 0);
-    addToRunTimeSelectionTable(IATEsource, turbulentBreakUp, dictionary);
+defineTypeNameAndDebug(turbulentBreakUp, 0);
+addToRunTimeSelectionTable(IATEsource, turbulentBreakUp, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::diameterModels::IATEsources::turbulentBreakUp::
-turbulentBreakUp
+Foam::diameterModels::IATEsources::turbulentBreakUp::turbulentBreakUp
 (
     const IATE& iate,
     const dictionary& dict
@@ -54,7 +52,8 @@ turbulentBreakUp
     IATEsource(iate),
     Cti_("Cti", dimless, dict),
     WeCr_("WeCr", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -87,8 +86,8 @@ Foam::diameterModels::IATEsources::turbulentBreakUp::R
     {
         if (We[celli] > WeCr)
         {
-            R[celli] =
-               2*Cti*Ut[celli]*sqrt(1 - WeCr/We[celli])*exp(-WeCr/We[celli]);
+            R[celli] = 2*Cti*Ut[celli]*sqrt(1 - WeCr/We[celli])
+                *exp(-WeCr/We[celli]);
         }
     }
 

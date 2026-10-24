@@ -32,8 +32,8 @@ namespace Foam
 {
 namespace saturationModels
 {
-    defineTypeNameAndDebug(ArdenBuck, 0);
-    addToRunTimeSelectionTable(saturationModel, ArdenBuck, dictionary);
+defineTypeNameAndDebug(ArdenBuck, 0);
+addToRunTimeSelectionTable(saturationModel, ArdenBuck, dictionary);
 }
 }
 
@@ -46,10 +46,7 @@ static const Foam::dimensionedScalar D("", Foam::dimTemperature, 257.14);
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::ArdenBuck::xByTC
-(
-    const volScalarField& TC
-) const
+Foam::saturationModels::ArdenBuck::xByTC(const volScalarField& TC) const
 {
     return (B - TC/C)/(D + TC);
 }
@@ -64,22 +61,21 @@ Foam::saturationModels::ArdenBuck::ArdenBuck
 )
 :
     saturationModel(db)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::saturationModels::ArdenBuck::~ArdenBuck()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::ArdenBuck::pSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::ArdenBuck::pSat(const volScalarField& T) const
 {
     volScalarField TC(T - zeroC);
 
@@ -88,10 +84,7 @@ Foam::saturationModels::ArdenBuck::pSat
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::ArdenBuck::pSatPrime
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::ArdenBuck::pSatPrime(const volScalarField& T) const
 {
     volScalarField TC(T - zeroC);
 
@@ -102,10 +95,7 @@ Foam::saturationModels::ArdenBuck::pSatPrime
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::ArdenBuck::lnPSat
-(
-    const volScalarField& T
-) const
+Foam::saturationModels::ArdenBuck::lnPSat(const volScalarField& T) const
 {
     volScalarField TC(T - zeroC);
 
@@ -114,10 +104,7 @@ Foam::saturationModels::ArdenBuck::lnPSat
 
 
 Foam::tmp<Foam::volScalarField>
-Foam::saturationModels::ArdenBuck::Tsat
-(
-    const volScalarField& p
-) const
+Foam::saturationModels::ArdenBuck::Tsat(const volScalarField& p) const
 {
     NotImplemented;
 

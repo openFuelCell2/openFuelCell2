@@ -37,12 +37,11 @@ namespace diameterModels
 {
 namespace driftModels
 {
-    defineTypeNameAndDebug(densityChangeDrift, 0);
-    addToRunTimeSelectionTable(driftModel, densityChangeDrift, dictionary);
+defineTypeNameAndDebug(densityChangeDrift, 0);
+addToRunTimeSelectionTable(driftModel, densityChangeDrift, dictionary);
 }
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,7 +52,8 @@ Foam::diameterModels::driftModels::densityChangeDrift::densityChangeDrift
 )
 :
     driftModel(popBal, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -68,8 +68,8 @@ void Foam::diameterModels::driftModels::densityChangeDrift::addToDriftRate
     const sizeGroup& fi = *popBal_.sizeGroups()[i];
     volScalarField& rho = const_cast<volScalarField&>(fi.phase().rho()());
 
-    driftRate -= (fvc::ddt(rho) + (fvc::grad(rho)&popBal_.U()))
-       *popBal_.sizeGroups()[i]->x()/rho;
+    driftRate -= (fvc::ddt(rho) + (fvc::grad(rho) & popBal_.U()))
+        *popBal_.sizeGroups()[i]->x()/rho;
 }
 
 

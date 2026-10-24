@@ -29,7 +29,6 @@ Description
 
 SourceFiles
     phaseChange.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef phaseChange_H
@@ -63,34 +62,26 @@ class phaseChange
         mutable const volScalarField* iDmdtPtr_;
 
 public:
-
     //- Runtime type information
     TypeName("phaseChange");
 
 
     // Constructors
 
-        phaseChange
-        (
-            const IATE& iate,
-            const dictionary& dict
-        );
-
+        //- Construct the model from field data and dictionary settings.
+        phaseChange(const IATE& iate, const dictionary& dict);
 
     //- Destructor
     virtual ~phaseChange()
-    {}
-
+    {
+    }
 
     // Member Functions
 
-        virtual tmp<fvScalarMatrix> R
-        (
-            const volScalarField& alphai,
-            volScalarField& kappai
-        ) const;
+        //- Return the source matrix for the transported field.
+        virtual tmp<fvScalarMatrix>
+        R(const volScalarField& alphai, volScalarField& kappai) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

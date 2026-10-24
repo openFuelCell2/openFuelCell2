@@ -62,7 +62,6 @@ class constantTurbulentDispersionCoefficient
 
 
 public:
-
     //- Runtime type information
     TypeName("constantCoefficient");
 
@@ -87,7 +86,6 @@ public:
         //  multiplying the gradient of the phase-fraction
         virtual tmp<volScalarField> D() const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

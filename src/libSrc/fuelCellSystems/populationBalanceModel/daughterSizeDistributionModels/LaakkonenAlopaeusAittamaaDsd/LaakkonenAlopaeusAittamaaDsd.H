@@ -70,7 +70,7 @@ Usage
     \endtable
 
 SourceFiles
-    LaakkonenAlopaeusAittamaaBinaryBreakup.C
+    LaakkonenAlopaeusAittamaaDsd.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -97,13 +97,13 @@ class LaakkonenAlopaeusAittamaaDsd
     public daughterSizeDistributionModel
 {
 public:
-
     //- Runtime type information
     TypeName("LaakkonenAlopaeusAittamaa");
 
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         LaakkonenAlopaeusAittamaaDsd
         (
             const breakupModel& breakup,
@@ -121,7 +121,6 @@ public:
         //  of class k breaks
         virtual dimensionedScalar calcNik(const label i, const label k) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

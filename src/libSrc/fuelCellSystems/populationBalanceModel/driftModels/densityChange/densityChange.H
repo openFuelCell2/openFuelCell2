@@ -55,34 +55,28 @@ class densityChangeDrift
     public driftModel
 {
 public:
-
     //- Runtime type information
     TypeName("densityChange");
 
-    // Constructor
+        // Constructor
 
+        //- Construct the model from field data and dictionary settings.
         densityChangeDrift
         (
             const populationBalanceModel& popBal,
             const dictionary& dict
         );
 
-
     //- Destructor
     virtual ~densityChangeDrift()
-    {}
-
+    {
+    }
 
     // Member Functions
 
         //- Add to driftRate
-        virtual void addToDriftRate
-        (
-            volScalarField& driftRate,
-            const label i
-        );
+        virtual void addToDriftRate(volScalarField& driftRate, const label i);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

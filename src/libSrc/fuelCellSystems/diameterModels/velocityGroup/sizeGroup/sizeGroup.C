@@ -71,16 +71,12 @@ Foam::diameterModels::sizeGroup::sizeGroup
     {
         typedef mixedFvPatchField<scalar> mixedFvPatchScalarField;
 
-        if
-        (
-            isA<mixedFvPatchScalarField>(this->boundaryFieldRef()[patchi])
-        )
+        if (isA<mixedFvPatchScalarField>(this->boundaryFieldRef()[patchi]))
         {
-            mixedFvPatchScalarField& f =
-                refCast<mixedFvPatchScalarField>
-                (
-                    this->boundaryFieldRef()[patchi]
-                );
+            mixedFvPatchScalarField& f = refCast<mixedFvPatchScalarField>
+            (
+                this->boundaryFieldRef()[patchi]
+            );
 
             f.refValue() = value_;
         }
@@ -91,7 +87,8 @@ Foam::diameterModels::sizeGroup::sizeGroup
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModels::sizeGroup::~sizeGroup()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

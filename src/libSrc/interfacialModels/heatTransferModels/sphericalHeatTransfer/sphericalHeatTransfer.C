@@ -33,16 +33,15 @@ namespace Foam
 {
 namespace heatTransferModels
 {
-    defineTypeNameAndDebug(sphericalHeatTransfer, 0);
-    addToRunTimeSelectionTable
-    (
-        heatTransferModel,
-        sphericalHeatTransfer,
-        dictionary
-    );
+defineTypeNameAndDebug(sphericalHeatTransfer, 0);
+addToRunTimeSelectionTable
+(
+    heatTransferModel,
+    sphericalHeatTransfer,
+    dictionary
+);
 }
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -53,13 +52,15 @@ Foam::heatTransferModels::sphericalHeatTransfer::sphericalHeatTransfer
 )
 :
     heatTransferModel(dict, pair)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::heatTransferModels::sphericalHeatTransfer::~sphericalHeatTransfer()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -70,11 +71,8 @@ Foam::heatTransferModels::sphericalHeatTransfer::K
     const scalar residualAlpha
 ) const
 {
-    return
-        60.0
-       *max(pair_.dispersed(), residualAlpha)
-       *pair_.continuous().kappa()
-       /sqr(pair_.dispersed().d());
+    return 60.0*max(pair_.dispersed(), residualAlpha)
+        *pair_.continuous().kappa()/sqr(pair_.dispersed().d());
 }
 
 
