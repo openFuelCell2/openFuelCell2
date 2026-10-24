@@ -1,42 +1,26 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::Constant.C
+    Foam::activationOverpotentialModels::Constant
 
 Description
-    This is a simplified expression by assuming a constant value.
-    It is not tested. Be careful.
+    Prescribed volumetric electrochemical current source. Intended for
+    controlled model checks; it is not a calibrated electrode-kinetics law.
 
 SourceFiles
     Constant.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef Constant_H
 #define Constant_H
 
-#include "ActivationOverpotentialModel.H"
+#include "ActivationOverpotentialModelTemplate.H"
 #include "dimensionedScalar.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -57,9 +41,9 @@ class Constant
 :
     public ActivationOverpotentialModel<Thermo>
 {
-    //- Constant values
-    //- A/m3
-    dimensionedScalar jj_;
+        //- Constant values
+        //- A/m3
+        dimensionedScalar jj_;
 
 public:
     //- Runtime type information
@@ -67,28 +51,27 @@ public:
 
     // Constructors
 
-    Constant
-    (
-        const phaseModel& phase,
-        const dictionary& dict
-    );
+        //- Construct the model from field data and dictionary settings.
+        Constant(const phaseModel& phase, const dictionary& dict);
 
     //- Destructor
-        virtual ~Constant();
+    virtual ~Constant();
 
 
     // Member Functions
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct();
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-} // End namespace ActivationOverpotentialModels
+} // End namespace activationOverpotentialModels
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "Constant.C"
+#include "Constant.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

@@ -1,44 +1,20 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software; you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by the
-    Free Software Foundation; either version 2 of the License, or (at your
-    option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM; if not, write to the Free Software Foundation,
-    Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
-
-Namespace
-    Foam::diffusivityModels
-
-Description
-    A namespace for various incompressible diffusivityModel implementations
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::diffusivityModel
 
 Description
-    Base class for diffusivity models used for laminar incompressible
-    flow with two component mixtures and/or porous media.
+    Runtime-selected species diffusivity for a named cellZone. Supports
+    binary coefficients and optional mixture-level/face-flux closures.
 
 SourceFiles
     diffusivityModel.C
-    newDiffusivityModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef diffusivityModel_H
@@ -68,24 +44,23 @@ class diffusivityModel
 {
 
 protected:
+        // protected data
 
-    // protected data
-
-        // diffusivity mesh
+        //- Mesh owning the model and its registered fields.
         const fvMesh& mesh_;
 
-        // Reference to the diffusivity field
+        //- Effective species diffusivity values to update [m2/s].
         scalarField& diff_;
 
-        // The list of cell labels for which
-        // diffusivity is to be calculated
+        //- Name of the cellZone on which this diffusivity model is applied.
         word zoneName_;
+        //- Local cell indices belonging to the selected zone.
         DynamicList<label> cells_;
 
-        // Dictionary containing the parameters
+        //- Dictionary containing the parameters
         const dictionary dict_;
 
-        //- First time index
+        //- Report model settings only on the first evaluation.
         bool firstIndex_;
 
 
@@ -99,32 +74,38 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("diffusivityModel");
 
 
     // Declare run-time constructor selection table
 
-        declareRunTimeSelectionTable
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        diffusivityModel,
+        dictionary,
         (
-            autoPtr,
-            diffusivityModel,
-            dictionary,
-            (
-                const word& name,
-                const fvMesh& mesh,
-                scalarField& diff,
-                const dictionary& dict
-            ),
-            (name, mesh, diff, dict)
-        );
+            const word& name,
+            const fvMesh& mesh,
+            scalarField& diff,
+            const dictionary& dict
+        ),
+        (
+            name,
+            mesh,
+            diff,
+            dict
+        )
+    );
 
 
     // Selectors
 
         //- Return a reference to the selected diffusivity model
-        static autoPtr<diffusivityModel> New
+        static autoPtr<diffusivityModel>
+        New
         (
             const word& name,
             const fvMesh& mesh,
@@ -155,8 +136,8 @@ public:
 
     // Destructor
 
-        virtual ~diffusivityModel();
-
+    //- Destructor.
+    virtual ~diffusivityModel();
 
     // Member Functions
 
@@ -166,13 +147,13 @@ public:
             return mesh_;
         }
 
-	//- Reference to field
+        //- Reference to field
         const scalarField& diff() const
         {
             return diff_;
         }
 
-	//- Reference to labelList
+        //- Reference to labelList
         const labelList& cells() const
         {
             return cells_;
@@ -193,12 +174,37 @@ public:
         //- set the species
         virtual void setSpecies(word spA, word spB) = 0;
 
-        //- boolean functions for model info
+        //- Report whether the model supplies a prescribed constant coefficient.
         virtual bool isFixed() = 0;
+        //- Report whether the model evaluates a selected species pair.
         virtual bool isBinary() = 0;
+        //- Report whether the model includes Knudsen resistance.
         virtual bool isKnudsen() = 0;
-};
 
+        //- Optional all-species update; false retains the per-species interface.
+        virtual bool
+        correctMixture(const PtrList<volScalarField>&, PtrList<volScalarField>&)
+        {
+            return false;
+        }
+
+        //- Compatibility interface for one species in the complete mixture.
+        virtual bool correctMixture
+        (
+            const PtrList<volScalarField>&,
+            PtrList<volScalarField>&,
+            label
+        )
+        {
+            return false;
+        }
+
+        //- Requires the coupled face-flux correction in addition to a diagonal.
+        virtual bool coupledFlux() const
+        {
+            return false;
+        }
+};
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

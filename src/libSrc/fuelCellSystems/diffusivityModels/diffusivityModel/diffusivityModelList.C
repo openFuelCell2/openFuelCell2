@@ -1,31 +1,16 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "diffusivityModelList.H"
 #include "volFields.H"
 #include "IOdictionary.H"
+#include "compositionInput.H"
 
 // * * * * * * * * * * * * * * * * Static data  * * * * * * * * * * * * * * //
 
@@ -39,11 +24,10 @@ Foam::diffusivityModelList::diffusivityModelList
     word phaseName
 )
 :
-    PtrList<diffusivityModel>(),
-    mesh_(mesh),
-    dict_
+    diffusivityModelList
     (
-        IOdictionary 
+        mesh,
+        IOdictionary
         (
             IOobject
             (
@@ -53,13 +37,10 @@ Foam::diffusivityModelList::diffusivityModelList
                 IOobject::MUST_READ_IF_MODIFIED,
                 IOobject::NO_WRITE
             )
-        )
-    ),
-    diff_(mesh.nCells(), 0.0)
+        ),
+        phaseName
+    )
 {
-    reset(dict_);
-
-    active();
 }
 
 
@@ -72,7 +53,6 @@ Foam::diffusivityModelList::diffusivityModelList
 :
     PtrList<diffusivityModel>(),
     mesh_(mesh),
-    dict_(dict),
     diff_(mesh.nCells(), 0.0)
 {
     reset(dict);
@@ -80,10 +60,13 @@ Foam::diffusivityModelList::diffusivityModelList
     active();
 }
 
+
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diffusivityModelList::~diffusivityModelList()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -101,7 +84,12 @@ bool Foam::diffusivityModelList::active() const
 void Foam::diffusivityModelList::reset(const dictionary& dict)
 {
     label count = 0;
-    forAllConstIter(dictionary, dict, iter)
+    forAllConstIter
+    (
+        dictionary,
+        dict,
+        iter
+    )
     {
         if (iter().isDict())
         {
@@ -111,7 +99,12 @@ void Foam::diffusivityModelList::reset(const dictionary& dict)
 
     this->setSize(count);
     label i = 0;
-    forAllConstIter(dictionary, dict, iter)
+    forAllConstIter
+    (
+        dictionary,
+        dict,
+        iter
+    )
     {
         if (iter().isDict())
         {
@@ -125,6 +118,25 @@ void Foam::diffusivityModelList::reset(const dictionary& dict)
             );
         }
     }
+    labelList dustyOwner(mesh_.nCells(), -1);
+    forAll(*this, j)
+    {
+        if (this->operator[](j).type() != "dustyGas")
+        {
+            continue;
+        }
+        for (const label cell : this->operator[](j).cells())
+        {
+            if (dustyOwner[cell] >= 0)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "Overlapping dustyGas zone entries"
+                    << exit(FatalIOError);
+            }
+            dustyOwner[cell] = j;
+        }
+    }
+    coupled_.reset(new dustyGasTransport(mesh_, *this));
 }
 
 
@@ -135,80 +147,82 @@ void Foam::diffusivityModelList::correct
     label inertIndex
 )
 {
-    forAll(X, i)
+    // Zone-first dispatch lets DGM assemble one state for every species.
+    // Legacy models keep their existing one-species/binary evaluation path.
+    forAll(*this, j)
     {
-        if (i == inertIndex)
+        diffusivityModel& model = this->operator[](j);
+        if (model.correctMixture(X, diffSp))
         {
             continue;
         }
-
-        Info<< "\nCorrect diffusivity for specie: " << X[i].group() << nl << endl;
-
-        forAll(*this, j)
+        forAll(X, i)
         {
-            if(this->operator[](j).isFixed())
+            if (i == inertIndex || model.correctMixture(X, diffSp, i))
             {
-                this->operator[](j).evaluate();
-
-                this->operator[](j).writeData();
-
-                // copy calculated zone diffusivity from diffModel to diffSp[i]
-                for (auto k : this->operator[](j).cells())
-                {
-                    diffSp[i][k] = this->operator[](j).diff()[k];
-                }
+                continue;
             }
-            else if(!this->operator[](j).isBinary())
+            if (model.isFixed())
             {
-                FatalErrorIn("ERROR: multicomponent diffusivity")
-                    << "requires fixed or binary model"
+                model.evaluate();
+                model.writeData();
+                for (const label cell : model.cells())
+                {
+                    diffSp[i][cell] = model.diff()[cell];
+                }
+                continue;
+            }
+            if (!model.isBinary())
+            {
+                FatalErrorInFunction
+                    << "Model must supply mixture, fixed or binary diffusivity"
                     << exit(FatalError);
             }
-            else
+            // Species diffusivity from the pairwise binary coefficients:
+            // D_i = (1 - X_i)/sum(l != i, X_l/D_il).
+            scalarField sum(diffSp[i].size(), 0);
+
+            forAll(X, l)
             {
-                // species diffusivities in mixture from binary diffusivities
-                // ----------------------------------------------------------
-                // D_{i} = (1-x[i])/sum_{l!=i}(x[l]/D[i,l])
-
-                // pairwise binary diff calculation and accumulation
-                // -------------------------------------------
-                //initialize sum(x[l]/D[il]
-                scalarField sum(diffSp[i].size(), 0);
-
-                forAll(X, l)
+                if (l == i)
                 {
-                    if (l != i)
-                    {
-                        this->operator[](j).setSpecies
-                        (
-                            X[i].group(),
-                            X[l].group()
-                        );
-                        this->operator[](j).evaluate();
-                        this->operator[](j).writeData();
+                    continue;
+                }
+                model.setSpecies
+                (
+                    moleFractionSpecies(X[i].name()),
+                    moleFractionSpecies(X[l].name())
+                );
+                model.evaluate();
+                model.writeData();
 
-                        for (auto k : this->operator[](j).cells())
-                        {
-                            if(this->operator[](j).diff()[k] != 0)
-                            {
-                                sum[k] += X[l][k]/this->operator[](j).diff()[k];
-                            }
-                        }
+                for (const label k : model.cells())
+                {
+                    if (model.diff()[k] != 0)
+                    {
+                        sum[k] += X[l][k]/model.diff()[k];
                     }
                 }
+            }
 
-                // diffSpIn[zone] <-- (1-x[a])/sum
-                for (auto k : this->operator[](j).cells())
+            for (const label k : model.cells())
+            {
+                if (sum[k] != 0)
                 {
-                    if (sum[k] != 0)
-                    {
-                        diffSp[i][k] = (1 - X[i][k])/sum[k];
-                    }
+                    diffSp[i][k] = (1 - X[i][k])/sum[k];
                 }
-            } //isBinary
-        } //m
-        diffSp[i].correctBoundaryConditions();
-    } //!inert
+            }
+        }
+    }
+    // Correct boundaries only after every zone has supplied its coefficients.
+    forAll(X, i)
+    {
+        if (i != inertIndex)
+        {
+            diffSp[i].correctBoundaryConditions();
+        }
+    }
 }
+
 
 // ************************************************************************* //

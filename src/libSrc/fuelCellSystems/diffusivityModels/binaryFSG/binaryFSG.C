@@ -1,27 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software; you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by the
-    Free Software Foundation; either version 2 of the License, or (at your
-    option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM; if not, write to the Free Software Foundation,
-    Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
-    
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "binaryFSG.H"
@@ -33,11 +16,11 @@ License
 
 namespace Foam
 {
-    namespace diffusivityModels
-    {
-        defineTypeNameAndDebug(binaryFSG, 0);
-        addToRunTimeSelectionTable(diffusivityModel, binaryFSG, dictionary);
-    }
+namespace diffusivityModels
+{
+defineTypeNameAndDebug(binaryFSG, 0);
+addToRunTimeSelectionTable(diffusivityModel, binaryFSG, dictionary);
+}
 }
 
 // Standard atmosphere pressure [Pa]
@@ -57,39 +40,24 @@ Foam::diffusivityModels::binaryFSG::binaryFSG
     diffusivityModel(name, mesh, diff, dict),
     Tname_(dict_.lookup("Tname")),
     pName_(dict_.lookup("pName")),
-    spA_(dict_.lookup("speciesA")),
-    spB_(dict_.lookup("speciesB"))
+    spA_(dict_.lookupOrDefault<word>("speciesA", word::null)),
+    mA_(0),
+    vA_(0),
+    spB_(dict_.lookupOrDefault<word>("speciesB", word::null)),
+    mB_(0),
+    vB_(0)
 {
-    if(fsgMolecularWeights.found(spA_))
+    // The mixture driver supplies each actual pair before evaluation.
+    // Explicit pairs remain optional for direct/standalone callers.
+    if (spA_.empty() != spB_.empty())
     {
-        mA_ = fsgMolecularWeights(spA_);
-        vA_ = fsgDiffusionVolumes(spA_);
+        FatalIOErrorInFunction(dict_)
+            << "Provide both speciesA/speciesB or neither"
+            << exit(FatalIOError);
     }
-    else
-    { 
-        FatalErrorIn
-        (   "binaryFSG::binaryFSG(fvMesh& scalarField&, const labelList&, "
-            "const dictionary&)"
-        )   << "invalid species for FSG: " << spA_ << nl
-            << "Valid species are :" << endl
-            << fsgMolecularWeights.toc()
-            << exit(FatalError);
-    }
- 
-    if(fsgMolecularWeights.found(spB_))
+    if (!spA_.empty())
     {
-        mB_ = fsgMolecularWeights(spB_);
-        vB_ = fsgDiffusionVolumes(spB_);
-    }
-    else
-    { 
-        FatalErrorIn
-        (   "binaryFSG::binaryFSG(fvMesh& scalarField&, const labelList&, "
-            "const dictionary&)"
-        )   << "invalid species for FSG: " << spB_ << nl
-            << "Valid species are :" << endl
-            << fsgMolecularWeights.toc()
-            << exit(FatalError);
+        setSpecies(spA_, spB_);
     }
 }
 
@@ -111,19 +79,35 @@ Foam::diffusivityModels::binaryFSG::binaryFSG
     spA_(spA),
     spB_(spB)
 {
-    mA_ = fsgMolecularWeights(spA_);
-    vA_ = fsgDiffusionVolumes(spA_);
- 
-    mB_ = fsgMolecularWeights(spB_);
-    vB_ = fsgDiffusionVolumes(spB_);
+    setSpecies(spA_, spB_);
 }
-
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 void Foam::diffusivityModels::binaryFSG::setSpecies(word spA, word spB)
 {
+    for (const word& species : wordList({ spA, spB }))
+    {
+        if
+        (
+            !fsgMolecularWeights.found(species)
+         || !fsgDiffusionVolumes.found(species)
+        )
+        {
+            FatalErrorInFunction << "Unknown FSG species " << species
+                << exit(FatalError);
+        }
+        if
+        (
+            fsgMolecularWeights(species) <= 0
+         || fsgDiffusionVolumes(species) <= 0
+        )
+        {
+            FatalErrorInFunction << "Non-positive Fuller data for " << species
+                << exit(FatalError);
+        }
+    }
     spA_ = spA;
     spB_ = spB;
 
@@ -140,10 +124,10 @@ void Foam::diffusivityModels::binaryFSG::writeData()
     if (firstIndex_)
     {
         Info<< "diffusivityModels::binaryFSG:" << nl;
-        Info<< "    diffusing speciesA molWt diffVol: "
-            << spA_ << " " << mA_ << " " << vA_ << nl;
-        Info<< "   background speciesB molWt diffVol: "
-            << spB_ << " " << mB_ << " " << vB_ << nl;
+        Info<< "    diffusing speciesA molWt diffVol: " << spA_ << " " << mA_
+            << " " << vA_ << nl;
+        Info<< "   background speciesB molWt diffVol: " << spB_ << " " << mB_
+            << " " << vB_ << nl;
 
         firstIndex_ = false;
     }
@@ -152,6 +136,11 @@ void Foam::diffusivityModels::binaryFSG::writeData()
 
 void Foam::diffusivityModels::binaryFSG::evaluate()
 {
+    if (spA_.empty() || spB_.empty())
+    {
+        FatalErrorInFunction << "Set a species pair before evaluating binaryFSG"
+            << exit(FatalError);
+    }
     //             1e-3 * T^{1.75} * sqrt(1/mA + 1/mB)
     //  D = 1e-4 * -----------------------------------
     //                p * [ vA^(1/3) + vB^{1/3} ]^2
@@ -172,22 +161,18 @@ void Foam::diffusivityModels::binaryFSG::evaluate()
     using Foam::sqrt;
     using Foam::cbrt;
 
-    const volScalarField& T =
-        mesh_.lookupObject<volScalarField>(Tname_);
-    const volScalarField& p =
-        mesh_.lookupObject<volScalarField>(pName_);
-
+    const volScalarField& T = mesh_.lookupObject<volScalarField>(Tname_);
+    const volScalarField& p = mesh_.lookupObject<volScalarField>(pName_);
 
     scalarField pTot = p/pAtm;
 
     forAll(cells_, i)
     {
-        diff_[cells_[i]] =
-            1e-7*pow(T[cells_[i]], 1.75)*sqrt(1/mA_ + 1/mB_)
+        diff_[cells_[i]] = 1e-7*pow(T[cells_[i]], 1.75)
+            *sqrt(1/mA_ + 1/mB_)
             /(pTot[cells_[i]]*sqr(cbrt(vA_) + cbrt(vB_)));
-
     }
 }
 
-// ************************************************************************* //
 
+// ************************************************************************* //

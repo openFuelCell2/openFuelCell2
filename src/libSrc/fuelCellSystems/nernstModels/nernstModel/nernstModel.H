@@ -1,36 +1,21 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::nernstModel.C
+    Foam::nernstModel
 
 Description
-    The nernst potential calculated on each electrode.
+    Runtime-selected electrode equilibrium-potential interface. Stores
+    reaction stoichiometry and enthalpy/entropy changes. The selected model
+    owns the equilibrium-potential and pressure convention.
 
 SourceFiles
     nernstModel.C
-    newNernstModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef nernstModel_H
@@ -41,7 +26,6 @@ SourceFiles
 #include "HashTable.H"
 #include "volFields.H"
 #include "runTimeSelectionTables.H"
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -55,26 +39,23 @@ class phaseModel;
 \*---------------------------------------------------------------------------*/
 class nernstModel
 {
-        //- Nernst potential
+        //- Local equilibrium electrode potential [V].
         volScalarField nernst_;
 
-        //- Dictionary for ep parameters
+        //- Equilibrium-potential model settings.
         const dictionary& dict_;
 
-        //- HashTable, species name and electron transfer
+        //- Signed reaction stoichiometry, including the electron coefficient.
         HashTable<scalar> rxnList_;
 
-        //- delta H
+        //- Molar reaction enthalpy [J/mol].
         scalarField deltaH_;
 
-        //- delta S
+        //- Molar reaction entropy [J/(mol K)].
         scalarField deltaS_;
 
-        //- residual Y
+        //- Minimum composition used in reaction-quotient evaluation.
         scalar residualY_;
-
-        //- Reference pressure
-        dimensionedScalar pRef_;
 
 public:
     //- Runtime type information
@@ -82,21 +63,27 @@ public:
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        nernstModel,
+        dictionary,
         (
-            autoPtr,
-            nernstModel,
-            dictionary,
-            (
-                const phaseModel& phase1,
-                const phaseModel& phase2,
-                const dictionary& dict
-            ),
-            (phase1, phase2, dict)
-        );
+            const phaseModel& phase1,
+            const phaseModel& phase2,
+            const dictionary& dict
+        ),
+        (
+            phase1,
+            phase2,
+            dict
+        )
+    );
 
     // Constructors
 
+        //- Construct the model from field data and dictionary settings.
         nernstModel
         (
             const phaseModel& phase1,
@@ -105,11 +92,13 @@ public:
         );
 
     //- Destructor
-        virtual ~nernstModel();
+    virtual ~nernstModel();
 
     // Selectors
 
-        static autoPtr<nernstModel> New
+        //- Select and construct the model from its configuration.
+        static autoPtr<nernstModel>
+        New
         (
             const phaseModel& phase1,
             const phaseModel& phase2,
@@ -121,8 +110,10 @@ public:
         //- Field name
         static const word nernstName;
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct() = 0;
 
+        //- Return the equilibrium-potential model settings.
         const dictionary& dictnernstModel() const
         {
             return dict_;
@@ -134,6 +125,7 @@ public:
             return deltaH_;
         }
 
+        //- Return the molar reaction enthalpy change [J/mol].
         const scalarField& deltaH() const
         {
             return deltaH_;
@@ -145,6 +137,7 @@ public:
             return deltaS_;
         }
 
+        //- Return the molar reaction entropy change [J/(mol K)].
         const scalarField& deltaS() const
         {
             return deltaS_;
@@ -156,15 +149,10 @@ public:
             return rxnList_;
         }
 
+        //- Return species/electron stoichiometric coefficients.
         const HashTable<scalar>& rxnList() const
         {
             return rxnList_;
-        }
-
-        //- Reference pressure
-        const dimensionedScalar& pRef() const
-        {
-            return pRef_;
         }
 
         //- Residual Y
@@ -179,16 +167,17 @@ public:
             return nernst_;
         }
 
+        //- Return the electrode equilibrium-potential field [V].
         const volScalarField& operator()() const
         {
             return nernst_;
         }
-
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

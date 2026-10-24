@@ -1,29 +1,14 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "MultiComponentPhaseModel.H"
+#include "compositionInput.H"
 
 #include "phaseSystem.H"
 
@@ -47,12 +32,7 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::MultiComponentPhaseModel
 )
 :
     BasePhaseModel(fluid, phaseName, index),
-    residualAlpha_
-    (
-        "residualAlpha",
-        dimless,
-        fluid.mesh().solverDict("Yi")
-    ),
+    residualAlpha_("residualAlpha", dimless, fluid.mesh().solverDict("Yi")),
     inertIndex_(-1)
 {
     const word inertSpecie
@@ -93,7 +73,7 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::MultiComponentPhaseModel
             (
                 IOobject
                 (
-                    IOobject::groupName("X", Y[i].member()),
+                    "X." + Y[i].name(),
                     this->mesh().time().timeName(),
                     this->mesh(),
                     IOobject::NO_READ,
@@ -145,21 +125,31 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::MultiComponentPhaseModel
                     IOobject::AUTO_WRITE
                 ),
                 this->mesh(),
-                dimensionedScalar("diff", this->muEff()->dimensions()/dimDensity, SMALL),
+                dimensionedScalar
+                (
+                    "diff",
+                    this->muEff()->dimensions()/dimDensity,
+                    SMALL
+                ),
                 zeroGradientFvPatchScalarField::typeName
             )
         );
     }
 
     // Diffusivity
-    diffModels_.reset
+    diffModels_.reset(new diffusivityModelList(this->mesh(), this->name()));
+    if
     (
-        new diffusivityModelList
-        (
-            this->mesh(),
-            this->name()
-        )
-    );
+        diffModels_->usesDustyGas()
+     && this->thermo_->subDict("thermoType")
+                .template get<word>("equationOfState")
+            != "perfectGas"
+    )
+    {
+        FatalErrorInFunction
+            << "DGM currently requires perfectGas thermodynamics"
+            << exit(FatalError);
+    }
 }
 
 
@@ -167,7 +157,8 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::MultiComponentPhaseModel
 
 template<class BasePhaseModel>
 Foam::MultiComponentPhaseModel<BasePhaseModel>::~MultiComponentPhaseModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -230,6 +221,44 @@ void Foam::MultiComponentPhaseModel<BasePhaseModel>::correctThermo()
     }
 
     diffModels_->correct(X_, diffSp_, inertIndex_);
+    if
+    (
+        diffModels_->usesDustyGas()
+     && (inertIndex_ < 0 || gMin(*this) < 1 - 1e-8
+         || gMax(*this) > 1 + 1e-8)
+    )
+    {
+        FatalErrorInFunction
+            << "dustyGas (general/wilke) requires alpha=1 and inertSpecie closure"
+            << exit(FatalError);
+    }
+    if (diffModels_->coupled().active())
+    {
+        scalarField W(Yi.size());
+        forAll(Yi, i)
+        {
+            W[i] = this->thermo_->composition().W(i);
+            if (i != inertIndex_ && !this->thermo_->composition().active(i))
+            {
+                FatalErrorInFunction
+                    << "DGM requires all non-inert species to be active"
+                    << exit(FatalError);
+            }
+        }
+        const tmp<volScalarField> density(this->thermo_->rho());
+        diffModels_->coupled().correct
+        (
+            Yi,
+            X_,
+            W,
+            *this,
+            density(),
+            this->thermo_->T(),
+            this->thermo_->p(),
+            diffSp_,
+            inertIndex_
+        );
+    }
 }
 
 
@@ -251,24 +280,31 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::YiEqn(volScalarField& Yi)
 
     label speciesIndex = this->thermo_->composition().species()[Yi.member()];
 
-    return
+    tmp<fvScalarMatrix> equation
     (
         fvm::ddt(alpha, rho, Yi)
-      + fvm::div(alphaRhoPhi, Yi, "div(" + alphaRhoPhi.name() + ",Yi)")
+            + fvm::div(alphaRhoPhi, Yi, "div(" + alphaRhoPhi.name() + ",Yi)")
 
-      - fvm::laplacian
+            - fvm::laplacian
         (
             fvc::interpolate(alpha*rho)
-           *fvc::interpolate(diffSp_[speciesIndex]),
+                    *fvc::interpolate(diffSp_[speciesIndex]),
             Yi,
             "laplacian(diff,Yi)"
         )
-      ==
-        alpha*this->R(Yi)                   // TODO: check this term
+        == (this->bulkReactionSource() ? scalar(1) + scalar(0)*alpha
+                                       : scalar(1)*alpha)
+                *this->R(Yi)
 
-      + fvc::ddt(residualAlpha_*rho, Yi)
-      - fvm::ddt(residualAlpha_*rho, Yi)
+            + fvc::ddt(residualAlpha_*rho, Yi)
+            - fvm::ddt(residualAlpha_*rho, Yi)
     );
+    if (diffModels_->coupled().active())
+    {
+        equation.ref()
+            += fvc::div(diffModels_->coupled().correction(speciesIndex));
+    }
+    return equation;
 }
 
 
@@ -399,5 +435,6 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::dmdt() const
 
     return dmdt;
 }
+
 
 // ************************************************************************* //

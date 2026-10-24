@@ -1,6 +1,9 @@
 diffusivityModels/diffusivityModel/diffusivityModel.C
 diffusivityModels/diffusivityModel/newDiffusivityModel.C
 diffusivityModels/diffusivityModel/diffusivityModelList.C
+diffusivityModels/dustyGas/dustyGasKernel.C
+diffusivityModels/dustyGas/dustyGasTransport.C
+diffusivityModels/dustyGas/dustyGas.C
 
 diffusivityModels/fixedDiffusivity/fixedDiffusivity.C
 diffusivityModels/knudsen/knudsen.C
@@ -19,11 +22,11 @@ $(porosity)/powerLaw/powerLaw.C
 
 nernstModels/nernstModel/nernstModel.C
 nernstModels/nernstModel/newNernstModel.C
-nernstModels/NernstModel/NernstModels.C
+nernstModels/NernstModelTemplates/NernstModels.C
 
 activationOverpotentialModels/activationOverpotentialModel/activationOverpotentialModel.C
 activationOverpotentialModels/activationOverpotentialModel/newActivationOverpotentialModel.C
-activationOverpotentialModels/ActivationOverpotentialModel/ActivationOverpotentialModels.C
+activationOverpotentialModels/ActivationOverpotentialModelTemplates/ActivationOverpotentialModels.C
 
 dissolvedModels/dissolvedModel/dissolvedModel.C
 dissolvedModels/dissolvedModel/newDissolvedModel.C
@@ -94,6 +97,7 @@ BlendedInterfacialModel/blendingMethods/noBlending/noBlending.C
 BlendedInterfacialModel/blendingMethods/linear/linear.C
 BlendedInterfacialModel/blendingMethods/hyperbolic/hyperbolic.C
 
+phaseModel/compositionInput.C
 phaseSystem/phaseSystem.C
 phaseSystem/newPhaseSystem.C
 

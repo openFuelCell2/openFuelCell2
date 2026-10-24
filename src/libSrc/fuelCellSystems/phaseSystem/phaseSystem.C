@@ -1,30 +1,15 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
 #include "phaseSystem.H"
+#include "regionType.H"
 #include "surfaceTensionModel.H"
 #include "aspectRatioModel.H"
 #include "surfaceInterpolate.H"
@@ -40,26 +25,22 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(phaseSystem, 0);
-    defineRunTimeSelectionTable(phaseSystem, dictionary);
+defineTypeNameAndDebug(phaseSystem, 0);
+defineRunTimeSelectionTable(phaseSystem, dictionary);
 }
 
 const Foam::word Foam::phaseSystem::propertiesName("regionProperties");
 
-
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
-Foam::IOobject Foam::phaseSystem::createIOobject
-(
-    const fvMesh& mesh
-) const
+Foam::IOobject Foam::phaseSystem::createIOobject(const fvMesh& mesh) const
 {
     IOobject io
     (
         propertiesName,
         mesh.time().constant(),
         mesh,
-        IOobject::MUST_READ,
+        IOobject::READ_IF_PRESENT,
         IOobject::NO_WRITE
     );
 
@@ -81,10 +62,8 @@ Foam::IOobject Foam::phaseSystem::createIOobject
 }
 
 
-Foam::tmp<Foam::surfaceScalarField> Foam::phaseSystem::calcPhi
-(
-    const phaseModelList& phaseModels
-) const
+Foam::tmp<Foam::surfaceScalarField>
+Foam::phaseSystem::calcPhi(const phaseModelList& phaseModels) const
 {
     tmp<surfaceScalarField> tmpPhi
     (
@@ -95,28 +74,31 @@ Foam::tmp<Foam::surfaceScalarField> Foam::phaseSystem::calcPhi
         )
     );
 
-    for (label phasei=1; phasei<phaseModels.size(); phasei++)
+    for (label phasei = 1; phasei < phaseModels.size(); phasei++)
     {
-        tmpPhi.ref() +=
-            fvc::interpolate(phaseModels[phasei])*phaseModels[phasei].phi();
+        tmpPhi.ref() += fvc::interpolate(phaseModels[phasei])
+            *phaseModels[phasei].phi();
     }
 
     return tmpPhi;
 }
 
 
-void Foam::phaseSystem::generatePairs
-(
-    const dictTable& modelDicts
-)
+void Foam::phaseSystem::generatePairs(const dictTable& modelDicts)
 {
-    forAllConstIter(dictTable, modelDicts, iter)
+    forAllConstIter
+    (
+        dictTable,
+        modelDicts,
+        iter
+    )
     {
         const phasePairKey& key = iter.key();
 
         // pair already exists
         if (phasePairs_.found(key))
-        {}
+        {
+        }
 
         // new ordered pair
         else if (key.ordered())
@@ -157,22 +139,17 @@ void Foam::phaseSystem::generatePairs
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::phaseSystem::phaseSystem
-(
-    const fvMesh& mesh
-)
+Foam::phaseSystem::phaseSystem(const fvMesh& mesh)
 :
-    IOdictionary(createIOobject(mesh)),
+    IOdictionary
+    (
+        createIOobject(mesh),
+        dynamicCast<const regionType>(mesh).dict()
+    ),
 
     mesh_(mesh),
 
-    porousZone_
-    (
-        new porousZoneList
-        (
-            mesh
-        )
-    ),
+    porousZone_(new porousZoneList(mesh)),
 
     phaseModels_(lookup("phases"), phaseModel::iNew(*this)),
 
@@ -180,12 +157,7 @@ Foam::phaseSystem::phaseSystem
 
     dpdt_
     (
-        IOobject
-        (
-            "dpdt",
-            mesh.time().timeName(),
-            mesh
-        ),
+        IOobject("dpdt", mesh.time().timeName(), mesh),
         mesh,
         dimensionedScalar("dpdt", dimPressure/dimTime, 0)
     ),
@@ -275,24 +247,24 @@ Foam::phaseSystem::phaseSystem
         phaseModel& phase = phaseModels_[phasei];
         if (!phase.stationary())
         {
-            movingPhaseModels_.set(movingPhasei ++, &phase);
+            movingPhaseModels_.set(movingPhasei++, &phase);
         }
         if (phase.stationary())
         {
-            stationaryPhaseModels_.set(stationaryPhasei ++, &phase);
+            stationaryPhaseModels_.set(stationaryPhasei++, &phase);
         }
         if (!phase.isothermal())
         {
-            anisothermalPhaseModels_.set(anisothermalPhasei ++, &phase);
+            anisothermalPhaseModels_.set(anisothermalPhasei++, &phase);
         }
         if (!phase.pure())
         {
-            multiComponentPhaseModels_.set(multiComponentPhasei ++, &phase);
+            multiComponentPhaseModels_.set(multiComponentPhasei++, &phase);
         }
     }
 
     // Creation only for multiphase flow.
-    if(phaseModels_.size() > 1)
+    if (phaseModels_.size() > 1)
     {
         // Blending methods
         forAllConstIter(dictionary, subDict("blending"), iter)
@@ -325,7 +297,8 @@ Foam::phaseSystem::phaseSystem
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::phaseSystem::~phaseSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -334,12 +307,14 @@ Foam::tmp<Foam::volScalarField> Foam::phaseSystem::rho() const
 {
     const label nMovingPhases = movingPhaseModels_.size();
 
-    tmp<volScalarField> rho(movingPhaseModels_[0]*movingPhaseModels_[0].rho());
-    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++ movingPhasei)
+    tmp<volScalarField> rho
+    (
+        movingPhaseModels_[0]*movingPhaseModels_[0].rho()
+    );
+    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++movingPhasei)
     {
-        rho.ref() +=
-            movingPhaseModels_[movingPhasei]
-           *movingPhaseModels_[movingPhasei].rho();
+        rho.ref() += movingPhaseModels_[movingPhasei]
+            *movingPhaseModels_[movingPhasei].rho();
     }
 
     if (stationaryPhaseModels_.empty())
@@ -348,7 +323,7 @@ Foam::tmp<Foam::volScalarField> Foam::phaseSystem::rho() const
     }
 
     volScalarField alpha(movingPhaseModels_[0]);
-    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++ movingPhasei)
+    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++movingPhasei)
     {
         alpha += movingPhaseModels_[movingPhasei];
     }
@@ -362,11 +337,10 @@ Foam::tmp<Foam::volVectorField> Foam::phaseSystem::U() const
     const label nMovingPhases = movingPhaseModels_.size();
 
     tmp<volVectorField> U(movingPhaseModels_[0]*movingPhaseModels_[0].U());
-    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++ movingPhasei)
+    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++movingPhasei)
     {
-        U.ref() +=
-            movingPhaseModels_[movingPhasei]
-           *movingPhaseModels_[movingPhasei].U();
+        U.ref() += movingPhaseModels_[movingPhasei]
+            *movingPhaseModels_[movingPhasei].U();
     }
 
     if (stationaryPhaseModels_.empty())
@@ -375,7 +349,7 @@ Foam::tmp<Foam::volVectorField> Foam::phaseSystem::U() const
     }
 
     volScalarField alpha(movingPhaseModels_[0]);
-    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++ movingPhasei)
+    for (label movingPhasei = 1; movingPhasei < nMovingPhases; ++movingPhasei)
     {
         alpha += movingPhaseModels_[movingPhasei];
     }
@@ -444,10 +418,8 @@ Foam::phaseSystem::sigma(const phasePairKey& key) const
 }
 
 
-Foam::tmp<Foam::volScalarField> Foam::phaseSystem::dmdt
-(
-    const phasePairKey& key
-) const
+Foam::tmp<Foam::volScalarField>
+Foam::phaseSystem::dmdt(const phasePairKey& key) const
 {
     return tmp<volScalarField>
     (
@@ -532,10 +504,7 @@ void Foam::phaseSystem::correctEnergyTransport()
 Foam::autoPtr<Foam::phaseSystem::heatTransferTable>
 Foam::phaseSystem::heatTransfer() const
 {
-    autoPtr<heatTransferTable> eqnsPtr
-    (
-        new heatTransferTable()
-    );
+    autoPtr<heatTransferTable> eqnsPtr(new heatTransferTable());
 
     heatTransferTable& eqns = eqnsPtr();
 
@@ -555,11 +524,7 @@ Foam::phaseSystem::heatTransfer() const
 
 
 Foam::autoPtr<Foam::fvScalarMatrix>
-Foam::phaseSystem::heatTransfer
-(
-    volScalarField& T,
-    labelList& cellMap
-) const
+Foam::phaseSystem::heatTransfer(volScalarField& T, labelList& cellMap) const
 {
     return autoPtr<fvScalarMatrix>(new fvScalarMatrix(T, dimEnergy/dimTime));
 }
@@ -576,10 +541,7 @@ void Foam::phaseSystem::setRDeltaT()
 
     const dictionary& LTSdict = this->subDict("LTS");
 
-    scalar maxCo
-    (
-        LTSdict.lookupOrDefault<scalar>("maxCo", 0.2)
-    );
+    scalar maxCo(LTSdict.lookupOrDefault<scalar>("maxCo", 0.2));
 
     // Maximum phase-fraction (relative-flux) Courant number. This limits
     // the local pseudo-time step based on the relative flux phir, which
@@ -587,15 +549,9 @@ void Foam::phaseSystem::setRDeltaT()
     // phase-fraction update at the two-phase front (e.g. water front in
     // the GDL of a PEMFC air region). The key was present in every
     // regionProperties dictionary but previously ignored.
-    scalar maxAlphaCo
-    (
-        LTSdict.lookupOrDefault<scalar>("maxAlphaCo", 0.2)
-    );
+    scalar maxAlphaCo(LTSdict.lookupOrDefault<scalar>("maxAlphaCo", 0.2));
 
-    scalar maxDeltaT
-    (
-        LTSdict.lookupOrDefault<scalar>("maxDeltaT", GREAT)
-    );
+    scalar maxDeltaT(LTSdict.lookupOrDefault<scalar>("maxDeltaT", GREAT));
 
     scalar rDeltaTSmoothingCoeff
     (
@@ -620,10 +576,8 @@ void Foam::phaseSystem::setRDeltaT()
         1/dimensionedScalar("maxDeltaT", dimTime, maxDeltaT),
         max
         (
-            fvc::surfaceSum(phiMagMax())()()
-           /((2*maxCo)*mesh_.V()),
-            fvc::surfaceSum(phirMag())()()
-           /((2*maxAlphaCo)*mesh_.V())
+            fvc::surfaceSum(phiMagMax())()()/((2*maxCo)*mesh_.V()),
+            fvc::surfaceSum(phirMag())()()/((2*maxAlphaCo)*mesh_.V())
         )
     );
 
@@ -645,16 +599,11 @@ void Foam::phaseSystem::setRDeltaT()
      && mesh_.time().timeIndex() > mesh_.time().startTimeIndex() + 1
     )
     {
-        rDeltaT = max
-        (
-            rDeltaT,
-            (scalar(1) - rDeltaTDampingCoeff)*rDeltaT0
-        );
+        rDeltaT = max(rDeltaT, (scalar(1) - rDeltaTDampingCoeff)*rDeltaT0);
         rDeltaT.correctBoundaryConditions();
     }
 
-    Info<< "Flow time scale min/max = "
-        << gMin(1/rDeltaT.primitiveField())
+    Info<< "Flow time scale min/max = " << gMin(1/rDeltaT.primitiveField())
         << ", " << gMax(1/rDeltaT.primitiveField()) << endl;
 }
 

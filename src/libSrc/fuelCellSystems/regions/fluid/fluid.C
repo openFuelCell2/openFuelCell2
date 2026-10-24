@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
@@ -34,14 +18,9 @@ namespace Foam
 {
 namespace regionTypes
 {
-    defineTypeNameAndDebug(fluid, 0);
+defineTypeNameAndDebug(fluid, 0);
 
-    addToRunTimeSelectionTable
-    (
-        regionType,
-        fluid,
-        dictionary
-    );
+addToRunTimeSelectionTable(regionType, fluid, dictionary);
 }
 }
 
@@ -49,27 +28,22 @@ namespace regionTypes
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::regionTypes::fluid::fluid
-(
-    const fvMesh& mesh,
-    const word& regionName
-)
+Foam::regionTypes::fluid::fluid(const fvMesh& mesh, const word& regionName)
 :
     regionType(mesh, regionName),
 
     mesh_(mesh)
 {
     //- correct fluid, solve the mass and momentum equations, singlePhase and twoPhase.
-    phases_ = phaseSystem::New
-    (
-        *this
-    );
+    phases_ = phaseSystem::New(*this);
 }
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 Foam::regionTypes::fluid::~fluid()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 void Foam::regionTypes::fluid::solve()
@@ -92,15 +66,12 @@ void Foam::regionTypes::fluid::correct()
 }
 
 
-void Foam::regionTypes::fluid::mapToCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::regionTypes::fluid::mapToCell(fuelCellSystem& fuelCell)
 {
-    Info << "Map " << name() << " to Cell" << nl << endl;
+    Info<< "Map " << name() << " to Cell" << nl << endl;
 
-    const uniformDimensionedVectorField& g =
-        this->time().lookupObject<uniformDimensionedVectorField>("g");
+    const uniformDimensionedVectorField& g
+        = this->time().lookupObject<uniformDimensionedVectorField>("g");
 
     //- Continuous phase name
     const word& continuous = phases_->continuous();
@@ -114,46 +85,31 @@ void Foam::regionTypes::fluid::mapToCell
     }
 
     //- Gravity effect heat, alpha*rho*(U&g)
-    volScalarField heatSource
-    (
-        phase
-      * phase.thermo().rho()
-      * (phase.U()&g)
-    );
+    volScalarField heatSource(phase*phase.thermo().rho()*(phase.U() & g));
 
     forAll(phases_->phases(), phasei)
     {
         heatSource += phases_->phases()[phasei].Qdot().ref();
     }
 
-    // Heat transfer field in parent mesh
+    // Heat transfer field in the main mesh.
     volScalarField heatSource0
     (
-        IOobject
-        (
-            "heatSource",
-            mesh_.time().timeName(),
-            mesh_
-        ),
+        IOobject("heatSource", mesh_.time().timeName(), mesh_),
         mesh_,
         dimensionedScalar("zero", dimEnergy/dimVolume/dimTime, 0.0)
     );
 
     heatSource0.rmap(heatSource, cellMapIO_);
 
-    // Map to parent mesh
+    // Map to the main mesh.
     fuelCell.Qdot() += heatSource0;
     fuelCell.Qdot() += phases_->heatTransfer(fuelCell.T(), cellMapIO_)();
 
     //- Temperature derivative of the heat source (for source linearization)
     volScalarField dQdotdT
     (
-        IOobject
-        (
-            "dQdotdT",
-            phase.mesh().time().timeName(),
-            phase.mesh()
-        ),
+        IOobject("dQdotdT", phase.mesh().time().timeName(), phase.mesh()),
         phase.mesh(),
         dimensionedScalar
         (
@@ -170,12 +126,7 @@ void Foam::regionTypes::fluid::mapToCell
 
     volScalarField dQdotdT0
     (
-        IOobject
-        (
-            "dQdotdT",
-            mesh_.time().timeName(),
-            mesh_
-        ),
+        IOobject("dQdotdT", mesh_.time().timeName(), mesh_),
         mesh_,
         dimensionedScalar
         (
@@ -190,30 +141,17 @@ void Foam::regionTypes::fluid::mapToCell
     fuelCell.dQdotdT() += dQdotdT0;
 
     // Rho*Cp
-    scalarField rhoCp
-    (
-        phase
-      * phase.thermo().Cp()
-      * phase.thermo().rho()
-    );
-
-    // contErr*Cp
-    scalarField contErrCp
-    (
-        phase.continuityError()
-      * phase.thermo().Cp()
-    );
-
-    // Perform reverse mapping
+    scalarField rhoCp(phase*phase.thermo().Cp()*phase.thermo().rho());
     fuelCell.rhoCp().rmap(rhoCp, cellMapIO_);
 
+    // contErr*Cp
+    scalarField contErrCp(phase.continuityError()*phase.thermo().Cp());
+
+    // Perform reverse mapping
     fuelCell.contErrCp().rmap(contErrCp, cellMapIO_);
 
     // Map air fluxes
-    labelList internalFaceMap
-    (
-        SubList<label>(faceMap_, this->nInternalFaces())
-    );
+    labelList internalFaceMap(SubList<label>(faceMap_, this->nInternalFaces()));
 
     scalarField internalFaceMask
     (
@@ -225,26 +163,14 @@ void Foam::regionTypes::fluid::mapToCell
     //
     surfaceScalarField& rhoPhi = phase.alphaRhoPhiRef();
 
-    scalarField rhoCpPhi
-    (
-        linearInterpolate(phase.thermo().Cp())
-      * rhoPhi
-    );
+    scalarField rhoCpPhi(linearInterpolate(phase.thermo().Cp())*rhoPhi);
 
-    fuelCell.phi().rmap
-    (
-        rhoPhi*internalFaceMask,
-        internalFaceMap
-    );
+    fuelCell.phi().rmap(rhoPhi*internalFaceMask, internalFaceMap);
 
-    fuelCell.rhoCpPhi().rmap
-    (
-        rhoCpPhi*internalFaceMask,
-        internalFaceMap
-    );
+    fuelCell.rhoCpPhi().rmap(rhoCpPhi*internalFaceMask, internalFaceMap);
 
     // Do flux boundary conditions
-    forAll (patchesMapIO_, patchI)
+    forAll(patchesMapIO_, patchI)
     {
         if
         (
@@ -273,25 +199,23 @@ void Foam::regionTypes::fluid::mapToCell
                 )
             );
 
-            curFpm -= mesh_.boundary()
-                        [patchesMapIO_[patchI]].patch().start();
+            curFpm -= mesh_.boundary()[patchesMapIO_[patchI]].patch().start();
 
-            fuelCell.phi().boundaryFieldRef()[patchesMapIO_[patchI]].
-                scalarField::rmap
+            fuelCell.phi()
+                .boundaryFieldRef()[patchesMapIO_[patchI]]
+                .scalarField::rmap
                 (
-                    (
-                        rhoPhi.boundaryFieldRef()[patchI]
-                    )*curMask,
+                    (rhoPhi.boundaryFieldRef()[patchI])*curMask,
                     curFpm
                 );
 
-            fuelCell.rhoCpPhi().boundaryFieldRef()[patchesMapIO_[patchI]].
-                scalarField::rmap
+            fuelCell.rhoCpPhi()
+                .boundaryFieldRef()[patchesMapIO_[patchI]]
+                .scalarField::rmap
                 (
-                    (
-                        phase.thermo().Cp().ref().boundaryFieldRef()[patchI]
-                      * rhoPhi.boundaryFieldRef()[patchI]
-                    )*curMask,
+                    (phase.thermo().Cp().ref().boundaryFieldRef()[patchI]
+                     *rhoPhi.boundaryFieldRef()[patchI])
+                        *curMask,
                     curFpm
                 );
         }
@@ -305,8 +229,10 @@ void Foam::regionTypes::fluid::mapToCell
 
     forAll(phases_->porousZone(), iz)
     {
-        label znId =
-                this->cellZones().findZoneID(phases_->porousZone()[iz].zoneName());
+        label znId = this->cellZones().findZoneID
+        (
+            phases_->porousZone()[iz].zoneName()
+        );
 
         scalar CpZn, kZn;
         phases_->porousZone()[iz].dict().lookup("Cp") >> CpZn;
@@ -320,8 +246,7 @@ void Foam::regionTypes::fluid::mapToCell
         {
             label cellId = znCells[cellI];
 
-            kF[cellId] =
-                    kZn*(scalar(1) - porZn) + kF[cellId]*porZn;
+            kF[cellId] = kZn*(scalar(1) - porZn) + kF[cellId]*porZn;
         }
     }
 
@@ -330,12 +255,9 @@ void Foam::regionTypes::fluid::mapToCell
 }
 
 
-void Foam::regionTypes::fluid::mapFromCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::regionTypes::fluid::mapFromCell(fuelCellSystem& fuelCell)
 {
-    Info << "Map " << name() << " from Cell" << nl << endl;
+    Info<< "Map " << name() << " from Cell" << nl << endl;
 
     const word& continuous = phases_->continuous();
 
@@ -355,5 +277,6 @@ void Foam::regionTypes::fluid::mapFromCell
 
     he.correctBoundaryConditions();
 }
+
 
 // ************************************************************************* //

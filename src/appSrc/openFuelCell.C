@@ -1,25 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Application
     openFuelCell
@@ -50,7 +35,7 @@ Contributors
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
     argList::addNote
     (
@@ -60,30 +45,30 @@ int main(int argc, char *argv[])
         " The solver also provides a framework for multiple region and multiphysical modeling and simulations."
     );
 
-    #include "setRootCaseLists.H"
-    #include "createTime.H"
-    #include "createMesh.H"
-    #include "createFields.H"
-    #include "createTimeControls.H"
+#include "setRootCaseLists.H"
+#include "createTime.H"
+#include "createMesh.H"
+#include "createFields.H"
+#include "createTimeControls.H"
 
     if (!LTS)
     {
-        #include "multiRegionCourantNo.H"
-        #include "setInitialMultiRegionDeltaT.H"
+#include "multiRegionCourantNo.H"
+#include "setInitialMultiRegionDeltaT.H"
     }
 
     // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
     Info<< "\nStarting time loop\n" << endl;
 
-    const label nCouplingIter =
-        runTime.controlDict().lookupOrDefault<label>("nCouplingIter", 3);
+    // Outer reaction/potential corrections within each time step.
+    const label nCouplingIter
+        = mesh.solutionDict().lookupOrDefault<label>("nCouplingIter", 3);
 
     if (nCouplingIter < 1)
     {
-        FatalIOErrorInFunction(runTime.controlDict())
-            << "nCouplingIter must be at least 1"
-            << exit(FatalIOError);
+        FatalIOErrorInFunction(mesh.solutionDict())
+            << "nCouplingIter must be at least 1" << exit(FatalIOError);
     }
 
     fuelCell.mapToCell();
@@ -95,9 +80,9 @@ int main(int argc, char *argv[])
 
         if (!LTS)
         {
-            #include "createTimeControls.H"
-            #include "multiRegionCourantNo.H"
-            #include "setMultiRegionDeltaT.H"
+#include "createTimeControls.H"
+#include "multiRegionCourantNo.H"
+#include "setMultiRegionDeltaT.H"
         }
         else
         {
@@ -106,13 +91,18 @@ int main(int argc, char *argv[])
 
         fuelCell.mapFromCell();
 
-        for (label couplingIter = 0; couplingIter < nCouplingIter; ++couplingIter)
+        for
+        (
+            label couplingIter = 0; couplingIter < nCouplingIter;
+             ++couplingIter
+        )
         {
-            Info<< "\nElectrochemical coupling iteration "
-                << couplingIter + 1 << '/' << nCouplingIter << nl << endl;
+            Info<< "\nElectrochemical coupling iteration " << couplingIter + 1
+                << '/' << nCouplingIter << nl << endl;
 
             fuelCell.correct();
 
+            // Solve flow/species once, then refresh only the electric fields.
             if (couplingIter == 0)
             {
                 fuelCell.solve();
@@ -123,15 +113,16 @@ int main(int argc, char *argv[])
             }
         }
 
+        fuelCell.finalizeReactionCurrents();
+
         fuelCell.mapToCell();
 
-        #include "EEqns.H"
+#include "EEqns.H"
 
         runTime.write();
 
-        Info<< "ExecutionTime = "
-            << runTime.elapsedCpuTime()
-            << " s\n\n" << endl;
+        Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s\n\n"
+            << endl;
     }
 
     Info<< "End\n" << endl;

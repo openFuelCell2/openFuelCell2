@@ -1,27 +1,12 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
+
 #include "fvCFD.H"
 #include "fuelCellSystem.H"
 #include "phaseSystem.H"
@@ -29,13 +14,9 @@ License
 #include "patchToPatchInterpolation.H"
 #include "regionTypeList.H"
 
-
 // * * * * * * * * * * * * * * * Private functions * * * * * * * * * * * * * //
 
-Foam::IOobject Foam::fuelCellSystem::createIOobject
-(
-    const fvMesh& mesh
-) const
+Foam::IOobject Foam::fuelCellSystem::createIOobject(const fvMesh& mesh) const
 {
     IOobject io
     (
@@ -62,12 +43,10 @@ Foam::IOobject Foam::fuelCellSystem::createIOobject
     return io;
 }
 
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::fuelCellSystem::fuelCellSystem
-(
-    const fvMesh& mesh
-)
+Foam::fuelCellSystem::fuelCellSystem(const fvMesh& mesh)
 :
     IOdictionary(createIOobject(mesh)),
 
@@ -86,11 +65,7 @@ Foam::fuelCellSystem::fuelCellSystem
         mesh
     ),
 
-    Qdot_
-    (
-        T_,
-        dimEnergy/dimTime
-    ),
+    Qdot_(T_, dimEnergy/dimTime),
 
     dQdotdT_
     (
@@ -103,7 +78,12 @@ Foam::fuelCellSystem::fuelCellSystem
             IOobject::NO_WRITE
         ),
         mesh,
-        dimensionedScalar("zero", dimEnergy/dimVolume/dimTime/dimTemperature, 0)
+        dimensionedScalar
+        (
+            "zero",
+            dimEnergy/dimVolume/dimTime/dimTemperature,
+            0
+        )
     ),
 
     k_
@@ -148,11 +128,7 @@ Foam::fuelCellSystem::fuelCellSystem
             IOobject::AUTO_WRITE
         ),
         mesh,
-        dimensionedScalar
-        (
-            dimSpecificHeatCapacity,
-            Zero
-        )
+        dimensionedScalar(dimSpecificHeatCapacity, Zero)
     ),
 
     rhoCp_
@@ -166,11 +142,7 @@ Foam::fuelCellSystem::fuelCellSystem
             IOobject::AUTO_WRITE
         ),
         mesh,
-        dimensionedScalar
-        (
-            dimDensity*dimSpecificHeatCapacity,
-            Zero
-        )
+        dimensionedScalar(dimDensity*dimSpecificHeatCapacity, Zero)
     ),
 
     rhoCpPhi_
@@ -205,20 +177,16 @@ Foam::fuelCellSystem::fuelCellSystem
         dimensionedScalar(dimVelocity*dimArea, Zero)
     )
 {
-    Info << nl << "Creating regions: " << endl;
-    regions_.reset
-    (
-        new regionTypeList
-        (
-            mesh_
-        )
-    );
+    Info<< nl << "Creating regions: " << endl;
+    regions_.reset(new regionTypeList(mesh_));
 }
+
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::fuelCellSystem::~fuelCellSystem()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -249,6 +217,12 @@ void Foam::fuelCellSystem::solveElectric()
 }
 
 
+void Foam::fuelCellSystem::finalizeReactionCurrents()
+{
+    regions_->finalizeReactionCurrents();
+}
+
+
 void Foam::fuelCellSystem::mapToCell()
 {
     //- T source, = 0
@@ -274,5 +248,6 @@ Foam::regionTypeList& Foam::fuelCellSystem::regions()
 {
     return regions_();
 }
+
 
 // ************************************************************************* //

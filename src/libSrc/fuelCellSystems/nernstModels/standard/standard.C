@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "standard.H"
@@ -43,13 +27,17 @@ Foam::nernstModels::standard<Thermo, OtherThermo>::standard
     NernstModel<Thermo, OtherThermo>(phase1, phase2, dict),
     phase1_(phase1),
     phase2_(phase2)
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class Thermo, class OtherThermo>
 Foam::nernstModels::standard<Thermo, OtherThermo>::~standard()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -62,13 +50,13 @@ void Foam::nernstModels::standard<Thermo, OtherThermo>::correct()
     const word water = phaseModel::water;
 
     scalarField& nernst = this->operator()();
+    // Only composition enters Qrxn: Ha(p,T) - T*S(p,T) includes EOS pressure
+    // effects already. An additional p/pRef factor would count them twice.
     scalarField Qrxn(nernst.size(), 1.0);
     scalarField deltaHS(nernst.size(), 0.0);
 
     const scalarField& p = this->thermo_.p();
     const scalarField& T = this->thermo_.T();
-
-    scalarField pRef = p/this->pRef().value();
 
     forAllConstIter(HashTable<scalar>, this->rxnList(), iter)
     {
@@ -82,19 +70,37 @@ void Foam::nernstModels::standard<Thermo, OtherThermo>::correct()
 
             forAll(this->deltaH(), cellI)
             {
-                this->deltaH()[cellI] +=
-                    stoiCoeffI*this->thermo_.composition().Ha(speciesI, p[cellI], T[cellI])*Wi;
+                this->deltaH()[cellI] += stoiCoeffI
+                    *this->thermo_.composition().Ha
+                    (
+                        speciesI,
+                        p[cellI],
+                        T[cellI]
+                    )
+                    *Wi;
 
-                this->deltaS()[cellI] +=
-                    stoiCoeffI*this->thermo_.composition().S(speciesI, p[cellI], T[cellI])*Wi;
+                this->deltaS()[cellI] += stoiCoeffI
+                    *this->thermo_.composition().S
+                    (
+                        speciesI,
+                        p[cellI],
+                        T[cellI]
+                    )
+                    *Wi;
 
-                deltaHS[cellI] +=
-                    stoiCoeffI*this->thermo_.composition().S(speciesI, p[cellI], T[cellI])*Wi*T[cellI];
+                deltaHS[cellI] += stoiCoeffI
+                    *this->thermo_.composition().S
+                    (
+                        speciesI,
+                        p[cellI],
+                        T[cellI]
+                    )
+                    *Wi*T[cellI];
             }
 
             const scalarField& X = phase1_.X(nameI);
 
-            Qrxn *= Foam::pow(Foam::max(X, this->residualY())*pRef, stoiCoeffI);
+            Qrxn *= Foam::pow(Foam::max(X, this->residualY()), stoiCoeffI);
         }
     }
 
@@ -103,12 +109,8 @@ void Foam::nernstModels::standard<Thermo, OtherThermo>::correct()
         const scalarField& p = this->otherThermo_.p();
         const scalarField& T = this->otherThermo_.T();
 
-        const typename OtherThermo::thermoType& otherLocalThermo =
-            this->getLocalThermo
-            (
-                water,
-                this->otherThermo_
-            );
+        const typename OtherThermo::thermoType& otherLocalThermo
+            = this->getLocalThermo(water, this->otherThermo_);
 
         label speciesI = this->thermo_.composition().species()[water];
         const scalar Wi = this->thermo_.composition().W(speciesI)/1000.0;
@@ -116,20 +118,24 @@ void Foam::nernstModels::standard<Thermo, OtherThermo>::correct()
 
         forAll(this->deltaH(), cellI)
         {
-            this->deltaH()[cellI] += stoiCoeffI*otherLocalThermo.Ha(p[cellI], T[cellI])*Wi;
-            this->deltaS()[cellI] += stoiCoeffI*otherLocalThermo.S(p[cellI], T[cellI])*Wi;
-            deltaHS[cellI] += stoiCoeffI*otherLocalThermo.S(p[cellI], T[cellI])*Wi*T[cellI];
+            this->deltaH()[cellI]
+                += stoiCoeffI*otherLocalThermo.Ha(p[cellI], T[cellI])*Wi;
+            this->deltaS()[cellI]
+                += stoiCoeffI*otherLocalThermo.S(p[cellI], T[cellI])*Wi;
+            deltaHS[cellI] += stoiCoeffI
+                *otherLocalThermo.S(p[cellI], T[cellI])*Wi*T[cellI];
         }
 
         if (phase1_.name() == phase2_.name())
         {
             const scalarField& X = phase1_.X(water);
 
-            Qrxn *= Foam::pow(Foam::max(X, 1.0e-6)*pRef, stoiCoeffI);
+            Qrxn *= Foam::pow(Foam::max(X, 1.0e-6), stoiCoeffI);
         }
     }
 
-    nernst = -(-(this->deltaH() - deltaHS) - Rgas*T*Foam::log(Qrxn))/this->rxnList()["e"]/F;
+    nernst = -(-(this->deltaH() - deltaHS) - Rgas*T*Foam::log(Qrxn))
+        /this->rxnList()["e"]/F;
 
     Info<< "Nernst " << this->operator()().mesh().name()
         << ": min = " << Foam::min(this->operator()().primitiveField())
@@ -137,5 +143,6 @@ void Foam::nernstModels::standard<Thermo, OtherThermo>::correct()
         << ", max = " << Foam::max(this->operator()().primitiveField())
         << endl;
 }
+
 
 // ************************************************************************* //

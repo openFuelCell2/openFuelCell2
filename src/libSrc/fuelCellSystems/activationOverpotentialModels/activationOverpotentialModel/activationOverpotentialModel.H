@@ -1,42 +1,22 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::activationOverpotentialModel.C
+    Foam::activationOverpotentialModel
 
 Description
-    Activation overpotential is a phenomenon in electrochemistry
-    that arises when a chemical reaction, typically involving the flow of
-    electrons at an electrode, requires an additional energy input to
-    initiate the reaction. This extra energy, known as activation energy,
-    is needed to overcome various barriers and constraints within the electrochemical system,
-    such as the physical and chemical properties of the reactants and the electrode surface.
-
-    This is an abstract class defined for activation overpotential model.
+    Common interface and bookkeeping for electrochemical reaction currents.
+    Stores kinetics settings, region mappings and each pathway's
+    source/Jacobian contribution so repeated corrections preserve the sum of
+    shared reactions.
 
 SourceFiles
     activationOverpotentialModel.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef activationOverpotentialModel_H
@@ -65,9 +45,14 @@ protected:
         const phaseModel& phase_;
 
         //- Dictionary
-        const dictionary& dict_;
+        dictionary dict_;
 
-        //- Activational field
+        //- Individual electron/ion J, jPrime and jSource contributions.
+        // These are registered in the corresponding electrical regions and
+        // summed into their shared fields before each potential solve.
+        PtrList<volScalarField> chargeFields_;
+
+        //- Activation overpotential [V].
         volScalarField eta_;
 
         //- Phase change
@@ -80,7 +65,7 @@ protected:
         //- Nernst model
         autoPtr<nernstModel> nernst_;
 
-        //- Acitve zone name
+        //- Active cellZone name.
         //- Where the electrochemical reaction takes place.
         word zoneName_;
 
@@ -92,25 +77,28 @@ protected:
         // }
         const dictionary& regions_;
 
-        // Species dictionary
+        //- Species dictionary
         // e.g. O2
         // e.g. H2
         const dictionary& species_;
 
-        // phi names for electric field
+        //- phi names for electric field
         // electron: phi
         // ion: phi
         HashTable<word> phiNames_;
 
         // Properties
         // relax, alpha, j0, Xref, gamma
+        //- Relaxation factor for the model correction.
         scalar relax_;
+        //- Electrochemical charge-transfer coefficient.
         scalar alpha_;
+        //- Exponent applied to the available phase fraction.
         scalar gamma_;
+        //- Reference volumetric exchange-current density [A/m3].
         dimensionedScalar j0_;
 
-        //- Current density
-        //- A/cm3
+        //- Volumetric reaction-current density [A/m3].
         volScalarField j_;
 
         //- Create nernst model
@@ -122,20 +110,19 @@ public:
 
     // Declare runtime construction
 
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            activationOverpotentialModel,
-            dictionary,
-            (
-                const phaseModel& phase,
-                const dictionary& dict
-            ),
-            (phase, dict)
-        );
+    //- Declare constructors available through runtime model selection.
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        activationOverpotentialModel,
+        dictionary,
+        (const phaseModel& phase, const dictionary& dict),
+        (phase, dict)
+    );
 
     // Constructors
 
+        //- Construct the model from field data and dictionary settings.
         activationOverpotentialModel
         (
             const phaseModel& phase,
@@ -143,27 +130,25 @@ public:
         );
 
     //- Destructor
-        virtual ~activationOverpotentialModel();
+    virtual ~activationOverpotentialModel();
 
     // Selectors
 
-        static autoPtr<activationOverpotentialModel> New
-        (
-            const phaseModel& phase,
-            const dictionary& dict
-        );
+        //- Select and construct the model from its configuration.
+        static autoPtr<activationOverpotentialModel>
+        New(const phaseModel& phase, const dictionary& dict);
 
     // Member Functions
 
         //- Names of phi and j
         static const word phiName;
+        //- Registry name of the electrochemical reaction-current field.
         static const word jName;
 
         //- Lookup regionType
         const regionType& region(const word& name) const
         {
-            return phase_.mesh().time().
-                lookupObject<regionType>(name);
+            return phase_.mesh().time().lookupObject<regionType>(name);
         }
 
         //- Dictionary
@@ -208,20 +193,19 @@ public:
             return zoneName_;
         }
 
-        //- Exchange current density
-        //- A/cm3
+        //- Volumetric exchange-current density [A/m3].
         const dimensionedScalar& j0() const
         {
             return j0_;
         }
 
-        //- Current density
-        //- A/cm3
+        //- Volumetric reaction-current density [A/m3].
         const volScalarField& j() const
         {
             return j_;
         }
 
+        //- Return the volumetric electrochemical current field [A/m3].
         volScalarField& j()
         {
             return j_;
@@ -235,11 +219,15 @@ public:
 
         //- Update
         virtual void correct() = 0;
+
+        //- Replace this reaction contribution without overwriting other reactions.
+        void correctCharge();
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

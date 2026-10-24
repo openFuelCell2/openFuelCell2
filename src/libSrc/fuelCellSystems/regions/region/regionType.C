@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "regionType.H"
@@ -28,8 +12,8 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(regionType, 0);
-    defineRunTimeSelectionTable(regionType, dictionary);
+defineTypeNameAndDebug(regionType, 0);
+defineRunTimeSelectionTable(regionType, dictionary);
 }
 
 // * * * * * * * * * * * * * * * * Static data  * * * * * * * * * * * * * * //
@@ -38,17 +22,14 @@ const Foam::word Foam::regionType::dictName("regionProperties");
 
 // * * * * * * * * * * * * * * Private Functions * * * * * * * * * * * * * * //
 
-Foam::IOobject Foam::regionType::createIOobject
-(
-    const fvMesh& mesh
-) const
+Foam::IOobject Foam::regionType::createIOobject(const fvMesh& mesh) const
 {
     IOobject io
     (
         dictName,
         mesh.time().constant(),
         mesh,
-        IOobject::MUST_READ,
+        IOobject::READ_IF_PRESENT,
         IOobject::NO_WRITE,
         false
     );
@@ -69,12 +50,10 @@ Foam::IOobject Foam::regionType::createIOobject
     return io;
 }
 
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
-Foam::regionType::regionType
-(
-    const fvMesh& mesh,
-    const word& regionName
-)
+
+Foam::regionType::regionType(const fvMesh& mesh, const word& regionName)
 :
     fvMesh
     (
@@ -134,29 +113,17 @@ Foam::regionType::regionType
 
     forAll(faceRegionAddressingIO_, i)
     {
-        faceRegionAddressing_.insert
-        (
-            faceRegionAddressingIO_[i],
-            i
-        );
+        faceRegionAddressing_.insert(faceRegionAddressingIO_[i], i);
     }
 
     forAll(cellMapIO_, i)
     {
-        cellMap_.insert
-        (
-            cellMapIO_[i],
-            i
-        );
+        cellMap_.insert(cellMapIO_[i], i);
     }
 
     forAll(patchesMapIO_, i)
     {
-        patchesMap_.insert
-        (
-            patchesMapIO_[i],
-            i
-        );
+        patchesMap_.insert(patchesMapIO_[i], i);
     }
 
     forAll(faceMap_, i)
@@ -170,7 +137,8 @@ Foam::regionType::regionType
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::regionType::~regionType()
-{}
+{
+}
 
 
 // ************************************************************************* //

@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fixedValue.H"
@@ -38,14 +22,25 @@ Foam::nernstModels::fixedValue<Thermo, OtherThermo>::fixedValue
     NernstModel<Thermo, OtherThermo>(phase1, phase2, dict),
     phase1_(phase1),
     phase2_(phase2),
-    E0_("E0", this->operator()().dimensions(), dict)
-{}
+    E0_("E0", this->operator()().dimensions(), dict),
+    pRef_("pRef", dimPressure, dict)
+{
+    if (pRef_.value() <= 0)
+    {
+        FatalIOErrorInFunction(dict)
+            << "fixedValue pRef must be greater than zero"
+            << exit(FatalIOError);
+    }
+}
+
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class Thermo, class OtherThermo>
 Foam::nernstModels::fixedValue<Thermo, OtherThermo>::~fixedValue()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -60,10 +55,23 @@ void Foam::nernstModels::fixedValue<Thermo, OtherThermo>::correct()
     scalarField& nernst = this->operator()();
     scalarField Qrxn(nernst.size(), 1.0);
 
+    // Signed gas stoichiometry gives the common-pressure activity factor.
+    // Water in a separate condensed phase keeps the existing unit activity.
+    scalar gasStoich = 0;
+
     const scalarField& p = this->thermo_.p();
     const scalarField& T = this->thermo_.T();
 
-    scalarField pRef = p/this->pRef().value();
+    forAll(p, cellI)
+    {
+        if (p[cellI] <= 0)
+        {
+            FatalErrorInFunction
+                << "fixedValue requires positive absolute pressure; "
+                << "cell " << cellI << " in " << phase1_.mesh().name()
+                << exit(FatalError);
+        }
+    }
 
     forAllConstIter(HashTable<scalar>, this->rxnList(), iter)
     {
@@ -74,19 +82,26 @@ void Foam::nernstModels::fixedValue<Thermo, OtherThermo>::correct()
             label speciesI = this->thermo_.composition().species()[nameI];
             const scalar Wi = this->thermo_.composition().W(speciesI)/1000.0;
             scalar stoiCoeffI = this->rxnList()[nameI];
+            gasStoich += stoiCoeffI;
 
             forAll(this->deltaH(), cellI)
             {
-                this->deltaH()[cellI] +=
-                    stoiCoeffI*this->thermo_.composition().Hc(speciesI)*Wi;
+                this->deltaH()[cellI] += stoiCoeffI
+                    *this->thermo_.composition().Hc(speciesI)*Wi;
 
-                this->deltaS()[cellI] +=
-                    stoiCoeffI*this->thermo_.composition().S(speciesI, p[cellI], T[cellI])*Wi;
+                this->deltaS()[cellI] += stoiCoeffI
+                    *this->thermo_.composition().S
+                    (
+                        speciesI,
+                        p[cellI],
+                        T[cellI]
+                    )
+                    *Wi;
             }
 
             const scalarField& X = phase1_.X(nameI);
 
-            Qrxn *= Foam::pow(Foam::max(X, this->residualY())*pRef, stoiCoeffI);
+            Qrxn *= Foam::pow(Foam::max(X, this->residualY()), stoiCoeffI);
         }
     }
 
@@ -95,12 +110,8 @@ void Foam::nernstModels::fixedValue<Thermo, OtherThermo>::correct()
         const scalarField& p = this->otherThermo_.p();
         const scalarField& T = this->otherThermo_.T();
 
-        const typename OtherThermo::thermoType& otherLocalThermo =
-            this->getLocalThermo
-            (
-                water,
-                this->otherThermo_
-            );
+        const typename OtherThermo::thermoType& otherLocalThermo
+            = this->getLocalThermo(water, this->otherThermo_);
 
         label speciesI = this->thermo_.composition().species()[water];
         const scalar Wi = this->thermo_.composition().W(speciesI)/1000.0;
@@ -109,18 +120,32 @@ void Foam::nernstModels::fixedValue<Thermo, OtherThermo>::correct()
         forAll(this->deltaH(), cellI)
         {
             this->deltaH()[cellI] += stoiCoeffI*otherLocalThermo.Hc()*Wi;
-            this->deltaS()[cellI] += stoiCoeffI*otherLocalThermo.S(p[cellI], T[cellI])*Wi;
+            this->deltaS()[cellI]
+                += stoiCoeffI*otherLocalThermo.S(p[cellI], T[cellI])*Wi;
         }
 
         if (phase1_.name() == phase2_.name())
         {
             const scalarField& X = phase1_.X(water);
+            gasStoich += stoiCoeffI;
 
-            Qrxn *= Foam::pow(Foam::max(X, this->residualY())*pRef, stoiCoeffI);
+            Qrxn *= Foam::pow(Foam::max(X, this->residualY()), stoiCoeffI);
         }
     }
 
-    nernst = E0_.value() + Rgas*T*Foam::log(Qrxn)/this->rxnList()["e"]/F;
+    // Pressure is explicit here: the entropy diagnostics above do not enter
+    // the prescribed-E0 voltage. Subtract logs to avoid ratio overflow.
+    scalarField logActivity(Foam::log(Qrxn));
+    if (gasStoich != 0)
+    {
+        const scalar logPRef = Foam::log(pRef_.value());
+        forAll(logActivity, cellI)
+        {
+            logActivity[cellI] += gasStoich*(Foam::log(p[cellI]) - logPRef);
+        }
+    }
+
+    nernst = E0_.value() + Rgas*T*logActivity/this->rxnList()["e"]/F;
 
     Info<< "Nernst " << this->operator()().mesh().name()
         << ": min = " << Foam::min(this->operator()().primitiveField())
@@ -129,5 +154,5 @@ void Foam::nernstModels::fixedValue<Thermo, OtherThermo>::correct()
         << endl;
 }
 
-// ************************************************************************* //
 
+// ************************************************************************* //

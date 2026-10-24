@@ -1,59 +1,45 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::fixedValue.C
+    Foam::nernstModels::fixedValue
 
 Description
-    A prescribed reference potential to calculate the Nernst potential.
+    Electrode equilibrium potential using a prescribed reference potential
+    and ideal-gas activities relative to a model-local reference pressure.
 
-    \f[
-        E = E_0
-        - \frac{RT}{nF} \ln\prod_i\frac{p^w_{rxt}}{p^w_{prd}}
-    \f]
+Usage
+    Supply E0 [V] at unit gas activities and positive pRef [Pa]. Gas activities
+    are X*p/pRef; a separate condensed-water phase retains unit activity.
+    E0 must correspond to pRef and the intended temperature. Native Ha - T*S
+    is not used to correct this prescribed reference potential.
 
-    where
-    \vartable
-        E_0             | Reference potential
-        n               | Number of electron transfer
-        F               | Faraday's constant
-        R               | Universal gas constant
-        T               | Temperature
-        p               | Partial pressure
-        w               | Stoichiometric coefficient
-        rxt             | Reactant
-        prd             | Product
-    \endvartable
+    \verbatim
+    nernstModel
+    {
+        type    fixedValue;
+        E0      -0.55;
+        pRef    101325;
+        RxnList (O2 -0.5 e -2);
+    }
+    \endverbatim
+
+    The example voltage is illustrative, not calibrated. The standard model
+    instead uses native Gibbs pressure effects and requires no pRef setting.
 
 SourceFiles
     fixedValue.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef fixedValue_H
 #define fixedValue_H
 
-#include "NernstModel.H"
+#include "NernstModelTemplate.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -73,14 +59,17 @@ class fixedValue
 :
     public NernstModel<Thermo, OtherThermo>
 {
-    //- Phase 1
-    const phaseModel& phase1_;
+        //- Phase 1
+        const phaseModel& phase1_;
 
-    //- Phase 2
-    const phaseModel& phase2_;
+        //- Phase 2
+        const phaseModel& phase2_;
 
-    //- Reference voltage
-    dimensionedScalar E0_;
+        //- Reference voltage at unit gas activities and pRef [V].
+        dimensionedScalar E0_;
+
+        //- Positive reference pressure for the prescribed E0 [Pa].
+        dimensionedScalar pRef_;
 
 public:
     //- Runtime type information
@@ -88,29 +77,32 @@ public:
 
     // Constructors
 
-    fixedValue
-    (
-        const phaseModel& phase1,
-        const phaseModel& phase2,
-        const dictionary& dict
-    );
+        //- Construct the model from field data and dictionary settings.
+        fixedValue
+        (
+            const phaseModel& phase1,
+            const phaseModel& phase2,
+            const dictionary& dict
+        );
 
     //- Destructor
-        virtual ~fixedValue();
+    virtual ~fixedValue();
 
 
     // Member Functions
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct();
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 } // End namespace NernstModels
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "fixedValue.C"
+#include "fixedValue.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -118,4 +110,3 @@ public:
 #endif
 
 // ************************************************************************* //
-

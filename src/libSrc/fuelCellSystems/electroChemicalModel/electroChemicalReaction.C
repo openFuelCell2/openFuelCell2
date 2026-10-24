@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "electroChemicalReaction.H"
@@ -30,13 +14,14 @@ License
 #include "dissolvedModel.H"
 
 #include "constants.H"
+#include "HashSet.H"
 
-const Foam::dimensionedScalar Rgas = Foam::constant::physicoChemical::R;
 const Foam::dimensionedScalar dimF = Foam::constant::physicoChemical::F;
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 template<class ReactionThermo>
-Foam::combustionModels::electroChemicalReaction<ReactionThermo>::electroChemicalReaction
+Foam::combustionModels::electroChemicalReaction<ReactionThermo>::
+electroChemicalReaction
 (
     const word& modelType,
     ReactionThermo& thermo,
@@ -44,245 +29,339 @@ Foam::combustionModels::electroChemicalReaction<ReactionThermo>::electroChemical
     const word& electroChemicalReactionProperties
 )
 :
-    ThermoCombustion<ReactionThermo>(modelType, thermo, turb),
+    CombustionModel<ReactionThermo>
+    (
+        modelType,
+        thermo,
+        turb,
+        electroChemicalReactionProperties
+    ),
     thermo_(thermo),
-    saturation_(saturationModel::New(this->subDict("saturation"), this->mesh())),
+    chemicalReaction_(nullptr),
     dissolved_(this->template lookupOrDefault<Switch>("dissolved", true))
 {
-    //- Get current phase Model
-    const phaseModel& phase = this->mesh().template
-        lookupObject<phaseModel>
+    // Select the standard OpenFOAM combustion/chemistry model using its own
+    // properties file; reaction mechanisms are parsed by OpenFOAM itself.
+    IOobject chemicalIO
+    (
+        thermo.phasePropertyName("combustionProperties"),
+        this->mesh().time().constant(),
+        this->mesh(),
+        IOobject::NO_READ,
+        IOobject::NO_WRITE,
+        IOobject::NO_REGISTER
+    );
+    if (chemicalIO.typeHeaderOk<IOdictionary>(false))
+    {
+        chemicalIO.readOpt(IOobject::MUST_READ);
+        const IOdictionary chemical(chemicalIO);
+        if
         (
-            this->thermo_.phasePropertyName("alpha")
+            chemical.template get<word>("combustionModel")
+            == "electroChemicalReaction"
+        )
+        {
+            FatalIOErrorInFunction(chemical)
+                << "combustionProperties is reserved for ordinary chemical reactions; "
+                << "move electrochemical settings to electroChemicalProperties."
+                << exit(FatalIOError);
+        }
+        chemicalReaction_ = CombustionModel<ReactionThermo>::New
+        (
+            thermo,
+            turb,
+            "combustionProperties"
         );
+    }
 
-    //- Activation overpotential model
-    eta_ = activationOverpotentialModel::New(phase, this->subDict("activationOverpotentialModel"));
+    //- Get current phase Model
+    const phaseModel& phase = this->mesh().template lookupObject<phaseModel>
+    (
+        this->thermo_.phasePropertyName("alpha")
+    );
+
+    if
+    (
+        this->found("electrochemicalReactions")
+     && this->found("activationOverpotentialModel")
+    )
+    {
+        FatalErrorInFunction
+            << "Choose electrochemicalReactions or activationOverpotentialModel, not both"
+            << exit(FatalError);
+    }
+    if (this->found("electrochemicalReactions"))
+    {
+        const dictionary& entries = this->subDict("electrochemicalReactions");
+        reactions_.setSize(entries.size());
+        label i = 0;
+        forAllConstIter
+        (
+            dictionary,
+            entries,
+            iter
+        )
+        {
+            dictionary config(iter().dict());
+            const word name
+            (
+                IOobject::groupName(iter().keyword(), phase.name())
+            );
+            config.set("reactionName", name);
+            config.subDict("nernstModel").set("reactionName", name);
+            reactions_.set
+            (
+                i++,
+                activationOverpotentialModel::New(phase, config).ptr()
+            );
+        }
+    }
+    else if (this->found("activationOverpotentialModel"))
+    {
+        reactions_.setSize(1);
+        reactions_.set
+        (
+            0,
+            activationOverpotentialModel::New
+            (
+                phase,
+                this->subDict("activationOverpotentialModel")
+            )
+                .ptr()
+        );
+    }
+    labelList waterOwner(this->mesh().nCells(), -1);
+    forAll(reactions_, r)
+    {
+        const auto& reaction = reactions_[r];
+        if
+        (
+            word(reaction.regions().subDict("fluid").lookup("name"))
+            != this->mesh().name()
+        )
+        {
+            FatalErrorInFunction
+                << "Reaction fluid region must be its owning mesh"
+                << exit(FatalError);
+        }
+        const label zone
+            = this->mesh().cellZones().findZoneID(reaction.zoneName());
+        if (zone < 0)
+        {
+            FatalErrorInFunction << "Unknown reaction cellZone "
+                << reaction.zoneName() << exit(FatalError);
+        }
+        for (const label id : this->mesh().cellZones()[zone])
+        {
+            if (waterOwner[id] >= 0 && waterOwner[id] != zone)
+            {
+                FatalErrorInFunction
+                    << "Overlapping distinct reaction zones are unsupported by dissolved-water routing; use one shared zone"
+                    << exit(FatalError);
+            }
+            waterOwner[id] = zone;
+        }
+    }
+    if (reactions_.size())
+    {
+        saturation_
+            = saturationModel::New(this->subDict("saturation"), this->mesh());
+    }
 }
+
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class ReactionThermo>
-Foam::combustionModels::electroChemicalReaction<ReactionThermo>::~electroChemicalReaction()
-{}
+Foam::combustionModels::electroChemicalReaction<
+    ReactionThermo>::
+~electroChemicalReaction()
+{
+}
+
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 template<class ReactionThermo>
 void Foam::combustionModels::electroChemicalReaction<ReactionThermo>::correct()
 {
-    //- Activation overpotential model update
-    eta_->correct();
-
-    //- Get sub regions
-    //- Refer to regionType
-    //- Including: fluid, electron (BPP + GDL + CL), ion (CLs + membrane)
-    const regionType& fluidPhase = eta_->region
+    const phaseModel& phase = this->mesh().template lookupObject<phaseModel>
     (
-        word(eta_->regions().subDict("fluid").lookup("name"))
+        thermo_.phasePropertyName("alpha")
     );
-    const regionType& ionPhase = eta_->region
-    (
-        word(eta_->regions().subDict("ion").lookup("name"))
-    );
-
-     // Get the phase System
-     const phaseSystem& phaseSys = this->mesh().template
-     lookupObject<phaseSystem>(phaseSystem::propertiesName);
-
-    //- Get the present phase Model from fluid phase
-    const phaseModel& phase = this->mesh().template
-        lookupObject<phaseModel>(thermo_.phasePropertyName("alpha"));
-
-    word water(phaseModel::water);
-
-    //- Lable of water (H2O)
-    const label specieI =
-        thermo_.composition().species()[water];
-
-    //- In case no water exists
-    if (specieI == -1)
+    const PtrList<volScalarField>& Y = thermo_.composition().Y();
+    forAll(Y, i)
     {
-        return;
+        const_cast<volScalarField&>(phase.iDmdt(Y[i].member()))
+            = dimensionedScalar("zero", dimMass/dimVolume/dimTime, 0);
     }
 
-    //- Get the specieStoichCoeff
-    dimensionedScalar specieStoichCoeff
-    (
-        "stoichCoeff",
-        dimless,
-        eta_->nernst().rxnList().found(water)
-      ? eta_->nernst().rxnList()[water]/mag(eta_->nernst().rxnList()["e"])
-      : 0.0
-    );
-
-    //- kg/kmol -> kg/mol
-    const dimensionedScalar Wi
-    (
-        "W",
-        dimMass/dimMoles,
-        thermo_.composition().W(specieI)/1000
-    );
-
-    //- water production
-    volScalarField wSpecie
-    (
-        eta_->j()*Wi*specieStoichCoeff/dimF
-    );
-
-    // TODO: A better way to handle the dissolved water transfer.
-
-    //- Dissolved water model
-    dissolvedModel& dW = const_cast<dissolvedModel&>
-    (
-        ionPhase.template
-        lookupObject<dissolvedModel>(dissolvedModel::modelName)
-    );
-
-    //- Water activity and water source/sink
-    scalarField& act = const_cast<volScalarField&>(dW.act());
-    scalarField& dmdt = const_cast<volScalarField&>(dW.dmdt());
-
-    //- Water mole fraction
-    const scalarField& xH2O = phase.X(water);
-
-    //- Activity
-    scalarField act0 =
-        xH2O
-      * this->thermo_.p()
-      / saturation_->pSat(thermo_.T()).ref()
-      + 2.*(scalar(1) - phase.primitiveField());
-
-    //- Only consider catalyst zone
-    label znId = fluidPhase.cellZones().findZoneID(eta_->zoneName());
-    const labelList& cells = fluidPhase.cellZones()[znId];
-
-    //- Update water activity
-    forAll(cells, cellI)
+    // First evaluate every current; species assembly is independent of YActive.
+    forAll(reactions_, r)
     {
-        //- get cell IDs
-        label fluidId = cells[cellI];
-        label ionId = ionPhase.cellMap()[fluidPhase.cellMapIO()[fluidId]];
-
-        //- Water activity: act = p(H2O)/pSat + 2*sat
-        act[ionId] = act0[fluidId];
+        reactions_[r].correctCharge();
     }
-
-    //- Update the source/sink term dmdt
-    dW.update(eta_->zoneName());
-
-    //- Update the water production in phase model
-    forAll(cells, cellI)
+    HashSet<word> waterZones;
+    forAll(reactions_, r)
     {
-        //- get cell IDs
-        label fluidId = cells[cellI];
-        label ionId = ionPhase.cellMap()[fluidPhase.cellMapIO()[fluidId]];
+        const activationOverpotentialModel& reaction = reactions_[r];
+        correctSpecies(phase, reaction);
+        if
+        (
+            reaction.nernst().rxnList().found(phaseModel::water)
+         && waterZones.insert(reaction.zoneName())
+        )
+        {
+            correctWater(phase, reaction);
+        }
+    }
+    if (chemicalReaction_.valid())
+    {
+        chemicalReaction_->correct();
+    }
+}
 
+
+template<class ReactionThermo>
+void Foam::combustionModels::electroChemicalReaction<ReactionThermo>::
+correctSpecies
+(
+    const phaseModel& phase,
+    const activationOverpotentialModel& reaction
+)
+{
+    const PtrList<volScalarField>& Y = thermo_.composition().Y();
+    const HashTable<scalar>& stoich = reaction.nernst().rxnList();
+    const scalar ne = mag(stoich["e"]);
+    forAll(Y, i)
+    {
+        const word name(Y[i].member());
+        if (name == phaseModel::water || !stoich.found(name))
+        {
+            continue;
+        }
+        const dimensionedScalar factor
+        (
+            "factor",
+            dimMass/dimMoles,
+            thermo_.composition().W(i)/1000*stoich[name]/ne
+        );
+        const_cast<volScalarField&>(phase.iDmdt(name))
+            += reaction.j()*factor/dimF;
+    }
+}
+
+
+template<class ReactionThermo>
+void Foam::combustionModels::electroChemicalReaction<ReactionThermo>::
+correctWater
+(
+    const phaseModel& phase,
+    const activationOverpotentialModel& reaction
+)
+{
+    const phaseSystem& system = this->mesh().template lookupObject<phaseSystem>
+    (
+        phaseSystem::propertiesName
+    );
+    const regionType& fluid = reaction.region
+    (
+        word(reaction.regions().subDict("fluid").lookup("name"))
+    );
+    const regionType& ion = reaction.region
+    (
+        word(reaction.regions().subDict("ion").lookup("name"))
+    );
+    const labelList& cells
+        = fluid.cellZones()[fluid.cellZones().findZoneID(reaction.zoneName())];
+    const label wi = thermo_.composition().species()[phaseModel::water];
+    const scalar W = thermo_.composition().W(wi)/1000;
+    scalarField production(this->mesh().nCells(), 0);
+    forAll(reactions_, k)
+    {
+        const activationOverpotentialModel& other = reactions_[k];
+        if (other.zoneName() != reaction.zoneName())
+        {
+            continue;
+        }
+        if
+        (
+            other.phaseChange() != reaction.phaseChange()
+         || word(other.regions().subDict("ion").lookup("name"))
+                != ion.name()
+        )
+        {
+            FatalErrorInFunction
+                << "Reactions sharing a water zone must share phaseChange and ion region"
+                << exit(FatalError);
+        }
+        const HashTable<scalar>& nu = other.nernst().rxnList();
+        if (nu.found(phaseModel::water))
+        {
+            production += other.j().primitiveField()*W*nu[phaseModel::water]
+                /mag(nu["e"])/dimF.value();
+        }
+    }
+    dissolvedModel& dw = const_cast<dissolvedModel&>
+    (
+        ion.template lookupObject<dissolvedModel>(dissolvedModel::modelName)
+    );
+    scalarField& activity = const_cast<volScalarField&>(dw.act());
+    scalarField& transfer = const_cast<volScalarField&>(dw.dmdt());
+    const scalarField act0
+    (
+        phase.X(phaseModel::water).primitiveField()
+            *thermo_.p().primitiveField()
+            /saturation_->pSat(thermo_.T())().primitiveField()
+        + 2*(scalar(1) - phase.primitiveField())
+    );
+    forAll(cells, c)
+    {
+        const label id = ion.cellMap()[fluid.cellMapIO()[cells[c]]];
+        activity[id] = act0[cells[c]];
+        transfer[id] = 0;
+    }
+    if (dissolved_ && dw.type() == "none")
+    {
+        FatalErrorInFunction
+            << "dissolved true requires an enabled dissolved-water model"
+            << exit(FatalError);
+    }
+    if (ion.cellZones().findZoneID(reaction.zoneName()) < 0)
+    {
+        FatalErrorInFunction << "Missing dissolved-water cellZone "
+            << reaction.zoneName() << exit(FatalError);
+    }
+    dw.update(reaction.zoneName());
+    const phaseModel& target
+        = (!system.isSinglePhase() && reaction.phaseChange())
+        ? system.phases()
+              [Pair<word>(system.phases()[0].name(), system.phases()[1].name())
+                   .other(phase.name())]
+        : phase;
+    if (&target != &phase && target.bulkReactionSource())
+    {
+        FatalErrorInFunction
+            << "Cross-phase water routing requires an inert receiving phase"
+            << exit(FatalError);
+    }
+    volScalarField& waterSource
+        = const_cast<volScalarField&>(target.iDmdt(phaseModel::water));
+    forAll(cells, c)
+    {
+        const label id = cells[c];
+        const label mapped = ion.cellMap()[fluid.cellMapIO()[id]];
         if (dissolved_)
         {
-            dmdt[ionId] += wSpecie[fluidId]/Wi.value();
+            transfer[mapped] += production[id]/W;
         }
-
-        if (phaseSys.isSinglePhase() || !eta_->phaseChange())
+        const scalar source = production[id] - transfer[mapped]*W;
+        if (&target == &phase)
         {
-            //- Water is transferred between current phase and dissolved phase
-            volScalarField& iDmdtWater = const_cast<volScalarField&>
-                (phase.iDmdt(water));
-
-            iDmdtWater[fluidId] = wSpecie[fluidId] - dmdt[ionId]*Wi.value();
+            waterSource[id] += source;
         }
         else
         {
-            //- Get the name of the other phase
-            const word name1 = Pair<word>
-            (
-                phaseSys.phases()[0].name(),
-                phaseSys.phases()[1].name()
-            ).other(phase.name());
-
-            //- Water is transferred between the other phase and dissolved phase
-            scalarField& iDmdtWater = const_cast<volScalarField&>
-                (phaseSys.phases()[name1].iDmdt(water));
-
-            iDmdtWater[fluidId] = wSpecie[fluidId] - dmdt[ionId]*Wi.value();
-        }
-    }
-
-    //- Gas species source for the phase fraction equation.
-    //
-    // The water bookkeeping above only fills iDmdt for H2O. The species that
-    // actually changes phase volume in a cell is the reacting gas (O2 at the
-    // oxygen electrode, H2 at the hydrogen electrode), and in these cases that
-    // species is configured as the composition's inertSpecie. Inert species
-    // are excluded from YActive_, so their transport equation - and therefore
-    // the R(Y) hook that would have set their iDmdt - is never assembled.
-    // The gas production rate was consequently identically zero, the phase
-    // fraction source term dgdt never saw it, and the gas phase could not
-    // nucleate: alpha stayed pinned at its initial value forever.
-    //
-    // Set the gas sources here, directly from the reaction stoichiometry and
-    // the current density, for every species in the reaction list other than
-    // water and the electron.
-    if (!phaseSys.isSinglePhase() && eta_->phaseChange())
-    {
-        // The reacting gas species belong to this (gaseous) phase's
-        // composition, so their sources go into this phase's iDmdt list. The
-        // water source above is deliberately posted to the *other* phase
-        // because it is the condensate that changes volume there.
-        const HashTable<scalar>& rxnList = eta_->nernst().rxnList();
-        const scalar nElectrons = rxnList.found("e") ? mag(rxnList.at("e")) : 0;
-
-        if (nElectrons > 0)
-        {
-            const PtrList<volScalarField>& Y = thermo_.composition().Y();
-
-            forAll(Y, specieI)
-            {
-                const word& specieName = Y[specieI].member();
-
-                // Water is handled above together with the dissolved phase;
-                // the electron is not a species carried by this phase.
-                if (specieName == water || specieName == "e")
-                {
-                    continue;
-                }
-
-                if (!rxnList.found(specieName))
-                {
-                    continue;
-                }
-
-                const dimensionedScalar stoich
-                (
-                    "stoich",
-                    dimless,
-                    rxnList[specieName]/nElectrons
-                );
-
-                const dimensionedScalar Wspecie
-                (
-                    "W",
-                    dimMass/dimMoles,
-                    thermo_.composition().W(specieI)/1000
-                );
-
-                //- kg/(m3 s) of gas produced per unit electrode volume
-                const volScalarField wSpecieGas
-                (
-                    eta_->j()*Wspecie*stoich/dimF
-                );
-
-                volScalarField& iDmdtGas = const_cast<volScalarField&>
-                (
-                    phase.iDmdt(specieName)
-                );
-
-                forAll(cells, cellI)
-                {
-                    const label fluidId = cells[cellI];
-
-                    iDmdtGas[fluidId] = wSpecieGas[fluidId];
-                }
-            }
+            waterSource[id] = source;
         }
     }
 }
@@ -295,50 +374,22 @@ Foam::combustionModels::electroChemicalReaction<ReactionThermo>::R
     volScalarField& Y
 ) const
 {
-    //- Get current phase Model
-    const phaseModel& phase = this->mesh().template
-        lookupObject<phaseModel>
-        (
-            thermo_.phasePropertyName("alpha")
-        );
-
-    word water(phaseModel::water);
-
-    if (Y.member() == water)
+    const phaseModel& phase = this->mesh().template lookupObject<phaseModel>
+    (
+        thermo_.phasePropertyName("alpha")
+    );
+    const volScalarField& source = phase.iDmdt(Y.member());
+    const dimensionedScalar zero("zero", source.dimensions(), 0);
+    // Positive production remains explicit so absent species can nucleate.
+    tmp<fvScalarMatrix> result = max(source, zero)
+        + fvm::Sp(min(source, zero)/(max(Y, scalar(0)) + SMALL), Y);
+    if (chemicalReaction_.valid())
     {
-        return fvm::Sp(phase.iDmdt(water)/(Y + SMALL), Y);      // TODO: is this a good approach.
+        // Native chemistry rates are per phase volume; electrochemical
+        // rates are already per bulk volume.
+        result.ref() += phase*chemicalReaction_->R(Y);
     }
-
-    const label specieI =
-        thermo_.composition().species()[Y.member()];
-
-    //- kg/kmol -> kg/mol
-    const dimensionedScalar Wi
-    (
-        "W",
-        dimMass/dimMoles,
-        thermo_.composition().W(specieI)/1000
-    );
-
-    dimensionedScalar specieStoichCoeff
-    (
-        "stoichCoeff",
-        dimless,
-        eta_->nernst().rxnList().found(Y.member())
-      ? eta_->nernst().rxnList()[Y.member()]/mag(eta_->nernst().rxnList()["e"])
-      : 0.0
-    );
-
-    volScalarField wSpecie
-    (
-        eta_->j()*Wi*specieStoichCoeff/dimF
-    );
-
-    volScalarField& iDmdt = const_cast<volScalarField&>(phase.iDmdt(Y.member()));
-
-    iDmdt = wSpecie;
-
-    return fvm::Sp(wSpecie/(Y + SMALL), Y);     // TODO: is this a good approach.
+    return result;
 }
 
 
@@ -346,7 +397,37 @@ template<class ReactionThermo>
 Foam::tmp<Foam::volScalarField>
 Foam::combustionModels::electroChemicalReaction<ReactionThermo>::Qdot() const
 {
-    return eta_->Qdot();
+    tmp<volScalarField> result
+    (
+        new volScalarField
+        (
+            IOobject
+            (
+                "electrochemicalHeat",
+                this->mesh().time().timeName(),
+                this->mesh(),
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                false
+            ),
+            this->mesh(),
+            dimensionedScalar("zero", dimEnergy/dimVolume/dimTime, 0)
+        )
+    );
+    forAll(reactions_, r)
+    {
+        result.ref() += reactions_[r].Qdot();
+    }
+    if (chemicalReaction_.valid())
+    {
+        const phaseModel& phase
+            = this->mesh().template lookupObject<phaseModel>
+            (
+                thermo_.phasePropertyName("alpha")
+            );
+        result.ref() += phase*chemicalReaction_->Qdot();
+    }
+    return result;
 }
 
 
@@ -354,21 +435,49 @@ template<class ReactionThermo>
 Foam::tmp<Foam::volScalarField>
 Foam::combustionModels::electroChemicalReaction<ReactionThermo>::dQdotdT() const
 {
-    return eta_->dQdotdT();
+    tmp<volScalarField> result
+    (
+        new volScalarField
+        (
+            IOobject
+            (
+                "electrochemicalHeatDerivative",
+                this->mesh().time().timeName(),
+                this->mesh(),
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                false
+            ),
+            this->mesh(),
+            dimensionedScalar
+            (
+                "zero",
+                dimEnergy/dimVolume/dimTime/dimTemperature,
+                0
+            )
+        )
+    );
+    forAll(reactions_, r)
+    {
+        result.ref() += reactions_[r].dQdotdT();
+    }
+    return result;
 }
 
 
 template<class ReactionThermo>
 bool Foam::combustionModels::electroChemicalReaction<ReactionThermo>::read()
 {
-    if (ThermoCombustion<ReactionThermo>::read())
+    if (CombustionModel<ReactionThermo>::read())
     {
+        if (chemicalReaction_.valid())
+        {
+            chemicalReaction_->read();
+        }
         return true;
     }
-    else
-    {
-        return false;
-    }
+    return false;
 }
+
 
 // ************************************************************************* //

@@ -36,7 +36,7 @@ SourceFiles
 #ifndef Saturated_H
 #define Saturated_H
 
-#include "InterfaceCompositionModel.H"
+#include "InterfaceCompositionModelTemplate.H"
 #include "saturationModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -59,7 +59,6 @@ class Saturated
     public InterfaceCompositionModel<Thermo, OtherThermo>
 {
 protected:
-
     // Private data
 
         //- Saturated species name
@@ -80,18 +79,13 @@ protected:
 
 
 public:
-
     //- Runtime type information
     TypeName("saturated");
 
     // Constructors
 
         //- Construct from components
-        Saturated
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Saturated(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -104,20 +98,13 @@ public:
         virtual void update(const volScalarField& Tf);
 
         //- The interface species fraction
-        virtual tmp<volScalarField> Yf
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const;
+        virtual tmp<volScalarField>
+        Yf(const word& speciesName, const volScalarField& Tf) const;
 
         //- The interface species fraction derivative w.r.t. temperature
-        virtual tmp<volScalarField> YfPrime
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const;
+        virtual tmp<volScalarField>
+        YfPrime(const word& speciesName, const volScalarField& Tf) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -127,7 +114,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "Saturated.C"
+#include "Saturated.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
@@ -36,14 +20,9 @@ namespace Foam
 {
 namespace dissolvedModels
 {
-    defineTypeNameAndDebug(standardDWModel, 0);
+defineTypeNameAndDebug(standardDWModel, 0);
 
-    addToRunTimeSelectionTable
-    (
-        dissolvedModel,
-        standardDWModel,
-        dictionary
-    );
+addToRunTimeSelectionTable(dissolvedModel, standardDWModel, dictionary);
 }
 }
 
@@ -59,7 +38,7 @@ Foam::scalar Foam::dissolvedModels::standardDWModel::DNaf
 {
     scalar tmp(0.0);
 
-    if(w <= 3.0)
+    if (w <= 3.0)
     {
         tmp = d0*3.1e-7*w*(pow(M_E, 0.28*w) - 1.0);
     }
@@ -72,13 +51,15 @@ Foam::scalar Foam::dissolvedModels::standardDWModel::DNaf
 }
 
 
-Foam::scalar Foam::dissolvedModels::standardDWModel::effLam(const scalar& act) const
+Foam::scalar
+Foam::dissolvedModels::standardDWModel::effLam(const scalar& act) const
 {
     scalar tmp(0.0);
 
-    if(act <= 1.0)
+    if (act <= 1.0)
     {
-        tmp = 0.043 + 17.81*act - 39.85*Foam::pow(act, 2) + 36.0*Foam::pow(act, 3);
+        tmp = 0.043 + 17.81*act - 39.85*Foam::pow(act, 2)
+            + 36.0*Foam::pow(act, 3);
     }
     else if (act > 3.0)
     {
@@ -111,13 +92,15 @@ Foam::dissolvedModels::standardDWModel::standardDWModel
     TName_(dict_.lookupOrDefault<word>("T", "T")),
     relax_(dict_.lookupOrDefault<scalar>("relax", 0.0)),
     corr_(dict_.lookupOrDefault<scalar>("corr", 1.0))
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::dissolvedModels::standardDWModel::~standardDWModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -130,15 +113,25 @@ void Foam::dissolvedModels::standardDWModel::solve()
     tmp<fvScalarMatrix> wEqn
     (
         fvm::ddt(rhoOnEW_, lambda_)
-      + fvm::div(phiI*nd_/F, lambda_, "div(D,lambda)")
-      - fvm::laplacian(rhoOnEW_*Dwm_, lambda_, "laplacian(diff,lambda)")
-      - dmdt_
+        + fvm::div(phiI*nd_/F, lambda_, "div(D,lambda)")
+        - fvm::laplacian(rhoOnEW_*Dwm_, lambda_, "laplacian(diff,lambda)")
+        - dmdt_
     );
 
-    //- Set a single reference cell to remove the null-space of the
-    //- steady-state (Neumann) operator.  Pinning every cell (the previous
-    //- loop) effectively froze the local water-content solution.
-    wEqn->setReference(0, lambda_[0], true);
+    // Apply global sorption feedback to every local reference value.
+    {
+        const scalarField& source = dmdt_;
+        const scalarField& volume = mesh().V();
+
+        scalarField sum = source*volume;
+        scalar iDot(Foam::gSum(sum)/Foam::gSum(volume));
+
+        for (label i = 0; i < lambda_.size(); i++)
+        {
+            // Force references independently of patch types on each rank.
+            wEqn->setReference(i, lambda_[i] + iDot*relax_, true);
+        }
+    }
 
     wEqn->relax();
     wEqn->solve();
@@ -163,10 +156,7 @@ void Foam::dissolvedModels::standardDWModel::correct()
 }
 
 
-void Foam::dissolvedModels::standardDWModel::update
-(
-    const word& clName
-)
+void Foam::dissolvedModels::standardDWModel::update(const word& clName)
 {
     scalarField& lambdaIn = lambda_;
 
@@ -180,19 +170,15 @@ void Foam::dissolvedModels::standardDWModel::update
         label cellId = cells[cellI];
 
         //- dmdt = ksi*rhoOnEW*(lambda^eff - lambda)
-        dmdt_[cellId] =
-            ksi_[clName]*rhoOnEW_.value()
-          * (effLam(act_[cellId]) - lambdaIn[cellId]);
+        dmdt_[cellId] = ksi_[clName]*rhoOnEW_.value()
+            *(effLam(act_[cellId]) - lambdaIn[cellId]);
     }
 
     dmdt_.correctBoundaryConditions();
 }
 
 
-void Foam::dissolvedModels::standardDWModel::mapToCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::dissolvedModels::standardDWModel::mapToCell(fuelCellSystem& fuelCell)
 {
     // nothing
 }
@@ -221,4 +207,6 @@ bool Foam::dissolvedModels::standardDWModel::read(const dictionary& dict)
 
     return true;
 }
+
+
 // ************************************************************************* //

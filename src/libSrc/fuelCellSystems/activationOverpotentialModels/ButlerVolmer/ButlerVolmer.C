@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "ButlerVolmer.H"
@@ -39,7 +23,6 @@ static const Foam::scalar butlerVolmerDefaultMaxExpArg = 50;
 // physical states and only arrests an unconverged potential field.
 static const Foam::scalar butlerVolmerDefaultMaxEta = 5;
 
-
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class Thermo>
@@ -52,33 +35,35 @@ Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::ButlerVolmer
     ActivationOverpotentialModel<Thermo>(phase, dict),
     maxExpArg_
     (
-        dict.lookupOrDefault<scalar>("maxExpArg", butlerVolmerDefaultMaxExpArg)
+        dict.lookupOrDefault<scalar>
+        (
+            "maxExpArg",
+            butlerVolmerDefaultMaxExpArg
+        )
     ),
-    maxEta_
-    (
-        dict.lookupOrDefault<scalar>("maxEta", butlerVolmerDefaultMaxEta)
-    )
+    maxEta_(dict.lookupOrDefault<scalar>("maxEta", butlerVolmerDefaultMaxEta))
 {
     if (maxExpArg_ <= 0)
     {
-        FatalErrorInFunction
-            << "maxExpArg must be positive, got " << maxExpArg_
+        FatalErrorInFunction << "maxExpArg must be positive, got " << maxExpArg_
             << exit(FatalError);
     }
 
     if (maxEta_ <= 0)
     {
-        FatalErrorInFunction
-            << "maxEta must be positive, got " << maxEta_
+        FatalErrorInFunction << "maxEta must be positive, got " << maxEta_
             << exit(FatalError);
     }
 }
+
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class Thermo>
 Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::~ButlerVolmer()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 template<class Thermo>
@@ -93,57 +78,36 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
     //- Get sub regions
     //- Refer to regionType
     //- Including: fluid, electron (BPP + GDL + CL), ion (CLs + membrane)
-    const regionType& fluidPhase = this->region
-    (
-        word(this->regions_.subDict("fluid").lookup("name"))
-    );
-    const regionType& electronPhase = this->region
-    (
-        word(this->regions_.subDict("electron").lookup("name"))
-    );
-    const regionType& ionPhase = this->region
-    (
-        word(this->regions_.subDict("ion").lookup("name"))
-    );
+    const regionType& fluidPhase
+        = this->region(word(this->regions_.subDict("fluid").lookup("name")));
+    const regionType& electronPhase
+        = this->region(word(this->regions_.subDict("electron").lookup("name")));
+    const regionType& ionPhase
+        = this->region(word(this->regions_.subDict("ion").lookup("name")));
 
     //- Source/sink terms for electron and ion fields
-    //- See names in regions/electronIon/electronIon.C
-    scalarField& SE = const_cast<volScalarField&>
-    (
-        electronPhase.template lookupObject<volScalarField>("J")
-    );
-    scalarField& SI = const_cast<volScalarField&>
-    (
-        ionPhase.template lookupObject<volScalarField>("J")
-    );
-    scalarField& jPrimeE = const_cast<volScalarField&>
-    (
-        electronPhase.template lookupObject<volScalarField>("jPrime")
-    );
-    scalarField& jPrimeI = const_cast<volScalarField&>
-    (
-        ionPhase.template lookupObject<volScalarField>("jPrime")
-    );
-    scalarField& jSourceE = const_cast<volScalarField&>
-    (
-        electronPhase.template lookupObject<volScalarField>("jSource")
-    );
-    scalarField& jSourceI = const_cast<volScalarField&>
-    (
-        ionPhase.template lookupObject<volScalarField>("jSource")
-    );
+    scalarField& SE
+        = electronPhase.template lookupObjectRef<volScalarField>("J");
+    scalarField& SI = ionPhase.template lookupObjectRef<volScalarField>("J");
+    scalarField& jPrimeE
+        = electronPhase.template lookupObjectRef<volScalarField>("jPrime");
+    scalarField& jPrimeI
+        = ionPhase.template lookupObjectRef<volScalarField>("jPrime");
+    scalarField& jSourceE
+        = electronPhase.template lookupObjectRef<volScalarField>("jSource");
+    scalarField& jSourceI
+        = ionPhase.template lookupObjectRef<volScalarField>("jSource");
 
     //- Potential fields
-    const scalarField& phiE = electronPhase.template
-        lookupObject<volScalarField>
+    const scalarField& phiE
+        = electronPhase.template lookupObject<volScalarField>
         (
             word(this->phiNames_["electron"])
         );
-    const scalarField& phiI = ionPhase.template
-        lookupObject<volScalarField>
-        (
-            word(this->phiNames_["ion"])
-        );
+    const scalarField& phiI = ionPhase.template lookupObject<volScalarField>
+    (
+        word(this->phiNames_["ion"])
+    );
 
     //- Reference
     scalarField& eta = this->eta_;
@@ -159,7 +123,7 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
     //- Mixture mole fraction
     const scalarField W(this->thermo_.W()/1000.0);
     //- Mixture density
-    const scalarField& rho= this->phase_.thermo().rho();
+    const scalarField& rho = this->phase_.thermo().rho();
     //- Store values for all species
 
     scalarField coeff(this->phase_.mesh().nCells(), 1.0);
@@ -205,16 +169,15 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
     {
         //- get cell IDs
         label fluidId = cells[cellI];
-        label electronId = electronPhase.cellMap()[fluidPhase.cellMapIO()[fluidId]];
+        label electronId
+            = electronPhase.cellMap()[fluidPhase.cellMapIO()[fluidId]];
         label ionId = ionPhase.cellMap()[fluidPhase.cellMapIO()[fluidId]];
 
         //- activation overpotential
-        eta[fluidId] =
-        (
-            eta[fluidId]*(scalar(1) - this->relax_)
-          + (phiE[electronId] - phiI[ionId] - nernst[fluidId])
-          * this->relax_
-        );
+        eta[fluidId]
+            = (eta[fluidId]*(scalar(1) - this->relax_)
+               + (phiE[electronId] - phiI[ionId] - nernst[fluidId])
+                   *this->relax_);
 
         // Bound the overpotential itself, not only the Boltzmann exponent.
         // The activation heat source posted to the energy equation is j*eta,
@@ -227,10 +190,8 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
             eta[fluidId] = Foam::sign(eta[fluidId])*maxEta_;
         }
 
-        const scalar prefactor =
-            this->j0_.value()
-           *coeff[fluidId]
-           *Foam::pow(s[fluidId], this->gamma_);
+        const scalar prefactor = this->j0_.value()*coeff[fluidId]
+            *Foam::pow(s[fluidId], this->gamma_);
         // Boltzmann exponents, bounded by maxExpArg_. The argument is
         // proportional to eta/T, so during an unconverged electrochemical
         // coupling iteration a transiently large overpotential drives it past
@@ -245,7 +206,8 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
         const scalar RT = Rgas*T[fluidId];
 
         scalar argForward = n*this->alpha_*F*eta[fluidId]/RT;
-        scalar argReverse = -n*(scalar(1) - this->alpha_)*F*eta[fluidId]/RT;
+        scalar argReverse
+            = -n*(scalar(1) - this->alpha_)*F*eta[fluidId]/RT;
 
         const scalar argMag = max(mag(argForward), mag(argReverse));
         maxExpArgSeen = max(maxExpArgSeen, argMag);
@@ -262,12 +224,9 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
 
         // Signed Butler-Volmer current and its positive equation Jacobian.
         j[fluidId] = prefactor*(expForward - expReverse);
-        const scalar jPrime =
-            mag(n)*F/RT*prefactor
-           *(
-                this->alpha_*expForward
-              + (scalar(1) - this->alpha_)*expReverse
-            );
+        const scalar jPrime = mag(n)*F/RT*prefactor
+            *(this->alpha_*expForward
+               + (scalar(1) - this->alpha_)*expReverse);
 
         //- anode side: SE = Rj, SI = -Rj
         //- cathode side: SE = -Rj, SI = Rj
@@ -275,14 +234,12 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
         SI[ionId] = -SE[electronId];
         jPrimeE[electronId] = jPrime;
         jPrimeI[ionId] = jPrime;
-        jSourceE[electronId] =
-            SE[electronId]
-          + jPrime*(phiI[ionId] + nernst[fluidId] + eta[fluidId]);
-        jSourceI[ionId] =
-            SI[ionId]
-          + jPrime*(phiE[electronId] - nernst[fluidId] - eta[fluidId]);
+        jSourceE[electronId] = SE[electronId]
+            + jPrime*(phiI[ionId] + nernst[fluidId] + eta[fluidId]);
+        jSourceI[ionId] = SI[ionId]
+            + jPrime*(phiE[electronId] - nernst[fluidId] - eta[fluidId]);
 
-        Rj += fluidPhase.V()[fluidId] * j[fluidId];
+        Rj += fluidPhase.V()[fluidId]*j[fluidId];
     }
 
     reduce(Rj, sumOp<scalar>());
@@ -309,8 +266,8 @@ void Foam::activationOverpotentialModels::ButlerVolmer<Thermo>::correct()
             << " coupling has not converged." << endl;
     }
 
-    Info << "Total current (A) at " << this->zoneName_
-         << ": " << Rj << endl;
+    Info<< "Total current (A) at " << this->zoneName_ << ": " << Rj << endl;
 }
+
 
 // ************************************************************************* //

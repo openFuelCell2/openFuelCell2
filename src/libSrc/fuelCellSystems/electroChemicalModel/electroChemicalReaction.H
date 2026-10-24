@@ -1,45 +1,33 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::electroChemicalReaction
+    Foam::combustionModels::electroChemicalReaction
 
 Description
-    Class for electroChemicalReactions.
+    Combustion-model adapter assembling named electrochemical pathways and
+    optional native chemical reactions. Aggregates species/heat sources
+    while preserving each electrochemical pathway's charge contribution.
 
-TODO
-    Multiple electrochemical reactions
-    Combined chemical reactions
+Usage
+    Select combustionModel electroChemicalReaction in the fluid
+    region's electroChemicalProperties[.<phase>]. Named pathways belong
+    to electrochemicalReactions. Native chemical models use the separate
+    combustionProperties[.<phase>] dictionary.
 
 SourceFiles
     electroChemicalReaction.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef electroChemicalReaction_H
 #define electroChemicalReaction_H
 
-#include "ThermoCombustion.H"
+#include "CombustionModel.H"
 #include "saturationModel.H"
 #include "IOdictionary.H"
 
@@ -49,6 +37,7 @@ namespace Foam
 {
 
 class activationOverpotentialModel;
+class phaseModel;
 
 namespace combustionModels
 {
@@ -60,7 +49,7 @@ namespace combustionModels
 template<class ReactionThermo>
 class electroChemicalReaction
 :
-    public ThermoCombustion<ReactionThermo>
+    public CombustionModel<ReactionThermo>
 {
     // Private Member Functions
 
@@ -70,13 +59,23 @@ class electroChemicalReaction
         //- Disallow default bitwise assignment
         void operator=(const electroChemicalReaction&);
 
-protected:
+        //- Add non-water species sources from one electrochemical reaction.
+        void
+        correctSpecies(const phaseModel&, const activationOverpotentialModel&);
 
+        //- Assemble water transfer once for a shared reaction zone.
+        void
+        correctWater(const phaseModel&, const activationOverpotentialModel&);
+
+protected:
         //- Thermo model
-        const ReactionThermo& thermo_;
+        ReactionThermo& thermo_;
 
         //- Activation overpotential model
-        autoPtr<activationOverpotentialModel> eta_;
+        PtrList<activationOverpotentialModel> reactions_;
+
+        //- Optional native OpenFOAM model for chemical reactions
+        autoPtr<CombustionModel<ReactionThermo>> chemicalReaction_;
 
         //- Saturation model
         autoPtr<saturationModel> saturation_;
@@ -103,8 +102,19 @@ public:
     //- Destructor
     virtual ~electroChemicalReaction();
 
-
     // Member Functions
+
+        //- Return the native thermodynamic model for this phase.
+        virtual ReactionThermo& thermo()
+        {
+            return thermo_;
+        }
+
+        //- Return the native thermodynamic model for this phase.
+        virtual const ReactionThermo& thermo() const
+        {
+            return thermo_;
+        }
 
         //- Correct electroChemicalReaction rate
         virtual void correct();
@@ -122,7 +132,6 @@ public:
         virtual bool read();
 };
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace combustionModels
@@ -131,7 +140,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "electroChemicalReaction.C"
+#include "electroChemicalReaction.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

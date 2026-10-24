@@ -1,31 +1,17 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "activationOverpotentialModel.H"
 #include "phaseSystem.H"
 #include "constants.H"
+#include "zeroGradientFvPatchFields.H"
+#include "FixedList.H"
 
 // * * * * * * * * * * * * * * * * Static members  * * * * * * * * * * * * * * //
 
@@ -35,8 +21,8 @@ const Foam::word Foam::activationOverpotentialModel::jName("J");
 
 namespace Foam
 {
-    defineTypeNameAndDebug(activationOverpotentialModel, 0);
-    defineRunTimeSelectionTable(activationOverpotentialModel, dictionary);
+defineTypeNameAndDebug(activationOverpotentialModel, 0);
+defineRunTimeSelectionTable(activationOverpotentialModel, dictionary);
 }
 
 // * * * * * * * * * * * * * * * * Protected function  * * * * * * * * * * * * * * //
@@ -46,33 +32,43 @@ void Foam::activationOverpotentialModel::createNernst()
     //- Create nernst model
     if (!nernst_.valid())
     {
-        const phaseSystem& phaseSys = phase_.mesh().template
-            lookupObject<phaseSystem>(phaseSystem::propertiesName);
+        const phaseSystem& phaseSys
+            = phase_.mesh().template lookupObject<phaseSystem>
+            (
+                phaseSystem::propertiesName
+            );
 
         if (phaseChange_)
         {
             //- Get the name of the other phase
-            const word name = Pair<word>
-            (
-                phaseSys.phases()[0].name(),
-                phaseSys.phases()[1].name()
-            ).other(phase_.name());
+            const word name
+                = Pair<word>
+                (
+                    phaseSys.phases()[0].name(),
+                    phaseSys.phases()[1].name()
+                )
+                      .other(phase_.name());
 
             const phaseModel& phase1 = phaseSys.phases()[name];
             nernst_ = nernstModel::New
             (
-                phase_, phase1, dict_.subDict("nernstModel")
+                phase_,
+                phase1,
+                dict_.subDict("nernstModel")
             );
         }
         else
         {
             nernst_ = nernstModel::New
             (
-                phase_, phase_, dict_.subDict("nernstModel")
+                phase_,
+                phase_,
+                dict_.subDict("nernstModel")
             );
         }
     }
 }
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 Foam::activationOverpotentialModel::activationOverpotentialModel
@@ -87,19 +83,22 @@ Foam::activationOverpotentialModel::activationOverpotentialModel
     (
         IOobject
         (
-            IOobject::groupName("eta", phase.mesh().name()),
+            IOobject::groupName
+            (
+                "eta",
+                dict.lookupOrDefault<word>
+                (
+                    "reactionName",
+                    phase.mesh().name()
+                )
+            ),
             phase.mesh().time().timeName(),
             phase.mesh(),
             IOobject::NO_READ,
             IOobject::AUTO_WRITE
         ),
         phase.mesh(),
-        dimensionedScalar
-        (
-            "eta",
-            dimensionSet(1, 2, -3, 0, 0, -1, 0),
-            0.0
-        )
+        dimensionedScalar("eta", dimensionSet(1, 2, -3, 0, 0, -1, 0), 0.0)
     ),
     phaseChange_(dict_.lookupOrDefault<Switch>("phaseChange", true)),
     zoneName_(dict_.lookup("zoneName")),
@@ -115,31 +114,32 @@ Foam::activationOverpotentialModel::activationOverpotentialModel
     (
         IOobject
         (
-            "j",
+            IOobject::groupName
+            (
+                "j",
+                dict.lookupOrDefault<word>("reactionName", word::null)
+            ),
             phase_.mesh().time().timeName(),
             phase_.mesh(),
             IOobject::NO_READ,
             IOobject::AUTO_WRITE
         ),
         phase_.mesh(),
-        dimensionedScalar
-        (
-            "j",
-            dimCurrent/dimVolume,
-            0.0
-        )
+        dimensionedScalar("j", dimCurrent/dimVolume, 0.0)
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::activationOverpotentialModel::~activationOverpotentialModel()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
-Foam::tmp<Foam::volScalarField>
-Foam::activationOverpotentialModel::Qdot() const
+Foam::tmp<Foam::volScalarField> Foam::activationOverpotentialModel::Qdot() const
 {
     tmp<volScalarField> q
     (
@@ -162,10 +162,8 @@ Foam::activationOverpotentialModel::Qdot() const
     }
 
     //- get the sub models
-    const regionType& fluidPhase = region
-    (
-        word(regions_.subDict("fluid").lookup("name"))
-    );
+    const regionType& fluidPhase
+        = region(word(regions_.subDict("fluid").lookup("name")));
 
     const scalarField& j = j_;
     const scalarField& T = phase_.thermo().T();
@@ -183,9 +181,10 @@ Foam::activationOverpotentialModel::Qdot() const
     {
         label fluidId = cells[cellI];
 
-        q.ref()[fluidId] =
-            j[fluidId]*(sign*eta[fluidId] - T[fluidId]*nernst_->deltaS()[fluidId]
-            /mag(nernst_->rxnList()["e"])/F);
+        q.ref()[fluidId] = j[fluidId]
+            *(sign*eta[fluidId]
+               - T[fluidId]*nernst_->deltaS()[fluidId]
+                   /mag(nernst_->rxnList()["e"])/F);
     }
 
     return q;
@@ -220,10 +219,8 @@ Foam::activationOverpotentialModel::dQdotdT() const
         return q;
     }
 
-    const regionType& fluidPhase = region
-    (
-        word(regions_.subDict("fluid").lookup("name"))
-    );
+    const regionType& fluidPhase
+        = region(word(regions_.subDict("fluid").lookup("name")));
 
     const scalarField& j = j_;
 
@@ -236,11 +233,101 @@ Foam::activationOverpotentialModel::dQdotdT() const
     {
         label fluidId = cells[cellI];
 
-        q.ref()[fluidId] =
-          - j[fluidId]*nernst_->deltaS()[fluidId]/mag(n)/F;
+        q.ref()[fluidId]
+            = -j[fluidId]*nernst_->deltaS()[fluidId]/mag(n)/F;
     }
 
     return q;
 }
 
+
 // ************************************************************************* //
+
+void Foam::activationOverpotentialModel::correctCharge()
+{
+    const regionType& fluid
+        = region(word(regions_.subDict("fluid").lookup("name")));
+    const label zone = fluid.cellZones().findZoneID(zoneName_);
+    if (zone < 0)
+    {
+        FatalErrorInFunction << "Unknown reaction cellZone " << zoneName_
+            << exit(FatalError);
+    }
+    const labelList& cells = fluid.cellZones()[zone];
+    static const wordList roles({ "electron", "ion" });
+    static const wordList fields({ "J", "jPrime", "jSource" });
+    FixedList<scalarField, 6> previous;
+    if (chargeFields_.empty())
+    {
+        chargeFields_.setSize(6);
+        const word reactionName
+        (
+            dict_.lookupOrDefault<word>("reactionName", phase_.mesh().name())
+        );
+        forAll(roles, r)
+        {
+            const regionType& target
+                = region(word(regions_.subDict(roles[r]).lookup("name")));
+            forAll(fields, f)
+            {
+                const label k = 3*r + f;
+                const volScalarField& total
+                    = target.lookupObject<volScalarField>(fields[f]);
+                chargeFields_.set
+                (
+                    k,
+                    new volScalarField
+                    (
+                        IOobject
+                        (
+                            IOobject::groupName(fields[f], reactionName),
+                            target.time().timeName(),
+                            target,
+                            IOobject::NO_READ,
+                            IOobject::AUTO_WRITE
+                        ),
+                        target,
+                        dimensionedScalar("zero", total.dimensions(), 0),
+                        zeroGradientFvPatchScalarField::typeName
+                    )
+                );
+            }
+        }
+    }
+    forAll(roles, r)
+    {
+        const regionType& target
+            = region(word(regions_.subDict(roles[r]).lookup("name")));
+        forAll(fields, f)
+        {
+            const label k = 3*r + f;
+            volScalarField& field
+                = target.lookupObjectRef<volScalarField>(fields[f]);
+            previous[k].setSize(cells.size());
+            forAll(cells, c)
+            {
+                const label id = target.cellMap()[fluid.cellMapIO()[cells[c]]];
+                previous[k][c] = field[id] - chargeFields_[k][id];
+                field[id] = 0;
+            }
+        }
+    }
+    correct();
+    forAll(roles, r)
+    {
+        const regionType& target
+            = region(word(regions_.subDict(roles[r]).lookup("name")));
+        forAll(fields, f)
+        {
+            const label k = 3*r + f;
+            volScalarField& field
+                = target.lookupObjectRef<volScalarField>(fields[f]);
+            forAll(cells, c)
+            {
+                const label id = target.cellMap()[fluid.cellMapIO()[cells[c]]];
+                chargeFields_[k][id] = field[id];
+                field[id] += previous[k][c];
+            }
+        }
+    }
+}

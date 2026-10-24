@@ -23,7 +23,7 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "InterfaceCompositionModel.H"
+#include "InterfaceCompositionModelTemplate.H"
 #include "phaseModel.H"
 #include "phasePair.H"
 #include "pureMixture.H"
@@ -41,14 +41,7 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::getLocalThermo
     const multiComponentMixture<ThermoType>& globalThermo
 ) const
 {
-    return
-        globalThermo.getLocalThermo
-        (
-            globalThermo.species()
-            [
-                speciesName
-            ]
-        );
+    return globalThermo.getLocalThermo(globalThermo.species()[speciesName]);
 }
 
 
@@ -90,7 +83,8 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::InterfaceCompositionModel
         )
     ),
     Le_("Le", dimless, dict)
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -98,7 +92,8 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::InterfaceCompositionModel
 template<class Thermo, class OtherThermo>
 Foam::InterfaceCompositionModel<Thermo, OtherThermo>::
 ~InterfaceCompositionModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -111,12 +106,9 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::dY
     const volScalarField& Tf
 ) const
 {
-    return
-        Yf(speciesName, Tf)
-      - thermo_.composition().Y()
-        [
-            thermo_.composition().species()[speciesName]
-        ];
+    return Yf(speciesName, Tf)
+        - thermo_.composition()
+              .Y()[thermo_.composition().species()[speciesName]];
 }
 
 
@@ -127,12 +119,8 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::D
     const word& speciesName
 ) const
 {
-    const typename Thermo::thermoType& localThermo =
-        getLocalThermo
-        (
-            speciesName,
-            thermo_
-        );
+    const typename Thermo::thermoType& localThermo
+        = getLocalThermo(speciesName, thermo_);
 
     const volScalarField& p(thermo_.p());
 
@@ -157,9 +145,8 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::D
 
     forAll(p, celli)
     {
-        D[celli] =
-            localThermo.alphah(p[celli], T[celli])
-           /localThermo.rho(p[celli], T[celli]);
+        D[celli] = localThermo.alphah(p[celli], T[celli])
+            /localThermo.rho(p[celli], T[celli]);
     }
 
     D /= Le_;
@@ -176,18 +163,10 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::L
     const volScalarField& Tf
 ) const
 {
-    const typename Thermo::thermoType& localThermo =
-        getLocalThermo
-        (
-            speciesName,
-            thermo_
-        );
-    const typename OtherThermo::thermoType& otherLocalThermo =
-        getLocalThermo
-        (
-            speciesName,
-            otherThermo_
-        );
+    const typename Thermo::thermoType& localThermo
+        = getLocalThermo(speciesName, thermo_);
+    const typename OtherThermo::thermoType& otherLocalThermo
+        = getLocalThermo(speciesName, otherThermo_);
 
     const volScalarField& p(thermo_.p());
     const volScalarField& otherP(otherThermo_.p());
@@ -211,9 +190,8 @@ Foam::InterfaceCompositionModel<Thermo, OtherThermo>::L
 
     forAll(p, celli)
     {
-        L[celli] =
-            localThermo.Ha(p[celli], Tf[celli])
-          - otherLocalThermo.Ha(otherP[celli], Tf[celli]);
+        L[celli] = localThermo.Ha(p[celli], Tf[celli])
+            - otherLocalThermo.Ha(otherP[celli], Tf[celli]);
     }
 
     return tmpL;
@@ -233,10 +211,7 @@ void Foam::InterfaceCompositionModel<Thermo, OtherThermo>::addMDotL
     {
         volScalarField rhoKDL
         (
-            thermo_.rhoThermo::rho()
-           *K
-           *D(*iter)
-           *L(*iter, Tf)
+            thermo_.rhoThermo::rho()*K*D(*iter)*L(*iter, Tf)
         );
 
         mDotL += rhoKDL*dY(*iter, Tf);

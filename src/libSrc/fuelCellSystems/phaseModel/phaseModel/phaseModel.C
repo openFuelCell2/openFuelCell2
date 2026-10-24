@@ -1,41 +1,33 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "phaseModel.H"
 #include "phaseSystem.H"
 #include "diameterModel.H"
+#include "fvMatrix.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
 namespace Foam
 {
-    defineTypeNameAndDebug(phaseModel, 0);
-    defineRunTimeSelectionTable(phaseModel, dictionary);
+defineTypeNameAndDebug(phaseModel, 0);
+defineRunTimeSelectionTable(phaseModel, dictionary);
 }
 
 const Foam::word Foam::phaseModel::water("H2O");
+
+Foam::tmp<Foam::fvScalarMatrix>
+Foam::phaseModel::reactionRateMatrix(volScalarField& Y) const
+{
+    return tmp<fvScalarMatrix>::New(Y, dimMass/dimTime);
+}
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -67,11 +59,18 @@ Foam::phaseModel::phaseModel
     (
         "residualAlpha",
         dimless,
-        fluid.subDict(phaseName).lookupOrDefault<scalar>("residualAlpha", 1.0e-4)
+        fluid.subDict(phaseName).lookupOrDefault<scalar>
+        (
+            "residualAlpha",
+            1.0e-4
+        )
     ),
-    alphaMax_(fluid.subDict(phaseName).lookupOrDefault<scalar>("alphaMax", 1.0))
+    alphaMax_
+    (
+        fluid.subDict(phaseName).lookupOrDefault<scalar>("alphaMax", 1.0)
+    )
 {
-//     Info << word(fluid.lookup("type")) << endl;
+    //     Info << word(fluid.lookup("type")) << endl;
     if (word(fluid.lookup("type")) != "singlePhaseSystem")
     {
         diameterModel_ = diameterModel::New(fluid.subDict(phaseName), *this);
@@ -95,7 +94,8 @@ Foam::autoPtr<Foam::phaseModel> Foam::phaseModel::clone() const
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::phaseModel::~phaseModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -158,19 +158,23 @@ void Foam::phaseModel::correct()
 
 
 void Foam::phaseModel::correctKinematics()
-{}
+{
+}
 
 
 void Foam::phaseModel::correctThermo()
-{}
+{
+}
 
 
 void Foam::phaseModel::correctTurbulence()
-{}
+{
+}
 
 
 void Foam::phaseModel::correctEnergyTransport()
-{}
+{
+}
 
 
 bool Foam::phaseModel::read()
@@ -203,5 +207,6 @@ void Foam::phaseModel::correctInflowOutflow(surfaceScalarField& alphaPhi) const
         }
     }
 }
+
 
 // ************************************************************************* //

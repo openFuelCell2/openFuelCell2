@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
@@ -41,14 +25,9 @@ namespace Foam
 {
 namespace regionTypes
 {
-    defineTypeNameAndDebug(electric, 0);
+defineTypeNameAndDebug(electric, 0);
 
-    addToRunTimeSelectionTable
-    (
-        regionType,
-        electric,
-        dictionary
-    );
+addToRunTimeSelectionTable(regionType, electric, dictionary);
 }
 }
 
@@ -96,7 +75,7 @@ Foam::regionTypes::electric::electric
             activationOverpotentialModel::jName,
             this->time().timeName(),
             *this,
-            IOobject::READ_IF_PRESENT,
+            IOobject::NO_READ,
             IOobject::AUTO_WRITE
         ),
         *this,
@@ -131,6 +110,13 @@ Foam::regionTypes::electric::electric
         dimensionedScalar(j_.dimensions(), Zero),
         zeroGradientFvPatchScalarField::typeName
     ),
+    reactionResolvedCurrent_
+    (
+        dict_.lookupOrDefault<Switch>("reactionResolvedCurrent", false)
+    ),
+    reactionCurrentNames_(),
+    reactionCurrents_(),
+    unassignedCurrent_(nullptr),
     sigmaField_
     (
         IOobject
@@ -156,10 +142,14 @@ Foam::regionTypes::electric::electric
             IOobject::AUTO_WRITE
         ),
         *this,
-        dimensionedScalar(dimTemperature, dict_.getOrDefault<scalar>("T0", 293.15)),
+        dimensionedScalar
+        (
+            dimTemperature,
+            dict_.getOrDefault<scalar>("T0", 293.15)
+        ),
         zeroGradientFvPatchScalarField::typeName
     ),
-    control_(dict_.lookupOrDefault<Switch>("control", false)),
+    control_(false),
     dissolveOnOff_(dict_.lookupOrDefault<Switch>("dissolveOnOff", false)),
     patchName_(word::null),
     zoneName_(word::null),
@@ -169,31 +159,47 @@ Foam::regionTypes::electric::electric
     voltage_(nullptr),
     maxPhiStep_(0.2)
 {
+    const IOdictionary parent
+    (
+        IOobject
+        (
+            "regionProperties",
+            mesh.time().constant(),
+            mesh,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE,
+            false
+        )
+    );
+    const dictionary& controls = parent.subOrEmptyDict("electricControls");
+    control_ = controls.found(regionName);
+
     if (dissolveOnOff_)
     {
         dissolved_ = dissolvedModel::New(*this, dict_.subDict("dissolved"));
     }
 
-    sigma_.reset
-    (
-        new sigmaModelList
-        (
-            *this,
-            dict_.subDict("sigma")
-        )
-    );
+    sigma_.reset(new sigmaModelList(*this, dict_.subDict("sigma")));
 
     if (control_)
     {
-        const dictionary& controlDict = dict_.subDict("galvanostatic");
+        const dictionary& controlDict = controls.subDict(regionName);
         patchName_ = controlDict.get<word>("patchName");
-        galvanostatic_ = controlDict.get<Switch>("active");
+        const word mode(controlDict.get<word>("mode"));
+        if (mode != "galvanostatic" && mode != "potentiostatic")
+        {
+            FatalIOErrorInFunction(controlDict)
+                << "Unknown electric control mode " << mode
+                << "; use galvanostatic or potentiostatic"
+                << exit(FatalIOError);
+        }
+        galvanostatic_ = (mode == "galvanostatic");
 
         if (galvanostatic_)
         {
             ibar_.reset(Function1<scalar>::New("ibar", controlDict, this));
-            maxPhiStep_ =
-                controlDict.lookupOrDefault<scalar>("maxPhiStep", 0.2);
+            maxPhiStep_
+                = controlDict.lookupOrDefault<scalar>("maxPhiStep", 0.2);
 
             if (maxPhiStep_ <= 0)
             {
@@ -204,13 +210,21 @@ Foam::regionTypes::electric::electric
         }
         else
         {
-            voltage_.reset(Function1<scalar>::New("voltage", controlDict, this));
+            voltage_.reset
+            (
+                Function1<scalar>::New("voltage", controlDict, this)
+            );
         }
 
         if (controlDict.found("zoneName"))
         {
             zoneName_ = controlDict.get<word>("zoneName");
             cellZoneIDs_ = this->cellZones().indices(zoneName_);
+            if (cellZoneIDs_.empty())
+            {
+                FatalIOErrorInFunction(controlDict)
+                    << "No cellZones match " << zoneName_ << exit(FatalIOError);
+            }
         }
     }
 }
@@ -219,7 +233,9 @@ Foam::regionTypes::electric::electric
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::regionTypes::electric::~electric()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -227,9 +243,9 @@ void Foam::regionTypes::electric::solvePotential()
 {
     tmp<fvScalarMatrix> phiEqn
     (
-      - fvm::laplacian(sigmaField_, phi_, "laplacian(sigma,phi)")
-      + fvm::Sp(jPrime_, phi_)
-     == jSource_
+        -fvm::laplacian(sigmaField_, phi_, "laplacian(sigma,phi)")
+            + fvm::Sp(jPrime_, phi_)
+        == jSource_
     );
 
     // A single reference is sufficient.  The positive Newton diagonal
@@ -243,12 +259,178 @@ void Foam::regionTypes::electric::solvePotential()
 }
 
 
+void Foam::regionTypes::electric::solveReactionCurrents()
+{
+    if (!reactionResolvedCurrent_)
+    {
+        return;
+    }
+
+    wordList names;
+    for (const word& fieldName : sortedNames<volScalarField>())
+    {
+        if (fieldName.find("J.") == 0)
+        {
+            names.append(fieldName.substr(2));
+        }
+    }
+    if (names.empty())
+    {
+        return;
+    }
+
+    if (reactionCurrents_.empty())
+    {
+        reactionCurrentNames_ = names;
+        reactionCurrents_.setSize(names.size());
+        forAll(names, r)
+        {
+            reactionCurrents_.set
+            (
+                r,
+                new volVectorField
+                (
+                    IOobject
+                    (
+                        IOobject::groupName("i", names[r]),
+                        time().timeName(),
+                        *this,
+                        IOobject::NO_READ,
+                        IOobject::AUTO_WRITE
+                    ),
+                    *this,
+                    dimensionedVector("zero", i_.dimensions(), Zero),
+                    zeroGradientFvPatchVectorField::typeName
+                )
+            );
+        }
+        unassignedCurrent_.reset
+        (
+            new volVectorField
+            (
+                IOobject
+                (
+                    "i.unassigned",
+                    time().timeName(),
+                    *this,
+                    IOobject::NO_READ,
+                    IOobject::AUTO_WRITE
+                ),
+                *this,
+                dimensionedVector("zero", i_.dimensions(), Zero),
+                zeroGradientFvPatchVectorField::typeName
+            )
+        );
+    }
+    else if (reactionCurrentNames_ != names)
+    {
+        FatalErrorInFunction
+            << "The set of electrochemical reactions changed during the run"
+            << exit(FatalError);
+    }
+
+    // Resolve each actual reaction source through the common conductivity.
+    // Subtract the boundary-only response to avoid assigning imposed
+    // collector current to an arbitrary reaction.
+    volScalarField boundaryResponse
+    (
+        IOobject
+        (
+            "phiBoundaryResponse",
+            time().timeName(),
+            *this,
+            IOobject::NO_READ,
+            IOobject::NO_WRITE,
+            IOobject::NO_REGISTER
+        ),
+        phi_
+    );
+    boundaryResponse.primitiveFieldRef() = scalar(0);
+    boundaryResponse.correctBoundaryConditions();
+    fvScalarMatrix boundaryEqn
+    (
+        -fvm::laplacian(sigmaField_, boundaryResponse, "laplacian(sigma,phi)")
+    );
+    if (boundaryResponse.needReference() && nCells())
+    {
+        boundaryEqn.setReference(0, 0, true);
+    }
+    boundaryEqn.solve(this->solver(phi_.name()));
+
+    unassignedCurrent_() = i_;
+    forAll(names, r)
+    {
+        const word sourceName(IOobject::groupName("J", names[r]));
+        volScalarField response
+        (
+            IOobject
+            (
+                "phiReactionResponse",
+                time().timeName(),
+                *this,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            ),
+            phi_
+        );
+        response.primitiveFieldRef() = scalar(0);
+        response.correctBoundaryConditions();
+        volScalarField source
+        (
+            IOobject
+            (
+                "reactionCurrentSource",
+                time().timeName(),
+                *this,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            ),
+            lookupObject<volScalarField>(sourceName)
+        );
+        const scalar integratedReactionCurrent
+            = gSum(source.primitiveField()*V());
+        Info<< "Reaction current " << names[r] << " in " << name() << " = "
+            << integratedReactionCurrent << " A" << endl;
+        if (response.needReference())
+        {
+            // A closed conductor requires zero net source. Remove each
+            // pathway's uniform imbalance; i.unassigned retains the part
+            // that cannot be routed under this boundary convention.
+            source -= dimensionedScalar
+            (
+                "meanReactionSource",
+                source.dimensions(),
+                integratedReactionCurrent/gSum(V())
+            );
+        }
+        fvScalarMatrix responseEqn
+        (
+            -fvm::laplacian(sigmaField_, response, "laplacian(sigma,phi)")
+            == source
+        );
+        if (response.needReference() && nCells())
+        {
+            responseEqn.setReference(0, 0, true);
+        }
+        responseEqn.solve(this->solver(phi_.name()));
+
+        reactionCurrents_[r]
+            = -sigmaField_*fvc::grad(response - boundaryResponse);
+        reactionCurrents_[r].correctBoundaryConditions();
+        unassignedCurrent_() -= reactionCurrents_[r];
+    }
+    unassignedCurrent_().correctBoundaryConditions();
+}
+
+
 Foam::scalar Foam::regionTypes::electric::integratedCurrent() const
 {
     const scalarField source
     (
         jSource_.primitiveField()
-      - jPrime_.primitiveField()*phi_.primitiveField()
+        - jPrime_.primitiveField()*phi_.primitiveField()
     );
 
     scalar current = 0;
@@ -278,7 +460,7 @@ Foam::scalar Foam::regionTypes::electric::integratedCurrent() const
 
 void Foam::regionTypes::electric::solve()
 {
-    Info << "\nSolve for region " << name() << ":\n" << endl;
+    Info<< "\nSolve for region " << name() << ":\n" << endl;
 
     if (control_ && galvanostatic_)
     {
@@ -286,9 +468,9 @@ void Foam::regionTypes::electric::solve()
 
         if (patchID == -1)
         {
-            FatalErrorInFunction
-                << "Cannot find " << patchName_
-                << "; please check patchName" << exit(FatalError);
+            FatalErrorInFunction << "Cannot find " << patchName_
+                << "; please check patchName"
+                << exit(FatalError);
         }
 
         const scalar area = Foam::gSum(magSf().boundaryField()[patchID]);
@@ -330,14 +512,13 @@ void Foam::regionTypes::electric::solve()
         );
         const scalar boundaryPhi = oldPhi + deltaPhi;
 
-        phi_.primitiveFieldRef() =
-            phi0 + boundaryPhi*(phi1 - phi0);
+        phi_.primitiveFieldRef() = phi0 + boundaryPhi*(phi1 - phi0);
         phi_.boundaryFieldRef()[patchID] == boundaryPhi;
         phi_.correctBoundaryConditions();
 
         const scalar current = current0 + boundaryPhi*conductance;
-        Info<< "ibar: " << current/area
-            << '\t' << "voltage: " << boundaryPhi << endl;
+        Info<< "ibar: " << current/area << '\t' << "voltage: " << boundaryPhi
+            << endl;
     }
     else
     {
@@ -347,13 +528,13 @@ void Foam::regionTypes::electric::solve()
         {
             const label patchID = boundaryMesh().findPatchID(patchName_);
             const scalar area = Foam::gSum(magSf().boundaryField()[patchID]);
-            Info<< "ibar: " << integratedCurrent()/area
-                << '\t' << "voltage: "
-                << Foam::gAverage(phi_.boundaryField()[patchID]) << endl;
+            Info<< "ibar: " << integratedCurrent()/area << '\t'
+                << "voltage: " << Foam::gAverage(phi_.boundaryField()[patchID])
+                << endl;
         }
     }
 
-    i_ = -sigmaField_ * fvc::grad(phi_);
+    i_ = -sigmaField_*fvc::grad(phi_);
     i_.correctBoundaryConditions();
 
     if (dissolved_.valid())
@@ -387,9 +568,9 @@ void Foam::regionTypes::electric::correct()
 
         if (patchID == -1)
         {
-            FatalErrorInFunction
-                << "Cannot find " << patchName_
-                << "; please check patchName" << exit(FatalError);
+            FatalErrorInFunction << "Cannot find " << patchName_
+                << "; please check patchName"
+                << exit(FatalError);
         }
 
         phi_.boundaryFieldRef()[patchID] == voltage_->value(time().value());
@@ -402,23 +583,15 @@ void Foam::regionTypes::electric::correct()
 }
 
 
-void Foam::regionTypes::electric::mapToCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::regionTypes::electric::mapToCell(fuelCellSystem& fuelCell)
 {
-    Info << "Map " << name() << " to Cell " << nl << endl;
+    Info<< "Map " << name() << " to Cell " << nl << endl;
 
     //- heat source
     volScalarField heatSource = (i_ & i_)/sigmaField_;
     volScalarField heatSource0
     (
-        IOobject
-        (
-            "heatSource",
-            mesh_.time().timeName(),
-            mesh_
-        ),
+        IOobject("heatSource", mesh_.time().timeName(), mesh_),
         mesh_,
         dimensionedScalar(dimEnergy/dimVolume/dimTime, Zero)
     );
@@ -429,12 +602,9 @@ void Foam::regionTypes::electric::mapToCell
 }
 
 
-void Foam::regionTypes::electric::mapFromCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::regionTypes::electric::mapFromCell(fuelCellSystem& fuelCell)
 {
-    Info << "Map " << name() << " from Cell " << nl << endl;
+    Info<< "Map " << name() << " from Cell " << nl << endl;
 
     scalarField& T = T_;
 
@@ -445,5 +615,6 @@ void Foam::regionTypes::electric::mapFromCell
 
     T_.correctBoundaryConditions();
 }
+
 
 // ************************************************************************* //

@@ -1,35 +1,21 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::diffusivityModelList
 
 Description
-    List container for diffusivity models
+    Owns zone transport models and dispatches all-species DGM updates before
+    falling back to the compatible per-species interfaces of legacy models.
+    Owns the conservative coupled face-flux correction for general DGM.
 
 SourceFiles
     diffusivityModelList.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef diffusivityModelList_H
@@ -37,8 +23,8 @@ SourceFiles
 
 #include "fvMesh.H"
 #include "dictionary.H"
-#include "fvMatricesFwd.H"
 #include "diffusivityModel.H"
+#include "dustyGasTransport.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -56,11 +42,10 @@ class diffusivityModelList
         //- Reference to the mesh database
         const fvMesh& mesh_;
 
-        //- A dictionary
-        const dictionary dict_;
-
-        //- diff
+        //- Shared scratch diffusivity field for legacy zone models [m2/s].
         scalarField diff_;
+        //- Optional coupled dusty-gas face-flux transport helper.
+        autoPtr<dustyGasTransport> coupled_;
 
     // Private Member Functions
 
@@ -72,12 +57,16 @@ class diffusivityModelList
 
 
 public:
+        //- Constructor
+        diffusivityModelList(const fvMesh& mesh, word phaseName);
 
-    //- Constructor
-    diffusivityModelList(const fvMesh& mesh, word phaseName);
-
-    //- Constructor
-    diffusivityModelList(const fvMesh& mesh, const dictionary& dict, word phaseName);
+        //- Constructor
+        diffusivityModelList
+        (
+            const fvMesh& mesh,
+            const dictionary& dict,
+            word phaseName
+        );
 
     //- Destructor
     ~diffusivityModelList();
@@ -85,7 +74,33 @@ public:
 
     // Member Functions
 
+        //- Name of the configuration dictionary used for model I/O.
         static const word dictName;
+
+        //- Access the general DGM face transport (inactive for scalar models).
+        dustyGasTransport& coupled()
+        {
+            return coupled_();
+        }
+
+        //- Access the general DGM face transport (inactive for scalar models).
+        const dustyGasTransport& coupled() const
+        {
+            return coupled_();
+        }
+
+        //- Report whether any zone selects dustyGas, including its Wilke form.
+        bool usesDustyGas() const
+        {
+            forAll(*this, i)
+            {
+                if (this->operator[](i).type() == "dustyGas")
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         //- Return active status
         bool active() const;
@@ -93,7 +108,7 @@ public:
         //- Reset the source list
         void reset(const dictionary& dict);
 
-        //- Correct
+        //- Update zone coefficients, preferring one complete-mixture evaluation.
         void correct
         (
             const PtrList<volScalarField>& X,

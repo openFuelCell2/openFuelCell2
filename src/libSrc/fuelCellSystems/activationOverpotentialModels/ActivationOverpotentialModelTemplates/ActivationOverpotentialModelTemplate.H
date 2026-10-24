@@ -1,39 +1,27 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::ActivationOverpotentialModel.C
+    Foam::ActivationOverpotentialModel
+
+Description
+    Thermodynamic template adapter for runtime-selected
+    activation-overpotential models. Provides typed phase access while
+    preserving the common charge-source interface.
 
 SourceFiles
-    ActivationOverpotentialModel.C
-
+    ActivationOverpotentialModelTemplate.C
 \*---------------------------------------------------------------------------*/
 
-#ifndef ActivationOverpotentialModel_H
-#define ActivationOverpotentialModel_H
+#ifndef ActivationOverpotentialModelTemplate_H
+#define ActivationOverpotentialModelTemplate_H
 
 #include "activationOverpotentialModel.H"
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -54,7 +42,6 @@ class ActivationOverpotentialModel
     public activationOverpotentialModel
 {
 protected:
-
         //- Thermo
         const Thermo& thermo_;
 
@@ -62,8 +49,7 @@ protected:
 
         //- Get a reference to the local thermo for a pure mixture
         template<class ThermoType>
-        const typename pureMixture<ThermoType>::thermoType&
-        getLocalThermo
+        const typename pureMixture<ThermoType>::thermoType& getLocalThermo
         (
             const word& speciesName,
             const pureMixture<ThermoType>& globalThermo
@@ -79,9 +65,9 @@ protected:
         ) const;
 
 public:
-
     // Constructors
 
+        //- Construct the model from field data and dictionary settings.
         ActivationOverpotentialModel
         (
             const phaseModel& phase,
@@ -89,56 +75,45 @@ public:
         );
 
     //- Destructor
-        virtual ~ActivationOverpotentialModel();
-
-
-    // Member Functions
+    virtual ~ActivationOverpotentialModel();
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Instantiation for multi-component-multi-component pairs
-#define makeActivationOverpotentialType(Type, Thermo, Comp, Mix, Phys)\
+#define makeActivationOverpotentialType(Type, Thermo, Comp, Mix, Phys)         \
                                                                                \
     typedef Thermo<Comp, SpecieMixture<Mix<Phys>>>                             \
         Type##Thermo##Comp##Mix##Phys;                                         \
                                                                                \
-    addActivationOverpotentialToRunTimeSelectionTable                             \
-    (                                                                          \
-        Type,                                                                  \
-        Type##Thermo##Comp##Mix##Phys                                         \
+    addActivationOverpotentialToRunTimeSelectionTable(                         \
+        Type, Type##Thermo##Comp##Mix##Phys                                    \
     )
 
 // Addition to the run-time selection table
-#define addActivationOverpotentialToRunTimeSelectionTable(Type, Thermo)\
+#define addActivationOverpotentialToRunTimeSelectionTable(Type, Thermo)        \
                                                                                \
-    typedef Type<Thermo>                                          \
-        Type##Thermo;                                             \
+    typedef Type<Thermo> Type##Thermo;                                         \
                                                                                \
-    defineTemplateTypeNameAndDebugWithName                                     \
-    (                                                                          \
-        Type##Thermo,                                             \
-        (                                                                      \
-            word(Type##Thermo::typeName_()) + "<"                 \
-          + word(Thermo::typeName) + ">"                                  \
-        ).c_str(),                                                             \
+    defineTemplateTypeNameAndDebugWithName(                                    \
+        Type##Thermo,                                                          \
+        (word(Type##Thermo::typeName_()) + "<" + word(Thermo::typeName) + ">") \
+            .c_str(),                                                          \
         0                                                                      \
     );                                                                         \
                                                                                \
-    addToRunTimeSelectionTable                                                 \
-    (                                                                          \
-        activationOverpotentialModel,                                             \
-        Type##Thermo,                                             \
-        dictionary                                                             \
+    addToRunTimeSelectionTable(                                                \
+        activationOverpotentialModel, Type##Thermo, dictionary                 \
     )
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "ActivationOverpotentialModel.C"
+#include "ActivationOverpotentialModelTemplate.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

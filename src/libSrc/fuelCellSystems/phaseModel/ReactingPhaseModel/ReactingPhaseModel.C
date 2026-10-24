@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "ReactingPhaseModel.H"
@@ -39,15 +23,35 @@ Foam::ReactingPhaseModel<BasePhaseModel, ReactionType>::ReactingPhaseModel
 )
 :
     BasePhaseModel(fluid, phaseName, index),
-    reaction_(ReactionType::New(this->thermo_(), this->turbulence_()))
-{}
+    reaction_(nullptr)
+{
+    IOobject electrochemical
+    (
+        this->thermo_().phasePropertyName("electroChemicalProperties"),
+        this->mesh().time().constant(),
+        this->mesh(),
+        IOobject::NO_READ,
+        IOobject::NO_WRITE,
+        false
+    );
+    const bool hasElectrochemistry
+        = electrochemical.typeHeaderOk<IOdictionary>(false);
+    reaction_ = ReactionType::New
+    (
+        this->thermo_(),
+        this->turbulence_(),
+        hasElectrochemistry ? "electroChemicalProperties"
+                            : "combustionProperties"
+    );
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class BasePhaseModel, class ReactionType>
 Foam::ReactingPhaseModel<BasePhaseModel, ReactionType>::~ReactingPhaseModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -85,16 +89,13 @@ Foam::tmp<Foam::volScalarField>
 Foam::ReactingPhaseModel<BasePhaseModel, ReactionType>::dQdotdT() const
 {
     typedef typename ReactionType::reactionThermo Thermo;
+    typedef combustionModels::electroChemicalReaction<Thermo> Electrochemistry;
 
     const ReactionType& rxn = reaction_();
 
-    const combustionModels::electroChemicalReaction<Thermo>* eta =
-        dynamic_cast<const combustionModels::electroChemicalReaction<Thermo>*>
-        (&rxn);
-
-    if (eta)
+    if (isA<Electrochemistry>(rxn))
     {
-        return eta->dQdotdT();
+        return refCast<const Electrochemistry>(rxn).dQdotdT();
     }
 
     return tmp<volScalarField>
@@ -120,3 +121,11 @@ Foam::ReactingPhaseModel<BasePhaseModel, ReactionType>::dQdotdT() const
 
 
 // ************************************************************************* //
+
+template<class BasePhaseModel, class ReactionType>
+bool Foam::ReactingPhaseModel<BasePhaseModel, ReactionType>::
+bulkReactionSource() const
+{
+    typedef typename ReactionType::reactionThermo Thermo;
+    return isA<combustionModels::electroChemicalReaction<Thermo>>(reaction_());
+}

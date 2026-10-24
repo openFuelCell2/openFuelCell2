@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "ThermoPhaseModel.H"
@@ -33,6 +17,7 @@ License
 #include "fvmLaplacian.H"
 #include "fvcDdt.H"
 #include "fvcDiv.H"
+#include "compositionInput.H"
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -45,7 +30,11 @@ Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::ThermoPhaseModel
 )
 :
     BasePhaseModel(fluid, phaseName, index),
-    thermo_(ThermoType::New(fluid.mesh(), this->name()))
+    thermo_
+    (
+        (prepareMoleFractionFields(fluid.mesh(), this->name()),
+           ThermoType::New(fluid.mesh(), this->name()))
+    )
 {
     thermo_->validate
     (
@@ -60,7 +49,8 @@ Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::ThermoPhaseModel
 
 template<class BasePhaseModel, class ThermoType>
 Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::~ThermoPhaseModel()
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -81,8 +71,7 @@ Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::thermo() const
 
 
 template<class BasePhaseModel, class ThermoType>
-Foam::rhoThermo&
-Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::thermoRef()
+Foam::rhoThermo& Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::thermoRef()
 {
     return thermo_();
 }
@@ -106,10 +95,7 @@ Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::mu() const
 
 template<class BasePhaseModel, class ThermoType>
 Foam::tmp<Foam::scalarField>
-Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::mu
-(
-    const label patchi
-) const
+Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::mu(const label patchi) const
 {
     return thermo_->mu(patchi);
 }
@@ -125,10 +111,7 @@ Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::nu() const
 
 template<class BasePhaseModel, class ThermoType>
 Foam::tmp<Foam::scalarField>
-Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::nu
-(
-    const label patchi
-) const
+Foam::ThermoPhaseModel<BasePhaseModel, ThermoType>::nu(const label patchi) const
 {
     return thermo_->nu(patchi);
 }

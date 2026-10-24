@@ -37,7 +37,7 @@ SourceFiles
 #ifndef Raoult_H
 #define Raoult_H
 
-#include "InterfaceCompositionModel.H"
+#include "InterfaceCompositionModelTemplate.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -71,18 +71,13 @@ class Raoult
 
 
 public:
-
     //- Runtime type information
     TypeName("Raoult");
 
     // Constructors
 
         //- Construct from components
-        Raoult
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Raoult(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -95,20 +90,13 @@ public:
         virtual void update(const volScalarField& Tf);
 
         //- The interface species fraction
-        virtual tmp<volScalarField> Yf
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const;
+        virtual tmp<volScalarField>
+        Yf(const word& speciesName, const volScalarField& Tf) const;
 
         //- The interface species fraction derivative w.r.t. temperature
-        virtual tmp<volScalarField> YfPrime
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const;
+        virtual tmp<volScalarField>
+        YfPrime(const word& speciesName, const volScalarField& Tf) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -118,7 +106,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "Raoult.C"
+#include "Raoult.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

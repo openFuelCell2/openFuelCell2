@@ -39,15 +39,17 @@ License
 
 // * * * * * * * * * * * * Private Member Functions * * * * * * * * * * * * //
 
-void
-Foam::diameterModels::populationBalanceModel::registerVelocityAndSizeGroups()
+void Foam::diameterModels::populationBalanceModel::
+registerVelocityAndSizeGroups()
 {
     forAll(fluid_.phases(), phasei)
     {
         if (isA<velocityGroup>(fluid_.phases()[phasei].dPtr()()))
         {
-            const velocityGroup& velGroup =
-                refCast<const velocityGroup>(fluid_.phases()[phasei].dPtr()());
+            const velocityGroup& velGroup = refCast<const velocityGroup>
+            (
+                fluid_.phases()[phasei].dPtr()()
+            );
 
             if (velGroup.popBalName() == this->name())
             {
@@ -71,17 +73,15 @@ void Foam::diameterModels::populationBalanceModel::add(sizeGroup* group)
     if
     (
         sizeGroups_.size() != 0
-        &&
-        group->x().value() <= sizeGroups_.last()->x().value()
+     && group->x().value() <= sizeGroups_.last()->x().value()
     )
     {
         FatalErrorIn
         (
             "populationBalance::add"
             "(sizeGroup* group)"
-        )   << "Size groups must be entered according to their representative"
-            << " size"
-            << endl
+        ) << "Size groups must be entered according to their representative"
+            << " size" << endl
             << exit(FatalError);
     }
 
@@ -92,47 +92,23 @@ void Foam::diameterModels::populationBalanceModel::add(sizeGroup* group)
     {
         // Set the first sizeGroup boundary to the representative value of
         // the first sizeGroup
-        v_.append
-        (
-            new dimensionedScalar
-            (
-                "v",
-                sizeGroups_.last()->x()
-            )
-        );
+        v_.append(new dimensionedScalar("v", sizeGroups_.last()->x()));
 
         // Set the last sizeGroup boundary to the representative size of the
         // last sizeGroup
-        v_.append
-        (
-            new dimensionedScalar
-            (
-                "v",
-                sizeGroups_.last()->x()
-            )
-        );
+        v_.append(new dimensionedScalar("v", sizeGroups_.last()->x()));
     }
     else
     {
         // Overwrite the next-to-last sizeGroup boundary to lie halfway between
         // the last two sizeGroups
-        v_.last() =
-            0.5
-           *(
-                sizeGroups_[sizeGroups_.size()-2]->x()
-              + sizeGroups_.last()->x()
-            );
+        v_.last() = 0.5
+            *(sizeGroups_[sizeGroups_.size() - 2]->x()
+               + sizeGroups_.last()->x());
 
         // Set the last sizeGroup boundary to the representative size of the
         // last sizeGroup
-        v_.append
-        (
-            new dimensionedScalar
-            (
-                "v",
-                sizeGroups_.last()->x()
-            )
-        );
+        v_.append(new dimensionedScalar("v", sizeGroups_.last()->x()));
     }
 
     delta_.append(new PtrList<dimensionedScalar>());
@@ -141,19 +117,9 @@ void Foam::diameterModels::populationBalanceModel::add(sizeGroup* group)
     (
         new volScalarField
         (
-            IOobject
-            (
-                "Su",
-                fluid_.time().timeName(),
-                mesh_
-            ),
+            IOobject("Su", fluid_.time().timeName(), mesh_),
             mesh_,
-            dimensionedScalar
-            (
-                "Su",
-                inv(dimTime),
-                0.0
-            )
+            dimensionedScalar("Su", inv(dimTime), 0.0)
         )
     );
 
@@ -161,19 +127,9 @@ void Foam::diameterModels::populationBalanceModel::add(sizeGroup* group)
     (
         new volScalarField
         (
-            IOobject
-            (
-                "SuSp",
-                fluid_.time().timeName(),
-                mesh_
-            ),
+            IOobject("SuSp", fluid_.time().timeName(), mesh_),
             mesh_,
-            dimensionedScalar
-            (
-                "SuSp",
-                inv(dimTime),
-                0.0
-            )
+            dimensionedScalar("SuSp", inv(dimTime), 0.0)
         )
     );
 }
@@ -191,26 +147,14 @@ void Foam::diameterModels::populationBalanceModel::createPhasePairs()
 
             if (&phasei != &phasej)
             {
-                const phasePairKey key
-                (
-                    phasei.name(),
-                    phasej.name(),
-                    false
-                );
+                const phasePairKey key(phasei.name(), phasej.name(), false);
 
                 if (!phasePairs_.found(key))
                 {
                     phasePairs_.insert
                     (
                         key,
-                        autoPtr<phasePair>
-                        (
-                            new phasePair
-                            (
-                                phasei,
-                                phasej
-                            )
-                        )
+                        autoPtr<phasePair>(new phasePair(phasei, phasej))
                     );
                 }
             }
@@ -257,8 +201,7 @@ void Foam::diameterModels::populationBalanceModel::correct()
 }
 
 
-void Foam::diameterModels::populationBalanceModel::
-birthByCoalescence
+void Foam::diameterModels::populationBalanceModel::birthByCoalescence
 (
     const label j,
     const label k
@@ -275,35 +218,30 @@ birthByCoalescence
         // Calculate fraction for intra-interval events
         Gamma = gamma(i, v);
 
-        if (Gamma.value() == 0) continue;
+        if (Gamma.value() == 0)
+        {
+            continue;
+        }
 
         const sizeGroup& fi = *sizeGroups_[i];
 
         // Avoid double counting of events
         if (j == k)
         {
-            Sui_ =
-                0.5*fi.x()*coalescenceRate_()*Gamma
-               *fj*fj.phase()/fj.x()
-               *fk*fk.phase()/fk.x();
+            Sui_ = 0.5*fi.x()*coalescenceRate_()*Gamma*fj*fj.phase()
+                /fj.x()*fk*fk.phase()/fk.x();
         }
         else
         {
-            Sui_ =
-                fi.x()*coalescenceRate_()*Gamma
-               *fj*fj.phase()/fj.x()
-               *fk*fk.phase()/fk.x();
+            Sui_ = fi.x()*coalescenceRate_()*Gamma*fj*fj.phase()
+                /fj.x()*fk*fk.phase()/fk.x();
         }
 
         Su_[i] += Sui_;
 
         dimensionedScalar ratio = fj.x()/fi.x();
 
-        const phasePairKey pairij
-        (
-            fi.phase().name(),
-            fj.phase().name()
-        );
+        const phasePairKey pairij(fi.phase().name(), fj.phase().name());
 
         if (pDmdt_.found(pairij))
         {
@@ -315,11 +253,7 @@ birthByCoalescence
             pDmdt_[pairij]->ref() += dmdtSign*ratio*Sui_*fi.phase().rho();
         }
 
-        const phasePairKey pairik
-        (
-            fi.phase().name(),
-            fk.phase().name()
-        );
+        const phasePairKey pairik(fi.phase().name(), fk.phase().name());
 
         if (pDmdt_.found(pairik))
         {
@@ -328,14 +262,14 @@ birthByCoalescence
                 Pair<word>::compare(pDmdt_.find(pairik).key(), pairik)
             );
 
-            pDmdt_[pairik]->ref() += dmdtSign*(1 - ratio)*Sui_*fi.phase().rho();
+            pDmdt_[pairik]->ref()
+                += dmdtSign*(1 - ratio)*Sui_*fi.phase().rho();
         }
     }
 }
 
 
-void Foam::diameterModels::populationBalanceModel::
-deathByCoalescence
+void Foam::diameterModels::populationBalanceModel::deathByCoalescence
 (
     const label i,
     const label j
@@ -353,8 +287,7 @@ deathByCoalescence
 }
 
 
-void Foam::diameterModels::populationBalanceModel::
-birthByBreakup
+void Foam::diameterModels::populationBalanceModel::birthByBreakup
 (
     const label k,
     const label model
@@ -366,17 +299,12 @@ birthByBreakup
     {
         const sizeGroup& fi = *sizeGroups_[i];
 
-        Sui_ =
-            fi.x()*breakupRate_()*breakup_[model].dsdPtr()().nik(i, k)
-           *fk*fk.phase()/fk.x();
+        Sui_ = fi.x()*breakupRate_()*breakup_[model].dsdPtr()().nik(i, k)
+            *fk*fk.phase()/fk.x();
 
         Su_[i] += Sui_;
 
-        const phasePairKey pair
-        (
-            fi.phase().name(),
-            fk.phase().name()
-        );
+        const phasePairKey pair(fi.phase().name(), fk.phase().name());
 
         if (pDmdt_.found(pair))
         {
@@ -413,18 +341,17 @@ void Foam::diameterModels::populationBalanceModel::calcDeltas()
                     (
                         "delta",
                         dimVolume,
-                        v_[i+1].value() - v_[i].value()
+                        v_[i + 1].value() - v_[i].value()
                     )
                 );
 
                 if
                 (
                     v_[i].value() < 0.5*sizeGroups_[j]->x().value()
-                 &&
-                    0.5*sizeGroups_[j]->x().value() < v_[i+1].value()
+                 && 0.5*sizeGroups_[j]->x().value() < v_[i + 1].value()
                 )
                 {
-                    delta_[i][j] =  mag(0.5*sizeGroups_[j]->x() - v_[i]);
+                    delta_[i][j] = mag(0.5*sizeGroups_[j]->x() - v_[i]);
                 }
                 else if (0.5*sizeGroups_[j]->x().value() <= v_[i].value())
                 {
@@ -436,8 +363,7 @@ void Foam::diameterModels::populationBalanceModel::calcDeltas()
 }
 
 
-void Foam::diameterModels::populationBalanceModel::
-birthByBinaryBreakup
+void Foam::diameterModels::populationBalanceModel::birthByBinaryBreakup
 (
     const label i,
     const label j
@@ -446,15 +372,12 @@ birthByBinaryBreakup
     const sizeGroup& fj = *sizeGroups_[j];
     const sizeGroup& fi = *sizeGroups_[i];
 
-    Sui_ = fi.x()*binaryBreakupRate_()*delta_[i][j]*fj*fj.phase()/fj.x();
+    Sui_ = fi.x()*binaryBreakupRate_()*delta_[i][j]*fj*fj.phase()
+        /fj.x();
 
     Su_[i] += Sui_;
 
-    const phasePairKey pairij
-    (
-        fi.phase().name(),
-        fj.phase().name()
-    );
+    const phasePairKey pairij(fi.phase().name(), fj.phase().name());
 
     if (pDmdt_.found(pairij))
     {
@@ -474,33 +397,27 @@ birthByBinaryBreakup
         // Calculate fraction for intra-interval events
         Gamma = gamma(k, v);
 
-        if (Gamma.value() == 0) continue;
+        if (Gamma.value() == 0)
+        {
+            continue;
+        }
 
         const sizeGroup& fk = *sizeGroups_[k];
 
         volScalarField& Suk = Sui_;
 
-        Suk =
-            sizeGroups_[k]->x()*binaryBreakupRate_()*delta_[i][j]*Gamma
-           *fj*fj.phase()/fj.x();
+        Suk = sizeGroups_[k]->x()*binaryBreakupRate_()*delta_[i][j]*Gamma
+            *fj*fj.phase()/fj.x();
 
         Su_[k] += Suk;
 
-        const phasePairKey pairkj
-        (
-            fk.phase().name(),
-            fj.phase().name()
-        );
+        const phasePairKey pairkj(fk.phase().name(), fj.phase().name());
 
         if (pDmdt_.found(pairkj))
         {
             const scalar dmdtSign
             (
-                Pair<word>::compare
-                (
-                    pDmdt_.find(pairkj).key(),
-                    pairkj
-                )
+                Pair<word>::compare(pDmdt_.find(pairkj).key(), pairkj)
             );
 
             pDmdt_[pairkj]->ref() += dmdtSign*Suk*fi.phase().rho();
@@ -509,8 +426,7 @@ birthByBinaryBreakup
 }
 
 
-void Foam::diameterModels::populationBalanceModel::
-deathByBinaryBreakup
+void Foam::diameterModels::populationBalanceModel::deathByBinaryBreakup
 (
     const label j,
     const label i
@@ -528,83 +444,76 @@ void Foam::diameterModels::populationBalanceModel::drift(const label i)
 
     if (i == 0)
     {
-        rx_() = pos(driftRate_())*sizeGroups_[i+1]->x()/sizeGroups_[i]->x();
+        rx_()
+            = pos(driftRate_())*sizeGroups_[i + 1]->x()/sizeGroups_[i]->x();
     }
     else if (i == sizeGroups_.size() - 1)
     {
-        rx_() = neg(driftRate_())*sizeGroups_[i-1]->x()/sizeGroups_[i]->x();
+        rx_()
+            = neg(driftRate_())*sizeGroups_[i - 1]->x()/sizeGroups_[i]->x();
     }
     else
     {
-        rx_() =
-            pos(driftRate_())*sizeGroups_[i+1]->x()/sizeGroups_[i]->x()
-          + neg(driftRate_())*sizeGroups_[i-1]->x()/sizeGroups_[i]->x();
+        rx_()
+            = pos(driftRate_())*sizeGroups_[i + 1]->x()/sizeGroups_[i]->x()
+            + neg(driftRate_())*sizeGroups_[i - 1]->x()/sizeGroups_[i]->x();
     }
 
-    SuSp_[i] +=
-        (neg(1 - rx_()) + neg(1 - rx_()/(1 - rx_())))*driftRate_()
-       *fi.phase()/((rx_() - 1)*sizeGroups_[i]->x());
+    SuSp_[i] += (neg(1 - rx_()) + neg(1 - rx_()/(1 - rx_())))*driftRate_()
+        *fi.phase()/((rx_() - 1)*sizeGroups_[i]->x());
 
     rx_() *= 0.0;
     rdx_() *= 0.0;
 
     if (i < sizeGroups_.size() - 2)
     {
-        rx_() += pos(driftRate_())*sizeGroups_[i+2]->x()/sizeGroups_[i+1]->x();
+        rx_() += pos(driftRate_())*sizeGroups_[i + 2]->x()
+            /sizeGroups_[i + 1]->x();
 
-        rdx_() +=
-            pos(driftRate_())
-           *(sizeGroups_[i+2]->x() - sizeGroups_[i+1]->x())
-           /(sizeGroups_[i+1]->x() - sizeGroups_[i]->x());
+        rdx_() += pos(driftRate_())
+            *(sizeGroups_[i + 2]->x() - sizeGroups_[i + 1]->x())
+            /(sizeGroups_[i + 1]->x() - sizeGroups_[i]->x());
     }
     else if (i == sizeGroups_.size() - 2)
     {
-        rx_() += pos(driftRate_())*sizeGroups_[i+1]->x()/sizeGroups_[i]->x();
+        rx_() += pos(driftRate_())*sizeGroups_[i + 1]->x()
+            /sizeGroups_[i]->x();
 
-        rdx_() +=
-            pos(driftRate_())
-           *(sizeGroups_[i+1]->x() - sizeGroups_[i]->x())
-           /(sizeGroups_[i]->x() - sizeGroups_[i-1]->x());
+        rdx_() += pos(driftRate_())
+            *(sizeGroups_[i + 1]->x() - sizeGroups_[i]->x())
+            /(sizeGroups_[i]->x() - sizeGroups_[i - 1]->x());
     }
 
     if (i == 1)
     {
-        rx_() +=
-            neg(driftRate_())*sizeGroups_[i-1]->x()
-           /sizeGroups_[i]->x();
+        rx_() += neg(driftRate_())*sizeGroups_[i - 1]->x()
+            /sizeGroups_[i]->x();
 
-        rdx_() +=
-            neg(driftRate_())
-           *(sizeGroups_[i]->x() - sizeGroups_[i-1]->x())
-           /(sizeGroups_[i+1]->x() - sizeGroups_[i]->x());
+        rdx_() += neg(driftRate_())
+            *(sizeGroups_[i]->x() - sizeGroups_[i - 1]->x())
+            /(sizeGroups_[i + 1]->x() - sizeGroups_[i]->x());
     }
     else if (i > 1)
     {
-        rx_() += neg(driftRate_())*sizeGroups_[i-2]->x()/sizeGroups_[i-1]->x();
+        rx_() += neg(driftRate_())*sizeGroups_[i - 2]->x()
+            /sizeGroups_[i - 1]->x();
 
-        rdx_() +=
-            neg(driftRate_())
-           *(sizeGroups_[i-1]->x() - sizeGroups_[i-2]->x())
-           /(sizeGroups_[i]->x() - sizeGroups_[i-1]->x());
+        rdx_() += neg(driftRate_())
+            *(sizeGroups_[i - 1]->x() - sizeGroups_[i - 2]->x())
+            /(sizeGroups_[i]->x() - sizeGroups_[i - 1]->x());
     }
 
     if (i != sizeGroups_.size() - 1)
     {
-        const sizeGroup& fj = *sizeGroups_[i+1];
+        const sizeGroup& fj = *sizeGroups_[i + 1];
         volScalarField& Suj = Sui_;
 
-        Suj =
-            pos(driftRate_())*driftRate_()*rdx_()
-           *fi*fi.phase()/fi.x()
-           /(rx_() - 1);
+        Suj = pos(driftRate_())*driftRate_()*rdx_()*fi*fi.phase()
+            /fi.x()/(rx_() - 1);
 
-        Su_[i+1] += Suj;
+        Su_[i + 1] += Suj;
 
-        const phasePairKey pairij
-        (
-            fi.phase().name(),
-            fj.phase().name()
-        );
+        const phasePairKey pairij(fi.phase().name(), fj.phase().name());
 
         if (pDmdt_.found(pairij))
         {
@@ -619,21 +528,15 @@ void Foam::diameterModels::populationBalanceModel::drift(const label i)
 
     if (i != 0)
     {
-        const sizeGroup& fh = *sizeGroups_[i-1];
+        const sizeGroup& fh = *sizeGroups_[i - 1];
         volScalarField& Suh = Sui_;
 
-        Suh =
-            neg(driftRate_())*driftRate_()*rdx_()
-           *fi*fi.phase()/fi.x()
-           /(rx_() - 1);
+        Suh = neg(driftRate_())*driftRate_()*rdx_()*fi*fi.phase()
+            /fi.x()/(rx_() - 1);
 
-        Su_[i-1] += Suh;
+        Su_[i - 1] += Suh;
 
-        const phasePairKey pairih
-        (
-            fi.phase().name(),
-            fh.phase().name()
-        );
+        const phasePairKey pairih(fi.phase().name(), fh.phase().name());
 
         if (pDmdt_.found(pairih))
         {
@@ -687,7 +590,10 @@ void Foam::diameterModels::populationBalanceModel::sources()
             {
                 const sizeGroup& fj = *sizeGroups_[j];
 
-                if (fi.x() + fj.x() > sizeGroups_.last()->x()) break;
+                if (fi.x() + fj.x() > sizeGroups_.last()->x())
+                {
+                    break;
+                }
 
                 coalescenceRate_() *= 0.0;
 
@@ -786,7 +692,8 @@ void Foam::diameterModels::populationBalanceModel::dmdt()
             {
                 sizeGroup& fi = *sizeGroups_[i];
 
-                VelocityGroup.dmdt() += fi.phase().rho()*(Su_[i] - SuSp_[i]*fi);
+                VelocityGroup.dmdt()
+                    += fi.phase().rho()*(Su_[i] - SuSp_[i]*fi);
             }
         }
     }
@@ -826,23 +733,12 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
     HashPtrTable<volScalarField, phasePairKey, phasePairKey::hash>& pDmdt
 )
 :
-    regIOobject
-    (
-        IOobject
-        (
-            name,
-            fluid.mesh().time().constant(),
-            fluid.mesh()
-        )
-    ),
+    regIOobject(IOobject(name, fluid.mesh().time().constant(), fluid.mesh())),
     fluid_(fluid),
     pDmdt_(pDmdt),
     mesh_(fluid.mesh()),
     name_(name),
-    dict_
-    (
-        fluid.subDict("populationBalanceCoeffs").subDict(name_)
-    ),
+    dict_(fluid.subDict("populationBalanceCoeffs").subDict(name_)),
     pimple_(mesh_.lookupObject<pimpleControl>("solutionControl")),
     continuousPhase_
     (
@@ -859,12 +755,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
     SuSp_(),
     Sui_
     (
-        IOobject
-        (
-            "Sui",
-            fluid.time().timeName(),
-            fluid.mesh()
-        ),
+        IOobject("Sui", fluid.time().timeName(), fluid.mesh()),
         mesh_,
         dimensionedScalar("Sui", inv(dimTime), Zero)
     ),
@@ -874,11 +765,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         coalescenceModel::iNew(*this)
     ),
     coalescenceRate_(),
-    breakup_
-    (
-        dict_.lookup("breakupModels"),
-        breakupModel::iNew(*this)
-    ),
+    breakup_(dict_.lookup("breakupModels"), breakupModel::iNew(*this)),
     breakupRate_(),
     binaryBreakup_
     (
@@ -886,11 +773,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         binaryBreakupModel::iNew(*this)
     ),
     binaryBreakupRate_(),
-    drift_
-    (
-        dict_.lookup("driftModels"),
-        driftModel::iNew(*this)
-    ),
+    drift_(dict_.lookup("driftModels"), driftModel::iNew(*this)),
     driftRate_(),
     rx_(),
     rdx_(),
@@ -944,12 +827,10 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
     if (sizeGroups_.size() < 3)
     {
         FatalErrorInFunction
-                    << "The populationBalance " << name_
-                    << " requires a minimum number of three sizeGroups to be"
-                    << " specified."
-                    << exit(FatalError);
+            << "The populationBalance " << name_
+            << " requires a minimum number of three sizeGroups to be"
+            << " specified." << exit(FatalError);
     }
-
 
     if (coalescence_.size() != 0)
     {
@@ -957,12 +838,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         (
             new volScalarField
             (
-                IOobject
-                (
-                     "coalescenceRate",
-                     fluid.time().timeName(),
-                     fluid.mesh()
-                ),
+                IOobject("coalescenceRate", fluid.time().timeName(), fluid.mesh()),
                 fluid.mesh(),
                 dimensionedScalar("coalescenceRate", dimVolume/dimTime, Zero)
             )
@@ -975,12 +851,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         (
             new volScalarField
             (
-                IOobject
-                (
-                    "breakupRate",
-                    fluid.time().timeName(),
-                    fluid.mesh()
-                ),
+                IOobject("breakupRate", fluid.time().timeName(), fluid.mesh()),
                 fluid.mesh(),
                 dimensionedScalar("breakupRate", inv(dimTime), Zero)
             )
@@ -1016,12 +887,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         (
             new volScalarField
             (
-                IOobject
-                (
-                    "driftRate",
-                    fluid.time().timeName(),
-                    fluid.mesh()
-                ),
+                IOobject("driftRate", fluid.time().timeName(), fluid.mesh()),
                 fluid.mesh(),
                 dimensionedScalar("driftRate", dimVolume/dimTime, Zero)
             )
@@ -1031,12 +897,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         (
             new volScalarField
             (
-                IOobject
-                (
-                    "r",
-                    fluid.time().timeName(),
-                    fluid.mesh()
-                ),
+                IOobject("r", fluid.time().timeName(), fluid.mesh()),
                 fluid.mesh(),
                 dimensionedScalar("r", dimless, Zero)
             )
@@ -1046,12 +907,7 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         (
             new volScalarField
             (
-                IOobject
-                (
-                    "r",
-                    fluid.time().timeName(),
-                    fluid.mesh()
-                ),
+                IOobject("r", fluid.time().timeName(), fluid.mesh()),
                 fluid.mesh(),
                 dimensionedScalar("r", dimless, Zero)
             )
@@ -1064,28 +920,21 @@ Foam::diameterModels::populationBalanceModel::populationBalanceModel
         (
             new volScalarField
             (
-                IOobject
-                (
-                    "nucleationRate",
-                    fluid.time().timeName(),
-                    fluid.mesh()
-                ),
+                IOobject("nucleationRate", fluid.time().timeName(), fluid.mesh()),
                 fluid.mesh(),
-                dimensionedScalar
-                (
-                    "nucleationRate",
-                    inv(dimTime*dimVolume),
-                    Zero
-                )
+                dimensionedScalar("nucleationRate", inv(dimTime*dimVolume), Zero)
             )
         );
     }
 }
 
+
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::diameterModels::populationBalanceModel::~populationBalanceModel()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -1116,11 +965,11 @@ Foam::diameterModels::populationBalanceModel::gamma
 
     if (i == 0)
     {
-       lowerBoundary = xi;
+        lowerBoundary = xi;
     }
     else
     {
-       lowerBoundary = sizeGroups_[i-1]->x();
+        lowerBoundary = sizeGroups_[i - 1]->x();
     }
 
     if (i == sizeGroups_.size() - 1)
@@ -1129,7 +978,7 @@ Foam::diameterModels::populationBalanceModel::gamma
     }
     else
     {
-        upperBoundary = sizeGroups_[i+1]->x();
+        upperBoundary = sizeGroups_[i + 1]->x();
     }
 
     if (v < lowerBoundary || v > upperBoundary)
@@ -1153,26 +1002,26 @@ Foam::diameterModels::populationBalanceModel::sigmaWithContinuousPhase
     const phaseModel& dispersedPhase
 ) const
 {
-    return
-        fluid_.lookupSubModel<surfaceTensionModel>
+    return fluid_
+        .lookupSubModel<surfaceTensionModel>
         (
             phasePair(dispersedPhase, continuousPhase_)
-        ).sigma();
+        )
+        .sigma();
 }
 
 
 const Foam::phaseCompressibleTurbulenceModel&
 Foam::diameterModels::populationBalanceModel::continuousTurbulence() const
 {
-    return
-        mesh_.lookupObject<phaseCompressibleTurbulenceModel>
+    return mesh_.lookupObject<phaseCompressibleTurbulenceModel>
+    (
+        IOobject::groupName
         (
-            IOobject::groupName
-            (
-                turbulenceModel::propertiesName,
-                continuousPhase_.name()
-            )
-        );
+            turbulenceModel::propertiesName,
+            continuousPhase_.name()
+        )
+    );
 }
 
 
@@ -1180,13 +1029,9 @@ void Foam::diameterModels::populationBalanceModel::solve()
 {
     const dictionary& solutionControls = mesh_.solverDict(name_);
     bool solveOnFinalIterOnly
-        (
-            solutionControls.lookupOrDefault<bool>
-            (
-                "solveOnFinalIterOnly",
-                false
-            )
-        );
+    (
+        solutionControls.lookupOrDefault<bool>("solveOnFinalIterOnly", false)
+    );
 
     calcAlphas();
     calcVelocity();
@@ -1194,10 +1039,7 @@ void Foam::diameterModels::populationBalanceModel::solve()
     if (!solveOnFinalIterOnly || pimple_.finalIter())
     {
         label nCorr(readLabel(solutionControls.lookup("nCorr")));
-        scalar tolerance
-            (
-                readScalar(solutionControls.lookup("tolerance"))
-            );
+        scalar tolerance(readScalar(solutionControls.lookup("tolerance")));
 
         if (nCorr > 0)
         {
@@ -1209,11 +1051,8 @@ void Foam::diameterModels::populationBalanceModel::solve()
 
         while (++iCorr <= nCorr && maxInitialResidual > tolerance)
         {
-            Info<< "populationBalance "
-                << this->name()
-                << ": Iteration "
-                << iCorr
-                << endl;
+            Info<< "populationBalance " << this->name() << ": Iteration "
+                << iCorr << endl;
 
             sources();
 
@@ -1233,22 +1072,20 @@ void Foam::diameterModels::populationBalanceModel::solve()
                 fvScalarMatrix sizeGroupEqn
                 (
                     fvm::ddt(alpha, rho, fi)
-                  + fi.VelocityGroup().mvConvection()->fvmDiv
+                        + fi.VelocityGroup().mvConvection()->fvmDiv
                     (
                         phase.alphaRhoPhi(),
                         fi
                     )
-                  - fvm::Sp
+                        - fvm::Sp
                     (
                         fvc::ddt(alpha, rho) + fvc::div(phase.alphaRhoPhi())
-                      - fi.VelocityGroup().dmdt(),
+                                - fi.VelocityGroup().dmdt(),
                         fi
                     )
-                  ==
-                    Su_[i]*rho
-                  - fvm::SuSp(SuSp_[i]*rho, fi)
-                  + fvc::ddt(residualAlpha*rho, fi)
-                  - fvm::ddt(residualAlpha*rho, fi)
+                    == Su_[i]*rho - fvm::SuSp(SuSp_[i]*rho, fi)
+                        + fvc::ddt(residualAlpha*rho, fi)
+                        - fvm::ddt(residualAlpha*rho, fi)
                 );
 
                 sizeGroupEqn.relax();
@@ -1280,10 +1117,10 @@ void Foam::diameterModels::populationBalanceModel::solve()
         );
 
         Info<< this->name() << " sizeGroup phase fraction first, last = "
-            << fAlpha0.weightedAverage(this->mesh().V()).value()
-            << ' ' << fAlphaN.weightedAverage(this->mesh().V()).value()
-            << endl;
+            << fAlpha0.weightedAverage(this->mesh().V()).value() << ' '
+            << fAlphaN.weightedAverage(this->mesh().V()).value() << endl;
     }
 }
+
 
 // ************************************************************************* //

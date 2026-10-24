@@ -1,60 +1,26 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::standard.C
+    Foam::nernstModels::standard
 
 Description
-    A standard way to calculate the Nernst potential.
-
-    \f[
-        E = \frac{-\Delta G}{nF}
-        - \frac{RT}{nF} \ln\prod_i\frac{p^w_{rxt}}{p^w_{prd}}
-    \f]
-
-    where
-    \vartable
-        G               | Gibbs free energy
-        n               | Number of electron transfer
-        F               | Faraday's constant
-        R               | Universal gas constant
-        T               | Temperature
-        p               | Partial pressure
-        w               | Stoichiometric coefficient
-        rxt             | Reactant
-        prd             | Product
-    \endvartable
+    Electrode equilibrium potential evaluated from reaction thermodynamics
+    and the configured species activities/partial pressures.
 
 SourceFiles
     standard.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef standard_H
 #define standard_H
 
-#include "NernstModel.H"
-
+#include "NernstModelTemplate.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -74,11 +40,11 @@ class standard
 :
     public NernstModel<Thermo, OtherThermo>
 {
-    //- Phase 1
-    const phaseModel& phase1_;
+        //- Phase 1
+        const phaseModel& phase1_;
 
-    //- Phase 2
-    const phaseModel& phase2_;
+        //- Phase 2
+        const phaseModel& phase2_;
 
 public:
     //- Runtime type information
@@ -86,29 +52,32 @@ public:
 
     // Constructors
 
-    standard
-    (
-        const phaseModel& phase1,
-        const phaseModel& phase2,
-        const dictionary& dict
-    );
+        //- Construct the model from field data and dictionary settings.
+        standard
+        (
+            const phaseModel& phase1,
+            const phaseModel& phase2,
+            const dictionary& dict
+        );
 
     //- Destructor
-        virtual ~standard();
+    virtual ~standard();
 
 
     // Member Functions
 
+        //- Update the model using the current fields and coefficients.
         virtual void correct();
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 } // End namespace NernstModels
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "standard.C"
+#include "standard.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

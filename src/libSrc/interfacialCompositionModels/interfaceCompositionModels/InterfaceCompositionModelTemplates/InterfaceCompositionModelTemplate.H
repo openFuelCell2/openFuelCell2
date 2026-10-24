@@ -22,18 +22,21 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::NernstModel.C
+    Foam::InterfaceCompositionModel
+
+Description
+    Base class for interface composition models, templated on the two
+    thermodynamic models either side of the interface.
 
 SourceFiles
-    NernstModel.C
+    InterfaceCompositionModelTemplate.C
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef NernstModel_H
-#define NernstModel_H
+#ifndef InterfaceCompositionModelTemplate_H
+#define InterfaceCompositionModelTemplate_H
 
-#include "nernstModel.H"
-
+#include "interfaceCompositionModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -41,19 +44,21 @@ namespace Foam
 {
 
 class phaseModel;
-
+class phasePair;
 template<class ThermoType> class pureMixture;
 template<class ThermoType> class multiComponentMixture;
 
 /*---------------------------------------------------------------------------*\
-                           Class NernstModel Declaration
+                         Class InterfaceCompositionModel Declaration
 \*---------------------------------------------------------------------------*/
+
 template<class Thermo, class OtherThermo>
-class NernstModel
+class InterfaceCompositionModel
 :
-    public nernstModel
+    public interfaceCompositionModel
 {
 protected:
+    // Private data
 
         //- Thermo
         const Thermo& thermo_;
@@ -61,12 +66,15 @@ protected:
         //- Other Thermo
         const OtherThermo& otherThermo_;
 
+        //- Lewis number
+        const dimensionedScalar Le_;
+
+
     // Private member functions
 
         //- Get a reference to the local thermo for a pure mixture
         template<class ThermoType>
-        const typename pureMixture<ThermoType>::thermoType&
-        getLocalThermo
+        const typename pureMixture<ThermoType>::thermoType& getLocalThermo
         (
             const word& speciesName,
             const pureMixture<ThermoType>& globalThermo
@@ -81,31 +89,55 @@ protected:
             const multiComponentMixture<ThermoType>& globalThermo
         ) const;
 
-public:
 
+public:
     // Constructors
 
-        NernstModel
+        //- Construct from components
+        InterfaceCompositionModel
         (
-            const phaseModel& phase1,
-            const phaseModel& phase2,
-            const dictionary& dict
+            const dictionary& dict,
+            const phasePair& pair
         );
 
+
     //- Destructor
-        virtual ~NernstModel();
+    ~InterfaceCompositionModel();
 
 
     // Member Functions
+
+        //- Mass fraction difference between the interface and the field
+        virtual tmp<volScalarField>
+        dY(const word& speciesName, const volScalarField& Tf) const;
+
+        //- Mass diffusivity
+        virtual tmp<volScalarField> D(const word& speciesName) const;
+
+        //- Latent heat
+        virtual tmp<volScalarField>
+        L(const word& speciesName, const volScalarField& Tf) const;
+
+        //- Add latent heat flow rate to total
+        virtual void addMDotL
+        (
+            const volScalarField& K,
+            const volScalarField& Tf,
+            volScalarField& mDotL,
+            volScalarField& mDotLPrime
+        ) const;
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Instantiation for multi-component-multi-component pairs
-#define makeNernstType(Type, Thermo, Comp, Mix, Phys, OtherThermo, OtherComp, OtherMix, OtherPhys)\
+#define makeInterfaceCompositionType(                                          \
+    Type, Thermo, Comp, Mix, Phys, OtherThermo, OtherComp, OtherMix, OtherPhys \
+)                                                                              \
                                                                                \
     typedef Thermo<Comp, SpecieMixture<Mix<Phys>>>                             \
         Type##Thermo##Comp##Mix##Phys;                                         \
@@ -113,15 +145,16 @@ public:
     typedef OtherThermo<OtherComp, OtherMix<OtherPhys>>                        \
         Type##Other##OtherThermo##OtherComp##OtherMix##OtherPhys;              \
                                                                                \
-    addNernstToRunTimeSelectionTable                             \
-    (                                                                          \
+    addInterfaceCompositionToRunTimeSelectionTable(                            \
         Type,                                                                  \
         Type##Thermo##Comp##Mix##Phys,                                         \
         Type##Other##OtherThermo##OtherComp##OtherMix##OtherPhys               \
     )
 
 // Instantiation for multi-component-single-component pairs
-#define makeSpecieNernstType(Type, Thermo, Comp, Mix, Phys, OtherThermo, OtherComp, OtherMix, OtherPhys)\
+#define makeSpecieInterfaceCompositionType(                                    \
+    Type, Thermo, Comp, Mix, Phys, OtherThermo, OtherComp, OtherMix, OtherPhys \
+)                                                                              \
                                                                                \
     typedef Thermo<Comp, SpecieMixture<Mix<Phys>>>                             \
         Type##Thermo##Comp##Mix##Phys;                                         \
@@ -129,41 +162,35 @@ public:
     typedef OtherThermo<OtherComp, SpecieMixture<OtherMix<OtherPhys>>>         \
         Type##Other##OtherThermo##OtherComp##OtherMix##OtherPhys;              \
                                                                                \
-    addNernstToRunTimeSelectionTable                             \
-    (                                                                          \
+    addInterfaceCompositionToRunTimeSelectionTable(                            \
         Type,                                                                  \
         Type##Thermo##Comp##Mix##Phys,                                         \
         Type##Other##OtherThermo##OtherComp##OtherMix##OtherPhys               \
     )
 
 // Addition to the run-time selection table
-#define addNernstToRunTimeSelectionTable(Type, Thermo, OtherThermo)\
+#define addInterfaceCompositionToRunTimeSelectionTable(                        \
+    Type, Thermo, OtherThermo                                                  \
+)                                                                              \
                                                                                \
-    typedef Type<Thermo, OtherThermo>                                          \
-        Type##Thermo##OtherThermo;                                             \
+    typedef Type<Thermo, OtherThermo> Type##Thermo##OtherThermo;               \
                                                                                \
-    defineTemplateTypeNameAndDebugWithName                                     \
-    (                                                                          \
+    defineTemplateTypeNameAndDebugWithName(                                    \
         Type##Thermo##OtherThermo,                                             \
-        (                                                                      \
-            word(Type##Thermo##OtherThermo::typeName_()) + "<"                 \
-          + word(Thermo::typeName) + ","                                       \
-          + word(OtherThermo::typeName) + ">"                                  \
-        ).c_str(),                                                             \
+        (word(Type##Thermo##OtherThermo::typeName_()) + "<"                    \
+         + word(Thermo::typeName) + "," + word(OtherThermo::typeName) + ">")   \
+            .c_str(),                                                          \
         0                                                                      \
     );                                                                         \
                                                                                \
-    addToRunTimeSelectionTable                                                 \
-    (                                                                          \
-        nernstModel,                                             \
-        Type##Thermo##OtherThermo,                                             \
-        dictionary                                                             \
+    addToRunTimeSelectionTable(                                                \
+        interfaceCompositionModel, Type##Thermo##OtherThermo, dictionary       \
     )
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "NernstModel.C"
+#include "InterfaceCompositionModelTemplate.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

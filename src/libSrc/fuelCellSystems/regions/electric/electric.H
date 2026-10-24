@@ -1,39 +1,28 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
-    Foam::electric.C
+    Foam::regionTypes::electric
 
 Description
-    The 'electric' region considers electron and ion/proton transfer in electrochemical devices.
-    Temperature and thermal properties will be mapped from and mapped to the main domain.
-    Fuel cell and electrolyzer can operate under galvanostatic or potentostatic mode, which means
-    the current density or voltage is prescribed, respectively.
-    Possion equations are solved accordingly in electrically conductive regions.
+    Electric sub-mesh solving Newton-linearized potential equations and
+    conductive current. Supports main-dictionary current/voltage control,
+    optional dissolved-water transport and reaction-resolved current
+    diagnostics.
+
+Usage
+    Set sigma and dissolved-model data in the electric sub-mesh's
+    constant/<region>/regionProperties. Set collector controls in the
+    main constant/regionProperties, under electricControls/<region>.
+    A small linearized ibar error is not proof of nonlinear charge balance.
 
 SourceFiles
     electric.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef electric_H
@@ -68,7 +57,7 @@ class electric
     public regionType
 {
 private:
-        //-mesh
+        //- Main thermal mesh used by the sub-mesh mapping.
         const fvMesh& mesh_;
 
         //- Current density (A/m2)
@@ -86,25 +75,30 @@ private:
         //- Newton-linearized source term (A/m3)
         volScalarField jSource_;
 
-        //- Electric conductivity
+        //- Optional reaction-resolved contributions to conductive current
+        Switch reactionResolvedCurrent_;
+        //- Names of pathways included in conductive-current attribution.
+        wordList reactionCurrentNames_;
+        //- Per-pathway conductive current-density fields [A/m2].
+        PtrList<volVectorField> reactionCurrents_;
+        //- Conductive-current remainder not assigned to a named pathway.
+        autoPtr<volVectorField> unassignedCurrent_;
+
+        //- Effective electric conductivity [S/m].
         volScalarField sigmaField_;
 
-        //- Temperature
+        //- Temperature mapped from the main mesh [K].
         volScalarField T_;
 
         //- Sigma model (electric conductivity)
         autoPtr<sigmaModelList> sigma_;
 
-        //- Active side?
-        //- Reference side: voltage = 0.0
-        //- Active side: voltage: fixed or calculated
+        //- True when electricControls contains this region's collector settings.
         Switch control_;
 
-        //- Dissolved water
-        //- In PEM fuel cell/electrolyzer, water can dissolve from one side
-        //- to the other. This process is usually affected by the proton transfer.
-        //- Refer to the region of CCM (carbon coated membrane)
+        //- Enable dissolved-water transport coupled to membrane proton transfer.
         Switch dissolveOnOff_;
+        //- Selected membrane dissolved-water transport model.
         autoPtr<dissolvedModel> dissolved_;
 
         //- Patch name
@@ -119,15 +113,13 @@ private:
         //- Cell zone ids <-- zoneName
         labelList cellZoneIDs_;
 
-        //- Operation mode: (currentCollector_ true)
+        //- Use prescribed current rather than prescribed collector voltage.
         Switch galvanostatic_;
 
-        //- Mean current density
-        //- Make sense when galvanostatic_ is true
+        //- Target mean current density in galvanostatic operation [A/m2].
         autoPtr<Function1<scalar>> ibar_;
 
-        //- Voltage
-        //- Make semse when galvanostatic_ is false
+        //- Target collector voltage in potentiostatic operation [V].
         autoPtr<Function1<scalar>> voltage_;
 
         //- Maximum galvanostatic boundary-potential change per solve (V)
@@ -136,39 +128,46 @@ private:
         //- Solve the current Newton-linearized potential equation
         void solvePotential();
 
+
         //- Integrated reaction current over the controlled zone (A)
         scalar integratedCurrent() const;
 
 public:
-        TypeName("electric");
+    //- Declare runtime type information.
+    TypeName("electric");
 
     // Constructors
 
-        electric
-        (
-            const fvMesh& mesh,
-            const word& regionName
-        );
+        //- Construct the electric sub-mesh from its main mesh and region name.
+        electric(const fvMesh& mesh, const word& regionName);
 
     //- Destructor
-        virtual ~electric();
-
+    virtual ~electric();
 
     // Member Functions
+
+        //- Report whether pathway current diagnostics are requested.
+        bool reactionResolvedCurrent() const
+        {
+            return reactionResolvedCurrent_;
+        }
+
+        //- Resolve current vectors after reaction sources are refreshed
+        void solveReactionCurrents();
 
         //- Correct fields
         virtual void correct();
 
-        //- Set reversed delta t
+        //- Update the reciprocal local time-step field.
         virtual void setRDeltaT();
 
         //- Solve PDEs
         virtual void solve();
 
-        //- Map heat source/sink to the parent mesh
+        //- Map electric heating and thermal coefficients to the main mesh.
         virtual void mapToCell(fuelCellSystem&);
 
-        //- Map temperature from the parent mesh
+        //- Map temperature from the main mesh.
         virtual void mapFromCell(fuelCellSystem&);
 };
 

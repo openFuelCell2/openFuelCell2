@@ -1,47 +1,27 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::regionTypeList
 
 Description
-    List container for various region types.
-    Read input from constant/regionProperties.
+    Owns the fluid, solid and electric sub-meshes declared in
+    constant/regionProperties and dispatches their ordered correction, solve
+    and mapping operations.
 
-    For example:
-
-    \vartable
-    regions
-    (
-        fluid       (air fuel)
-        solid       (interconnect electrode)
-        electric    (phiE phiI)
-    )
-    \endvartable
+Usage
+    Declare region names in the main constant/regionProperties.
+    Associated main/sub-mesh cells must occupy the same MPI rank;
+    use the coupled case partition workflow rather than independent
+    sub-mesh partitions.
 
 SourceFiles
     regionTypeList.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef regionTypeList_H
@@ -69,7 +49,6 @@ class regionTypeList
     public PtrList<regionType>
 {
 private:
-
     // Private Member Functions
 
         //- Disallow default bitwise copy construct
@@ -80,19 +59,18 @@ private:
 
 
 protected:
-
     // Protected data
 
         //- Reference to the mesh database
         const fvMesh& mesh_;
 
+        //- Declared sub-mesh names grouped by their regional model type.
         regionProperties region_;
 
 
 public:
-
-    //- Constructor
-    regionTypeList(const fvMesh& mesh);
+        //- Constructor
+        regionTypeList(const fvMesh& mesh);
 
     //- Destructor
     ~regionTypeList();
@@ -105,17 +83,26 @@ public:
         //- Reset the source list
         void reset(const regionProperties& region);
 
+        //- Update the model using the current fields and coefficients.
         void correct();
 
+        //- Update the reciprocal local time-step field.
         void setRDeltaT();
 
+        //- Solve the equations owned by this model or sub-mesh.
         void solve();
 
         //- Solve only electric regions
         void solveElectric();
 
+        //- Refresh reaction sources at the final potentials, then resolve
+        //  each pathway's conductive current where requested
+        void finalizeReactionCurrents();
+
+        //- Map sub-mesh contributions onto the main mesh.
         void mapToCell(fuelCellSystem&);
 
+        //- Map main-mesh temperature into the sub-mesh fields.
         void mapFromCell(fuelCellSystem&);
 };
 

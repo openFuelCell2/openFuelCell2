@@ -1,29 +1,13 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
-#include "ActivationOverpotentialModel.H"
+#include "ActivationOverpotentialModelTemplate.H"
 
 #include "phaseModel.H"
 #include "pureMixture.H"
@@ -46,14 +30,7 @@ Foam::ActivationOverpotentialModel<Thermo>::getLocalThermo
     const multiComponentMixture<ThermoType>& globalThermo
 ) const
 {
-    return
-        globalThermo.getLocalThermo
-        (
-            globalThermo.species()
-            [
-                speciesName
-            ]
-        );
+    return globalThermo.getLocalThermo(globalThermo.species()[speciesName]);
 }
 
 
@@ -68,6 +45,7 @@ Foam::ActivationOverpotentialModel<Thermo>::getLocalThermo
 {
     return globalThermo.cellMixture(0);
 }
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -87,15 +65,16 @@ Foam::ActivationOverpotentialModel<Thermo>::ActivationOverpotentialModel
             IOobject::groupName(basicThermo::dictName, phase.name())
         )
     )
-{}
+{
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 template<class Thermo>
 Foam::ActivationOverpotentialModel<Thermo>::~ActivationOverpotentialModel()
-{}
+{
+}
 
-// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 // ************************************************************************* //

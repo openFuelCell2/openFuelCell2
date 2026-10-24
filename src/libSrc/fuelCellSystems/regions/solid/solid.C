@@ -1,26 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
-
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
@@ -34,36 +18,22 @@ namespace Foam
 {
 namespace regionTypes
 {
-    defineTypeNameAndDebug(solid, 0);
+defineTypeNameAndDebug(solid, 0);
 
-    addToRunTimeSelectionTable
-    (
-        regionType,
-        solid,
-        dictionary
-    );
+addToRunTimeSelectionTable(regionType, solid, dictionary);
 }
 }
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::regionTypes::solid::solid
-(
-    const fvMesh& mesh,
-    const word& regionName
-)
+Foam::regionTypes::solid::solid(const fvMesh& mesh, const word& regionName)
 :
     regionType(mesh, regionName),
 
     mesh_(mesh),
     Qdot_
     (
-        IOobject
-        (
-            "Qdot",
-            this->time().timeName(),
-            *this
-        ),
+        IOobject("Qdot", this->time().timeName(), *this),
         *this,
         dimensionedScalar("Q", dimEnergy/dimTime/dimVolume, 0)
     )
@@ -78,7 +48,9 @@ Foam::regionTypes::solid::solid
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::regionTypes::solid::~solid()
-{}
+{
+}
+
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -100,24 +72,16 @@ void Foam::regionTypes::solid::solve()
 }
 
 
-void Foam::regionTypes::solid::mapToCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::regionTypes::solid::mapToCell(fuelCellSystem& fuelCell)
 {
-    Info << "Map " << name() << " to Cell" << nl << endl;
+    Info<< "Map " << name() << " to Cell" << nl << endl;
 
     volScalarField& T = thermo_->T();
 
     //- heat source
     volScalarField heatSource0
     (
-        IOobject
-        (
-            "heatSource",
-            mesh_.time().timeName(),
-            mesh_
-        ),
+        IOobject("heatSource", mesh_.time().timeName(), mesh_),
         mesh_,
         dimensionedScalar("zero", dimEnergy/dimVolume/dimTime, 0.0)
     );
@@ -132,28 +96,23 @@ void Foam::regionTypes::solid::mapToCell
     //- rhoCpCell
     volScalarField& rhoCpCell = fuelCell.rhoCp();
 
-    scalarField rhoCp = rho*cp;
-
-    // Perform reverse mapping
-    rhoCpCell.rmap(rhoCp, cellMapIO_);
-
-    rhoCpCell.correctBoundaryConditions();
+    const scalarField rhoCp = rho*cp;
 
     //- thermal conductivity
     volScalarField& kCell = fuelCell.k();
     const scalarField kappa = thermo_->kappa();
+
+    rhoCpCell.rmap(rhoCp, cellMapIO_);
+    rhoCpCell.correctBoundaryConditions();
 
     kCell.rmap(kappa, cellMapIO_);
     kCell.correctBoundaryConditions();
 }
 
 
-void Foam::regionTypes::solid::mapFromCell
-(
-    fuelCellSystem& fuelCell
-)
+void Foam::regionTypes::solid::mapFromCell(fuelCellSystem& fuelCell)
 {
-    Info << "Map " << name() << " from Cell" << nl << endl;
+    Info<< "Map " << name() << " from Cell" << nl << endl;
 
     volScalarField& he = thermo_->he();
     volScalarField& p = thermo_->p();
@@ -167,5 +126,6 @@ void Foam::regionTypes::solid::mapFromCell
 
     he = thermo_->he(p, T).ref();
 }
+
 
 // ************************************************************************* //

@@ -39,7 +39,7 @@ SourceFiles
 #ifndef Henry_H
 #define Henry_H
 
-#include "InterfaceCompositionModel.H"
+#include "InterfaceCompositionModelTemplate.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -70,18 +70,13 @@ class Henry
 
 
 public:
-
     //- Runtime type information
     TypeName("Henry");
 
     // Constructors
 
         //- Construct from components
-        Henry
-        (
-            const dictionary& dict,
-            const phasePair& pair
-        );
+        Henry(const dictionary& dict, const phasePair& pair);
 
 
     //- Destructor
@@ -94,20 +89,13 @@ public:
         virtual void update(const volScalarField& Tf);
 
         //- The interface species fraction
-        virtual tmp<volScalarField> Yf
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const;
+        virtual tmp<volScalarField>
+        Yf(const word& speciesName, const volScalarField& Tf) const;
 
         //- The interface species fraction derivative w.r.t. temperature
-        virtual tmp<volScalarField> YfPrime
-        (
-            const word& speciesName,
-            const volScalarField& Tf
-        ) const;
+        virtual tmp<volScalarField>
+        YfPrime(const word& speciesName, const volScalarField& Tf) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -117,7 +105,7 @@ public:
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #ifdef NoRepository
-    #include "Henry.C"
+#include "Henry.C"
 #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

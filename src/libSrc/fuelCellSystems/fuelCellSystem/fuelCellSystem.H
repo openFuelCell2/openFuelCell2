@@ -1,37 +1,21 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Class
     Foam::fuelCellSystem
 
 Description
-    This is the top-level class representing the overall system of the solution framework.
-    The class creates the temperature and thermal properties on the main domain, as well as
-    the interface to the sub-domains, i.e. mapToCell(), mapFromCell(), solve(), and correct().
+    Top-level main/sub-mesh coupling and thermal-field owner. Coordinates
+    regional solves, maps material coefficients and reaction heat to the
+    main mesh, and distributes the main temperature to sub-meshes.
 
 SourceFiles
     fuelCellSystem.C
-
 \*---------------------------------------------------------------------------*/
 
 #ifndef fuelCellSystem_H
@@ -66,41 +50,40 @@ class fuelCellSystem
 
     // Private members
 
-        //- Reference to the mesh
+        //- Main thermal mesh overlapped by the physical and electric sub-meshes.
         const fvMesh& mesh_;
 
-        //- temperature
+        //- Main-mesh temperature [K].
         volScalarField T_;
 
-        //- temperature source term
+        //- Assembled main-mesh heat-source matrix.
         fvScalarMatrix Qdot_;
 
-        //- temperature derivative of the source term
+        //- Temperature derivative of volumetric heat release [W/(m3 K)].
         volScalarField dQdotdT_;
 
-        //- thermal conductivity
+        //- Effective thermal conductivity mapped from sub-meshes [W/(m K)].
         volScalarField k_;
 
         //- contErr, fvm::Sp(contErr*Cp, T)
         volScalarField contErrCp_;
 
-        //- specific heat
+        //- Mapped specific heat capacity [J/(kg K)].
         volScalarField Cp_;
 
-        //- rho*Cp
+        //- Mapped volumetric heat capacity [J/(m3 K)].
         volScalarField rhoCp_;
 
-        //- heat flux
+        //- Face heat-capacity transport flux [W/K].
         surfaceScalarField rhoCpPhi_;
 
-        //- flux
+        //- Main-mesh volumetric face flux [m3/s].
         surfaceScalarField phi_;
 
-        //- lists of fluid, solid, electric
+        //- Owned fluid, solid and electric sub-mesh models.
         autoPtr<regionTypeList> regions_;
 
 public:
-
     // Constructors
 
         //- Construct from fvMesh
@@ -113,74 +96,91 @@ public:
 
     // Member Functions
 
-        //- Correct
+        //- Refresh regional models and coupled electrochemical source terms.
         void correct();
 
+        //- Solve the equations owned by this model or sub-mesh.
         void solve();
 
         //- Solve only the inexpensive electric-region equations
         void solveElectric();
 
+        //- Refresh and separate requested reaction currents after coupling
+        void finalizeReactionCurrents();
+
+        //- Update the reciprocal local time-step field.
         void setRDeltaT();
 
+        //- Map sub-mesh contributions onto the main mesh.
         void mapToCell();
 
+        //- Map main-mesh temperature into the sub-mesh fields.
         void mapFromCell();
 
-        // Access
-            const volScalarField& T() const
-            {
-                return T_;
-            }
+    // Access
+        //- Return the thermodynamic temperature field [K].
+        const volScalarField& T() const
+        {
+            return T_;
+        }
 
-            volScalarField& T()
-            {
-                return T_;
-            }
+        //- Return the thermodynamic temperature field [K].
+        volScalarField& T()
+        {
+            return T_;
+        }
 
-            volScalarField& k()
-            {
-                return k_;
-            }
+        //- Return the main-mesh thermal-conductivity field [W/(m K)].
+        volScalarField& k()
+        {
+            return k_;
+        }
 
-            volScalarField& Cp()
-            {
-                return Cp_;
-            }
+        //- Return the mapped specific heat-capacity field [J/(kg K)].
+        volScalarField& Cp()
+        {
+            return Cp_;
+        }
 
-            volScalarField& contErrCp()
-            {
-                return contErrCp_;
-            }
+        //- Return the heat-capacity-weighted continuity correction.
+        volScalarField& contErrCp()
+        {
+            return contErrCp_;
+        }
 
-            volScalarField& rhoCp()
-            {
-                return rhoCp_;
-            }
+        //- Return the main-mesh volumetric heat capacity [J/(m3 K)].
+        volScalarField& rhoCp()
+        {
+            return rhoCp_;
+        }
 
-            surfaceScalarField& rhoCpPhi()
-            {
-                return rhoCpPhi_;
-            }
+        //- Return the face heat-capacity transport flux.
+        surfaceScalarField& rhoCpPhi()
+        {
+            return rhoCpPhi_;
+        }
 
-            surfaceScalarField& phi()
-            {
-                return phi_;
-            }
+        //- Return the phase or main-mesh face-flux field.
+        surfaceScalarField& phi()
+        {
+            return phi_;
+        }
 
-            fvScalarMatrix& Qdot()
-            {
-                return Qdot_;
-            }
+        //- Return the assembled main-mesh reaction/thermal source matrix.
+        fvScalarMatrix& Qdot()
+        {
+            return Qdot_;
+        }
 
-            volScalarField& dQdotdT()
-            {
-                return dQdotdT_;
-            }
+        //- Return the temperature derivative used to linearize reaction heat.
+        volScalarField& dQdotdT()
+        {
+            return dQdotdT_;
+        }
 
-            regionTypeList& regions();
+        //- Return the owned list of fluid, solid and electric sub-meshes.
+        regionTypeList& regions();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
