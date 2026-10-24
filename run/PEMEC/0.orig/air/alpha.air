@@ -1,9 +1,10 @@
-/*--------------------------------*- C++ -*----------------------------------*\
-| =========                 |                                                 |
-| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-|  \\    /   O peration     | Version:  2306                                  |
-|   \\  /    A nd           | Website:  www.openfoam.com                      |
-|    \\/     M anipulation  |                                                 |
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 FoamFile
 {

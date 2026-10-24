@@ -1,9 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -11,7 +12,7 @@ FoamFile
     format      ascii;
     class       dictionary;
     location    "constant";
-    object      combustionProperties;
+    object      electroChemicalProperties;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -24,12 +25,11 @@ saturation
     type ArdenBuck;
 }
 
-
 activationOverpotentialModel
 {
     type    ButlerVolmer;
 
-    zoneName  ccl;
+    zoneName  acl;
 
     phaseChange     false;
 
@@ -37,11 +37,11 @@ activationOverpotentialModel
     {
         fluid
         {
-            name    air;
+            name    fuel;
         }
         electron
         {
-            name    phiEC;
+            name    phiEA;
         }
         ion
         {
@@ -57,7 +57,7 @@ activationOverpotentialModel
     {
         H2
         {
-            ksi     1;
+            ksi     1.0;
             cRef    26.3;
         }
     }
@@ -70,23 +70,18 @@ activationOverpotentialModel
 
     j0              1.0e8;
     relax 1.0;
-    alpha           0.7;
+    alpha           0.5;
     gamma           1.5;
 
     nernstModel
     {
         type        standard;
 
-        pRef        101325;
-
         RxnList
         (
-            H2      -1
-            e       2
+            H2     -1
+            e      2
         );
     }
 }
-
-
-
 // ************************************************************************* //

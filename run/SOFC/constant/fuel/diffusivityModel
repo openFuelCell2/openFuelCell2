@@ -1,9 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -23,62 +24,60 @@ fuel
     {
         Tname       T;
         pName       p_rgh;
-        speciesA    H2;
-        speciesB    H2O;
     }
 }
 
 anode
 {
-    type              porousFSG;
+    type              dustyGas;
 
-    porousFSGCoeffs
+    dustyGasCoeffs
     {
+        // general: coupled DGM flux; wilke: scalar mixture/Bosanquet form.
+        formulation general;
         Tname       T;
-        pName       p_rgh;
-        alphaName   alpha;
-        speciesA    H2;     // diffusing species
-        speciesB    H2O;    // background species
+        pName       p;
+
         porosity    0.7;
         tortuosity  1.15;
         dPore       dPore [0 1 0 0 0 0 0] 1.333333e-06;   // pore size
-        doBinary    false;
+
     }
 }
 
 mpl
 {
-    type             porousFSG;
+    type              dustyGas;
 
-    porousFSGCoeffs
+    dustyGasCoeffs
     {
+        // general: coupled DGM flux; wilke: scalar mixture/Bosanquet form.
+        formulation general;
         Tname       T;
-        pName       p_rgh;
-        alphaName   alpha;
-        speciesA    H2;     // diffusing species
-        speciesB    H2O;    // background species
+        pName       p;
+
         porosity    0.4;
         tortuosity  1.6;
         dPore       dPore [0 1 0 0 0 0 0] 1.333333e-06;   // pore size
-        doBinary    false;
+
     }
 }
 
 acl
 {
-    type              porousFSG;
+    type              dustyGas;
 
-    porousFSGCoeffs
+    dustyGasCoeffs
     {
+        // general: coupled DGM flux; wilke: scalar mixture/Bosanquet form.
+        formulation general;
         Tname       T;
-        pName       p_rgh;
-        alphaName   alpha;
-        speciesA    H2;     // diffusing species
-        speciesB    H2O;    // background species
+        pName       p;
+
         porosity    0.3;
         tortuosity  1.8;
         dPore       dPore [0 1 0 0 0 0 0] 1.333333e-06;   // pore size
-        doBinary    false;
+
     }
 }
 

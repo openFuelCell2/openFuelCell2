@@ -1,9 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 FoamFile
@@ -111,10 +112,12 @@ relaxationFactors
     fields
     {
         default      1;
+        p_rgh        0.3;
     }
     equations
     {
         default      1;
+        "U.*"        0.7;
         "(O2).*"     0.99;
         "(H2O).*"    0.999;
     }

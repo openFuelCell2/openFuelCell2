@@ -1,9 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 
 FoamFile
@@ -18,7 +19,13 @@ FoamFile
 
 ddtSchemes
 {
-    default         steadyState;
+    // Enable the local-time-step path used by the explicit alpha solver.
+    default         localEuler;
+
+    // Keep non-alpha time derivatives steady; exact alpha entries win.
+    "ddt\(.*\)"     steadyState;
+    ddt(alpha.air)   localEuler;
+    ddt(alpha.water) localEuler;
 }
 
 gradSchemes

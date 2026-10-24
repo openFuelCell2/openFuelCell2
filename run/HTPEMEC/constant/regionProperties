@@ -1,16 +1,17 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
     version         2.0;
     format          ascii;
     class           dictionary;
-    object          cellProperties;
+    object          regionProperties;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -20,5 +21,17 @@ regions
     solid (electrolyte interconnect)
     electric (phiEA phiEC phiI)
 );
+
+
+// Collector control is configured on the parent mesh.
+electricControls
+{
+    phiEC
+    {
+        mode galvanostatic;
+        patchName   interconnect0;
+        ibar        constant -8000;
+    }
+}
 
 // ************************************************************************* //

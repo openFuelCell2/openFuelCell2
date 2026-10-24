@@ -1,9 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -11,36 +12,37 @@ FoamFile
     format      ascii;
     class       dictionary;
     location    "constant";
-    object      combustionProperties;
+    object      electroChemicalProperties;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 combustionModel electroChemicalReaction;
 
-dissolved       false;
+dissolved       true;
 
 saturation
 {
     type ArdenBuck;
 }
 
+
 activationOverpotentialModel
 {
     type    ButlerVolmer;
 
-    zoneName  ccl;
+    zoneName  acl;
 
-    phaseChange     true;
+    phaseChange     false;
 
     regions
     {
         fluid
         {
-            name    air;
+            name    fuel;
         }
         electron
         {
-            name    phiEC;
+            name    phiEA;
         }
         ion
         {
@@ -54,10 +56,10 @@ activationOverpotentialModel
 
     species
     {
-        O2
+        H2
         {
-            ksi     0;
-            cRef    5.4;
+            ksi     1;
+            cRef    26.3;
         }
     }
 
@@ -67,27 +69,20 @@ activationOverpotentialModel
         ion         phi
     );
 
-    j0              120;
+    j0              1.0e8;
     relax 1.0;
     alpha           0.5;
-    gamma           0;
+    gamma           1.5;
 
     nernstModel
     {
         type        standard;
 
-        pRef        101325;
-
         RxnList
         (
-            O2      0.5
-            H2O     -1
-            e       2
+            H2     1
+            e      -2
         );
-
     }
 }
-
-
-
 // ************************************************************************* //

@@ -1,54 +1,27 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
-    version     2.0;
-    format      ascii;
-    class       dictionary;
-    object      decomposeParDict;
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object decomposeParDict;
 }
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-numberOfSubdomains 4;		//numberOfSubdomains= nx*ny*nz
-
-method              manual;	
+numberOfSubdomains 4;
+method simple;
 
 simpleCoeffs
 {
-    n               (20 1 1);
-    delta           0.001;
+    n (4 1 1);
+    delta 0.001;
 }
 
-hierarchicalCoeffs
-{
-    n               (20 1 1);
-    delta           0.001;
-    order           xyz;
-}
-
-metisCoeffs
-{
-    processorWeights 
-    (
-        1
-        1
-    );
-}
-
-manualCoeffs
-{
-    dataFile        "cellID";
-}
-
-distributed     no;
-
-roots           
-(
-);
-
-// ************************************************************************* //
+// For graph-based parent partitioning, set: method scotch;
+// Do not independently partition coupled child regions.
