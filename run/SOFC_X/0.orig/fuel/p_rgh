@@ -1,0 +1,91 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+
+    root            "";
+    case            "";
+    instance        "";
+    local           "";
+
+    class           volScalarField;
+    object          p;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 1e5;
+
+boundaryField
+{
+
+    fuelInlet
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+
+    fuelOutlet
+    {
+        type               fixedValue;//prghPressure;
+        p                  $internalField;
+        value              $internalField;
+    }
+
+    fuelSides
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+
+    fuelInletSides
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+
+    fuelOutletSides
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+
+    anodeSides
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+
+    cflSides
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+
+    fuel_to_interconnect
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+
+    fuel_to_electrolyte //cathode
+    {
+        type               zeroGradient;
+        value              $internalField;
+    }
+}
+
+
+// ************************************************************************* //

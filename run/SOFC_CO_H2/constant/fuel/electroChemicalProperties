@@ -1,0 +1,113 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      electroChemicalProperties;
+}
+
+combustionModel electroChemicalReaction;
+dissolved       false;
+
+saturation
+{
+    type ArdenBuck;
+}
+
+electrochemicalReactions
+{
+    hydrogenOxidation
+    {
+        type        ButlerVolmer;
+        zoneName    acl;
+        phaseChange false;
+
+        regions
+        {
+            fluid     { name fuel; }
+            electron  { name phiEA; }
+            ion       { name phiI; }
+            dissolved { name dissolved; }
+        }
+
+        species
+        {
+            H2 { ksi 1.0; cRef 5.0; }
+        }
+
+        phiNames
+        (
+            electron phi
+            ion      phi
+        );
+
+        j0      8.0e8;
+        relax   1.0;
+        alpha   0.5;
+        gamma   1.5;
+
+        nernstModel
+        {
+            type standard;
+            RxnList
+            (
+                H2 -1
+                H2O 1
+                e 2
+            );
+        }
+    }
+
+    carbonMonoxideOxidation
+    {
+        type        ButlerVolmer;
+        zoneName    acl;
+        phaseChange false;
+
+        regions
+        {
+            fluid     { name fuel; }
+            electron  { name phiEA; }
+            ion       { name phiI; }
+            dissolved { name dissolved; }
+        }
+
+        species
+        {
+            CO { ksi 1.0; cRef 2.5; }
+        }
+
+        phiNames
+        (
+            electron phi
+            ion      phi
+        );
+
+        j0      2.0e8;
+        relax   1.0;
+        alpha   0.5;
+        gamma   1.5;
+
+        nernstModel
+        {
+            type standard;
+            RxnList
+            (
+                CO -1
+                CO2 1
+                e 2
+            );
+        }
+    }
+}
+
+// ************************************************************************* //

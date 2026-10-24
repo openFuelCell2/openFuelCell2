@@ -1,0 +1,68 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object thermo;
+}
+
+// Neutral-gas JANAF data: H2/H2O from the SOFC template, CO/CO2 from
+// OpenFOAM v2606 etc/thermoData/thermoData. Transport uses the SOFC
+// template's illustrative Sutherland parameters for every species.
+H2
+{
+    specie { molWeight 2.01594; }
+    elements { H 2; }
+    thermodynamics
+    {
+        Tlow 200; Thigh 3500; Tcommon 1000;
+        highCpCoeffs ( 3.33728 -4.94025e-05 4.99457e-07 -1.79566e-10 2.00255e-14 -950.159 -3.20502 );
+        lowCpCoeffs ( 2.34433 0.00798052 -1.94782e-05 2.01572e-08 -7.37612e-12 -917.935 0.68301 );
+    }
+    transport { As 1.67212e-06; Ts 170.672; }
+}
+H2O
+{
+    specie { molWeight 18.0153; }
+    elements { H 2; O 1; }
+    thermodynamics
+    {
+        Tlow 200; Thigh 3500; Tcommon 1000;
+        highCpCoeffs ( 3.03399 0.00217692 -1.64073e-07 -9.7042e-11 1.68201e-14 -30004.3 4.96677 );
+        lowCpCoeffs ( 4.19864 -0.00203643 6.5204e-06 -5.48797e-09 1.77198e-12 -30293.7 -0.849032 );
+    }
+    transport { As 1.67212e-06; Ts 170.672; }
+}
+CO
+{
+    specie { molWeight 28.0106; }
+    elements { C 1; O 1; }
+    thermodynamics
+    {
+        Tlow 200; Thigh 6000; Tcommon 1000;
+        highCpCoeffs ( 3.04849 0.00135173 -4.85794e-07 7.88536e-11 -4.69807e-15 -14266.1 6.0171 );
+        lowCpCoeffs ( 3.57953 -0.000610354 1.01681e-06 9.07006e-10 -9.04424e-13 -14344.1 3.50841 );
+    }
+    transport { As 1.67212e-06; Ts 170.672; }
+}
+CO2
+{
+    specie { molWeight 44.01; }
+    elements { C 1; O 2; }
+    thermodynamics
+    {
+        Tlow 200; Thigh 6000; Tcommon 1000;
+        highCpCoeffs ( 4.63651 0.00274146 -9.95898e-07 1.60387e-10 -9.16199e-15 -49024.9 -1.9349 );
+        lowCpCoeffs ( 2.35681 0.00898413 -7.12206e-06 2.4573e-09 -1.42885e-13 -48372 9.9009 );
+    }
+    transport { As 1.67212e-06; Ts 170.672; }
+}

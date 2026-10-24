@@ -1,0 +1,91 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      electroChemicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+combustionModel electroChemicalReaction;
+
+dissolved       false;
+
+saturation
+{
+    type ArdenBuck;
+}
+
+activationOverpotentialModel
+{
+    type    ButlerVolmer;
+
+    zoneName  ccl;
+
+    phaseChange     false;
+
+    regions
+    {
+        fluid
+        {
+            name    air;
+        }
+        electron
+        {
+            name    phiEC;
+        }
+        ion
+        {
+            name    phiI;
+        }
+        dissolved
+        {
+            name    dissolved;
+        }
+    }
+
+    species
+    {
+        O2
+        {
+            ksi     1.0;
+            cRef    5.4;
+        }
+    }
+
+    phiNames
+    (
+        electron    phi
+        ion         phi
+    );
+
+    j0              1.0e9;
+    relax           1.0;
+    alpha           0.5;
+    gamma           1.5;
+
+    nernstModel
+    {
+        type        standard;
+
+        RxnList
+        (
+            O2      -0.5
+            e       -2
+        );
+
+    }
+}
+
+
+
+// ************************************************************************* //

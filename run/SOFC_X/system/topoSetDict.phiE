@@ -1,0 +1,154 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      topoSetDict;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+actions
+(
+    {
+        name    phiEC;
+        type    cellZoneSet;
+        action  new;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set interconnect;
+        }
+    }
+    {
+        name    phiEC;
+        type    cellZoneSet;
+        action  add;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set cathode;
+        }
+    }
+    {
+        name    phiEC;
+        type    cellZoneSet;
+        action  add;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set cmpl;
+        }
+    }
+    {
+        name    phiEC;
+        type    cellZoneSet;
+        action  add;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set ccl;
+        }
+    }
+    {
+        name    phiEC;
+        type    cellZoneSet;
+        action  delete;
+        source  boxToCell;
+        sourceInfo
+        {
+            box (-10 -10 -10)(10 10 0);
+        }
+    }
+
+    {
+        name    phiEA;
+        type    cellZoneSet;
+        action  new;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set interconnect;
+        }
+    }
+    {
+        name    phiEA;
+        type    cellZoneSet;
+        action  add;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set anode;
+        }
+    }
+    {
+        name    phiEA;
+        type    cellZoneSet;
+        action  add;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set ampl;
+        }
+    }
+    {
+        name    phiEA;
+        type    cellZoneSet;
+        action  add;
+        source  setToCellZone;
+        sourceInfo
+        {
+            set acl;
+        }
+    }
+    {
+        name    phiEA;
+        type    cellZoneSet;
+        action  delete;
+        source  boxToCell;
+        sourceInfo
+        {
+            box (-10 -10 0)(10 10 10);
+        }
+    }
+
+    {
+        name    phiE0;
+        type    cellZoneSet;
+        action  new;
+        source  boxToCell;
+        sourceInfo
+        {
+            box (-10 -10 -10)(10 10 10);
+        }
+    }
+    {
+        name    phiE0;
+        type    cellZoneSet;
+        action  delete;
+        source  zoneToCell;
+        sourceInfo
+        {
+            zone  phiEC;
+        }
+    }
+    {
+        name    phiE0;
+        type    cellZoneSet;
+        action  delete;
+        source  zoneToCell;
+        sourceInfo
+        {
+            zone  phiEA;
+        }
+    }
+);
+// ************************************************************************* //

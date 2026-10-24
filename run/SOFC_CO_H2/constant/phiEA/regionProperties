@@ -1,0 +1,73 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          cellProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+//- Add information here
+
+reactionResolvedCurrent true;
+
+sigma
+{
+    bpp
+    {
+        sigmaModel      constantSigma;
+
+        constantSigmaCoeffs
+        {
+            cellZone    bpp;
+            sigma       20000;
+        }
+    }
+
+    acl
+    {
+        sigmaModel      porousSigma;
+
+        porousSigmaCoeffs
+        {
+            cellZone        acl;
+            catalyst        no;
+            porosity        0.3;
+            sigma           5000;
+        }
+    }
+
+    ampl
+    {
+        sigmaModel      porousSigma;
+
+        porousSigmaCoeffs
+        {
+            cellZone        ampl;
+            catalyst        no;
+            porosity        0.4;
+            sigma           8000;
+        }
+    }
+
+    anode
+    {
+        sigmaModel      porousSigma;
+
+        porousSigmaCoeffs
+        {
+            cellZone        anode;
+            catalyst        no;
+            porosity        0.7;
+            sigma           8000;
+        }
+    }
+}

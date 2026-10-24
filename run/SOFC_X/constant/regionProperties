@@ -1,0 +1,38 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          regionProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+regions
+(
+    fluid (air fuel)
+    solid (electrolyte interconnect)
+    electric (phiEA phiEC phiI)
+);
+
+
+// Collector control is configured on the parent mesh.
+electricControls
+{
+    phiEC
+    {
+        mode galvanostatic;
+        patchName   interconnect0;
+        ibar        constant 8000;
+        maxPhiStep  0.2;
+    }
+}
+
+// ************************************************************************* //
