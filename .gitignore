@@ -9,4 +9,5 @@ backup/
 .validation/
 __pycache__/
 *.pyc
+*.sw[op]
 *~

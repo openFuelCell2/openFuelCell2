@@ -1,105 +1,271 @@
-# __HT-PEM fuel cell application__
+# openFuelCell2 — high-temperature PEM fuel cell
 
-This is a test case for high temperature proton exchange membrane / polymer electrolyte fuel cell.
+This tutorial configures a proton-conducting hydrogen/oxygen fuel cell.
 
-Chemical reaction:
+```text
+Fuel side: H2 -> 2 H+ + 2 e-
+Air side:  0.5 O2 + 2 H+ + 2 e- -> H2O
+Overall:   H2 + 0.5 O2 -> H2O
+```
 
-- Anode side:
-<img src="https://latex.codecogs.com/svg.latex?\Large&space;\textrm{H}_{2}\to\textrm{2H}^{+}+\textrm{2e}^{-}" title="\Large \textrm{H}_{2}\to\textrm{2H}^{+}+\textrm{e}^{-}" />
-- Cathode side:
-<img src="https://latex.codecogs.com/svg.latex?\Large&space;\textrm{0.5O}_{2}+\textrm{2H}^{+}+\textrm{2e}^{-}\to\textrm{H}_{2}\textrm{O}" title="\Large \textrm{0.5O}_{2}+\textrm{2H}^{+}+\textrm{2e}^{-}\to\textrm{H}_{2}\textrm{O}" />
-- Overall Reaction:
-<img src="https://latex.codecogs.com/svg.latex?\Large&space;\textrm{H}_{2}+\textrm{0.5O}_{2}\to\textrm{H}_{2}\textrm{O}" title="\Large \textrm{H}_{2}+\textrm{0.5O}_{2}\to\textrm{H}_{2}\textrm{O}" />
+The main mesh and air temperature templates are 434.15 K (161 degrees C).
+The fuel `0.orig/fuel/T` template is 353.15 K (80 degrees C); it is not a
+uniform-temperature initialization. Review main mesh and sub-mesh boundary conditions
+together when choosing operating temperatures. The signed collector target is
++8000 A/m2 at `phiEC/interconnect0`.
 
-## Operating conditions
+## Environment and case layout
 
-    ```none
-    Temperature:            433 K, 160 oC
-    Pressure:               1 bar/1 bar (anode/cathode)
-    gases:                  (H2 & H2O)/(air& H2O) (anode/cathode)
-    Active area             0.8 cm2
+Use OpenFOAM-v2606 with the matching compiler/runtime and project build.
+The case-local [Makefile](Makefile) selects `openFuelCell`. Bash,
+Make and Python 3.8+ are required; MPI is required for parallel execution.
+Check that the project's `decomposeParID` and, where used, custom `topoSet`
+are on PATH. Do not mix executables or libraries from different OpenFOAM versions.
 
-    Mean current density    8000 A/m3
-    ```
+Copy the whole case, including `Makefile` and `tools/`, to run it elsewhere.
+Plain `make` or `make help` displays commands. All commands below run inside
+this case directory. The [tutorial workflow](../README.md) explains
+shared interfaces and each stage's inputs/outputs in more detail.
 
-To run the case:
+## Files to prepare
 
-- In serial
+### Geometry, controls and templates
 
-    ```bash
+| Input | Purpose |
+| --- | --- |
+| `system/blockMeshDict` | Main geometry, cell counts, material cellZones and external patches for `make mesh`. |
+| `constant/regionProperties` | Named sub-meshes and main collector controls in `electricControls/phiEC`. |
+| `system/controlDict.mesh` | Utility-stage controls used in staging; required for partition preparation. Include any libraries needed to read custom fields. |
+| `system/controlDict` | Active start/restart, duration, time-step and output settings. |
+| `system/controlDict.run` | Run-control template used only if active `controlDict` is absent; editing it does not update an existing active file. |
+| `system/fvSchemes`, `system/fvSolution` | Main numerical settings for the thermal equation. |
+| `system/<region>/fvSchemes`, `system/<region>/fvSolution` | Numerical settings for each declared sub-mesh. |
+| `system/decomposeParDict` | Authoritative main partition method and MPI count. |
+| `constant/g` | Gravity input; retain the dictionary even when gravity is zero. |
+| `system/topoSetDict.zoneToSet` | Converts main material zones into reusable cellSets. |
+| `system/topoSetDict.afei`, `system/topoSetDict.phiE`, `system/topoSetDict.phiI` | Physical, electronic and ionic split definitions. |
+| `system/<region>/topoSetDict` where supplied | Sub-mesh-local material/catalyst zones used by models. |
 
-    # Generate the meshes with 'blockMesh'
-    make mesh
-    # or Generate the meshes with 'salome'
-    # make salomeMesh
+The `air`/`fuel` fluid regions, `electrolyte`/`interconnect` solids and
+`phiEA`/`phiEC`/`phiI` electric regions overlap where required by their physics.
+Preparation handles the three split passes and creates sub-mesh-local zones.
 
-    # Run in serial
-    make srun
+Zone names in material, diffusion, conductivity and reaction dictionaries must
+match the prepared meshes. Boundary names in field templates must match
+`constant/<region>/polyMesh/boundary`. Do not hand-write the generated
+addressing files or sub-mesh manual decomposition dictionaries.
 
-    ```
+### Initial-field templates
 
-- In parallel
+Edit `0.orig` for a new calculation. Preparation copies these inputs into
+working `0`; solver launch alone does not copy them.
 
-    ```bash
+| Template directory | Supplied fields |
+| --- | --- |
+| `0.orig/` | `T`, `k` (both read by openFuelCell at startup) |
+| `0.orig/air/` | `H2O`, `N2`, `O2`, `T`, `U`, `p`, `p_rgh` |
+| `0.orig/fuel/` | `H2`, `H2O`, `T`, `U`, `p`, `p_rgh` |
+| `0.orig/electrolyte/` | `T`, `p` |
+| `0.orig/interconnect/` | `T`, `p` |
+| `0.orig/phiEA/` | `phi` |
+| `0.orig/phiEC/` | `phi` |
+| `0.orig/phiI/` | `lambda`, `phi` |
 
-    # Generate the meshes with 'blockMesh'
-    make mesh
-    # or Generate the meshes with 'salome'
-    # make salomeMesh
+Species files such as `H2` and `H2O` contain mass fractions. Keep the complete
+species set and its boundary values consistent with the selected thermo model.
 
-    # Edit values of 'nx' and 'ny' in constant/cellProperties
+### Regional physical-model dictionaries
 
-    export NPROCS=nx*ny # (value of 'nx' times 'ny')
+The following files are supplied under each `constant/<region>/` directory.
+Retain the inputs required by the selected region/model when adapting the case.
 
-    # Generate the cellID
-    # For manual decomposition
-    make decompose
+| Region | Supplied dictionaries/data |
+| --- | --- |
+| `air` | `diffusivityModel`, `electroChemicalProperties`, `porousZones`, `regionProperties`, `thermophysicalProperties`, `turbulenceProperties` |
+| `fuel` | `diffusivityModel`, `electroChemicalProperties`, `porousZones`, `regionProperties`, `thermophysicalProperties`, `turbulenceProperties` |
+| `electrolyte` | `regionProperties`, `thermophysicalProperties` |
+| `interconnect` | `regionProperties`, `thermophysicalProperties` |
+| `phiEA` | `regionProperties` |
+| `phiEC` | `regionProperties` |
+| `phiI` | `regionProperties` |
 
-    # Decomposition for multiple regions
-    make parallel
+Collector control belongs to the main `constant/regionProperties`; electric
+conductivity and applicable dissolved-model parameters belong to each electric
+sub-mesh's `regionProperties`. Electrochemistry is defined in the fluid
+`electroChemicalProperties` file. Current density is in A/m2 and electric
+reaction-volume sources are in A/m3. Restart after changing model settings.
 
-    # Run in parallel
-    make run  #( the value of 'nx' times 'ny' needs to be changed in 'Makefile')
-    # or
-    # mpirun -np nx*ny fuelCell0Foam -parallel -fileHandler collated | tee log.run
+## Run controls
 
-    ```
+The active `system/controlDict` supplies:
 
-To view the result:
+| Entry | Supplied value |
+| --- | --- |
+| `startFrom` | `startTime` |
+| `startTime` | `0` |
+| `endTime` | `0.2` |
+| `deltaT` | `0.001` |
+| `writeControl` | `runTime` |
+| `writeInterval` | `0.1` |
 
-- In serial
+The top-level `nCouplingIter` in the main `system/fvSolution` is
+`3`. It sets the electric coupling iterations per step (default 3, minimum 1)
+and is read once at startup.
 
-  - Residual plot
+With `writeControl runTime`, `writeInterval` is a time-label interval; with
+`writeControl timeStep`, it is a step count. These controls do not establish
+physical transient time when local time stepping is selected.
 
-    ```bash
-    make plot
-    #or
-    gnuplot ResidualPlot
+## Mesh preparation and serial run
 
-    ```
+```bash
+make mesh
+# Inspect the main mesh and an example sub-mesh:
+checkMesh -constant
+checkMesh -constant -region fuel
+make srun
+```
 
-  - Simulation results
+Preparation generates `constant/polyMesh`, named-region meshes, serial
+`*RegionAddressing` and working `0`. Diagnostics are in `log.mesh`.
+It stages work before installation and backs up replaced meshes/fields under
+`.mesh-backups/`. Check all relevant sub-meshes when changing geometry.
+`make srun` launches only the solver; it does not prepare a mesh or clean results.
 
-    ```bash
-    make view
-    paraview
+Unchanged preparation inputs reuse the cache. `make meshForce` forces rebuilding.
+Input fingerprints include templates, dictionaries and helper contents,
+including their headers. A rebuild restores working `0` from `0.orig`.
+Preserve deliberate working-field edits before invoking preparation again.
 
-    ```
+### Imported or existing main mesh
 
-- In parallel
+Use one appropriate mesh route:
 
-  - Residual plot
+```bash
+# Generate geometry with SALOME, if installed:
+make salomeMesh
 
-    ```bash
-    make plot
-    or
-    gnuplot ResidualPlot
-    ```
+# Or import an existing UNV mesh with matching zone/patch groups:
+make importMesh UNV=/absolute/path/mesh.unv
 
-  - Simulation results
+# Or prepare sub-meshes from an existing constant/polyMesh:
+make preprocessing
+```
 
-    ```bash
-    make reconstruct
-    make view
-    paraview
-    ```
+For serial operation, follow the selected preparation route with `make srun`.
+
+## Parallel preparation and run
+
+Configure the main `system/decomposeParDict`. The supplied layout is:
+
+```foam
+numberOfSubdomains 4;
+method simple;
+simpleCoeffs
+{
+    n (4 1 1);
+    delta 0.001;
+}
+```
+
+The product of `n` must equal `numberOfSubdomains`. A working installed Scotch
+library permits `method scotch;` instead. For a blockMesh-based calculation:
+
+```bash
+make parallel
+make run
+```
+
+`make parallel` prepares the serial mesh, partitions only the main mesh and lets
+sub-meshes inherit its processor IDs. It validates main/sub-mesh cell co-location
+and face orientation before installing `processorN` directories. Do not
+independently partition the sub-meshes. Their manual dictionaries, `cellID`
+lists and processor-local region maps are generated automatically.
+
+After UNV import or preparation from an existing main mesh, preserve that mesh source:
+
+```bash
+make parallel MESH_ARGS="--mesh existing"
+make run
+```
+
+Plain `make parallel` uses the default blockMesh prerequisite. The explicit
+`MESH_ARGS` above prevents regenerating imported geometry. Changing preparation
+mode can still rebuild sub-meshes and restore working initial fields.
+
+`make run` launches MPI with the count from the main dictionary and uses
+uncollated processor files. It does not decompose fields automatically.
+Partition diagnostics are in `log.partition`, replaced outputs are in
+`.partition-backups/`, and unchanged inputs reuse the partition cache.
+`PARTITION_ARGS=--force` forces repartitioning; retain the correct `MESH_ARGS`
+for an imported main mesh. `make decompose` is an alias of `make parallel`.
+
+Partition preparation uses time `0` only; it does not repartition a latest-time
+restart. Run serial/MPI comparisons on separate fresh copies.
+
+## Logs and post-processing
+
+Both solver launch targets write `log.run` through tee and overwrite that log
+on each launch. Save histories before rerunning if needed.
+
+```bash
+# Requires gnuplot and the case-local ResidualPlot script:
+make plot
+```
+
+The plot reads field residuals from `log.run`; adapt the extractors if field
+names change. Plotting does not require reconstructed MPI fields.
+
+```bash
+# After an MPI run, reconstruct before serial VTK export:
+make reconstruct
+# Latest time, or all available times:
+make view
+# make viewAll
+paraview
+```
+
+For a serial run, omit reconstruction. Reconstruction and VTK export process
+the default main mesh separately and named regions with `-allRegions`.
+`make reconstruct` needs complete, matching processor meshes, native
+`*ProcAddressing` and written time fields. Custom field libraries must remain
+available to the tools. ParaView is needed only for interactive visualization.
+
+## Restart, cleanup and recovery
+
+`make srun`/`make run` use active `startFrom`/`startTime`. A restart requires
+complete compatible serial or processor time fields, unchanged mesh mappings
+and, for MPI, the matching rank count. Keep the corresponding model dictionaries.
+Never restart from results belonging to a different mesh.
+
+`make clean` (alias `make clear`) explicitly deletes generated meshes, working
+`0`, processor data, solver results, preparation stamps and generated
+`salome.unv`, with OpenFOAM's standard log/post-processing cleanup. It requires
+a loaded OpenFOAM environment and the case's `0.orig`, `constant` and active
+`system/controlDict`. Save needed results and externally sourced mesh files first.
+It preserves templates, physical dictionaries, Makefile/tools and
+`.mesh-backups`/`.partition-backups`; those backups are not full result archives.
+Cleanup is never a prerequisite of preparation or solver launch.
+
+Mesh preparation leaves existing solver times and processor directories in
+place, but a changed mesh invalidates them. Rebuild partitions for a new MPI
+calculation and use a fresh case when changing geometry.
+
+## Verification and scope
+
+Successful preparation, dictionary parsing or solver startup does not
+establish steady-state convergence or physical accuracy. Check actual nonlinear
+charge/reaction balance, voltage, species bounds and the thermal budget;
+a small printed galvanostatic `ibar` error alone is insufficient.
+
+Maintained input and script headers identify openFuelCell2, its openFuelCell
+origin, OpenFOAM basis and GPL-3.0-or-later licensing. Repository checks,
+from the repository root, are:
+
+```bash
+python3 run/tools/tests/test_case_make.py -v
+python3 run/tools/tests/test_case_headers.py -v
+```
+
+These checks do not run CFD. See the [mesh/partition validation record](../tools/VALIDATION.md)
+for its tested environment and limitations.

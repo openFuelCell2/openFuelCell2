@@ -1,0 +1,234 @@
+# Architecture and extension interfaces
+
+Paths below are relative to the repository root. Start with the named source,
+then its header and callers. Use `rg` to locate symbols rather than reading
+generated include trees.
+
+## Source map
+
+| Responsibility | Source entry point |
+| --- | --- |
+| Application and coupling loop | `src/appSrc/openFuelCell.C` |
+| Main thermal equation | `src/appSrc/EEqns.H` |
+| Main fields and region orchestration | `src/libSrc/fuelCellSystems/fuelCellSystem/` |
+| Region selection, ordering and mappings | `src/libSrc/fuelCellSystems/regions/region/` |
+| Potential equation and current control | `src/libSrc/fuelCellSystems/regions/electric/` |
+| Species and reaction assembly | `src/libSrc/fuelCellSystems/electroChemicalModel/` |
+| Kinetics and charge-source contribution wrapper | `src/libSrc/fuelCellSystems/activationOverpotentialModels/` |
+| Equilibrium voltage and reaction stoichiometry | `src/libSrc/fuelCellSystems/nernstModels/` |
+| Phase abstractions and species closure | `src/libSrc/fuelCellSystems/phaseModel/` |
+| Fluid algorithms and phase-system composites | `src/libSrc/fuelCellSystems/solvers/`, `src/libSrc/fuelCellSystems/phaseSystem/`, `src/libSrc/fuelCellSystems/PhaseSystems/` |
+| Interface composition and mass transfer | `src/libSrc/interfacialCompositionModels/` |
+| Boundary conditions | `src/libSrc/derivedFvPatchFields/` |
+| Y/X input conversion | `src/libSrc/fuelCellSystems/phaseModel/compositionInput.H/.C` |
+| Main partition inheritance | `src/tools/decomposeParID/decomposeParID.C` |
+| Transactional case preparation | Each tutorial's `tools/prepare_case.py` and `tools/partition_case.py`; common development copies remain under `run/tools/` |
+
+## Solver call sequence
+
+`constant/regionProperties` declares fluid, solid and electric regions.
+`regionTypeList::reset()` orders them fluid -> solid -> electric. The current
+application reads the top-level `nCouplingIter` from the main
+`system/fvSolution` once at startup
+(default 3; minimum 1).
+
+```text
+startup: fuelCell.mapToCell()
+time step
+  advance time; update deltaT or local reciprocal time step
+  fuelCell.mapFromCell()
+  coupling iteration
+    fuelCell.correct()
+    first iteration: fuelCell.solve()          [all regions]
+    later iterations: fuelCell.solveElectric() [electric regions only]
+  fuelCell.finalizeReactionCurrents()
+  fuelCell.mapToCell()
+  EEqns.H: solve main temperature
+  write fields
+```
+
+`fuelCellSystem` delegates region operations and gathers thermal coefficients
+and reaction heat. `finalizeReactionCurrents()` refreshes reaction sources at
+the last potentials and resolves pathway currents when requested by electric
+regions. Changing this sequence changes which state species, charge and heat
+sources represent; document any new synchronization point explicitly.
+
+## Configuration boundary
+
+| Input | Owner / meaning |
+| --- | --- |
+| `constant/regionProperties` | Region list and `electricControls` |
+| `constant/<region>/regionProperties` | Regional model properties and conductivity; required whenever the model needs settings |
+| `constant/<fluid>/electroChemicalProperties` | Electrochemical reaction configuration |
+| `electrochemicalReactions` | Named multi-reaction collection; mutually exclusive with legacy `activationOverpotentialModel` |
+| `constant/<fluid>/combustionProperties` | Optional native OpenFOAM chemical combustion model |
+| `constant/<fluid>/diffusivityModel` | Zone transport selection; `type dustyGas` defaults to `general`; explicit `dustyGasCoeffs/formulation wilke` selects the scalar approximation |
+| `system/fvSolution` / `nCouplingIter` | Top-level electric coupling iterations per time step; default 3, minimum 1, read once at startup |
+| `system/decomposeParDict` | Authoritative main method and processor count |
+| `system/<region>/decomposeParDict` | Generated manual sub-mesh partition configuration |
+| `0.orig/` | Initial-field templates, not current solver output |
+
+Diffusivity model dictionaries do not need placeholder `speciesA`/`speciesB`:
+the mixture driver sets actual pairs for binaryFSG/porousFSG. Explicit pairs
+remain optional for standalone calls; supplying just one name is an error.
+The internal `setSpecies()` interface remains active. The old `doBinary` setting
+had no effect and has been removed from tutorial inputs and dead code comments.
+
+DGM uses stateless `Foam::dustyGasDiffusion` functions with `scalarField`,
+`scalarSquareMatrix` and OpenFOAM `LUsolve` for coupled face transport and its
+scalar Wilke/Bosanquet approximation. The model list dispatches
+the all-species `correctMixture(X, diffSp)` overload once per zone; a false return
+retains the legacy per-species path. The existing three-argument
+`correctMixture(X, diffSp, speciesIndex)`, `diffusivityModelList::correct()` and
+`coupled()` interfaces remain available. The phase call sequence, dictionary
+names and `dgmCorrection.<species>` fields are unchanged. Rebuild clients after
+source changes; this is source compatibility, not a binary ABI guarantee.
+The kernel is an internal implementation interface, not a standalone STL API.
+
+Native region/reaction type checks use `isA`/`refCast`, or `dynamicCast` where
+the mesh has ambiguous inherited runtime type information. Kinetic models use
+`lookupObjectRef` for writable registered charge fields. DGM zone overlap is
+checked once by `diffusivityModelList::reset`, before constructing face transport.
+Composition conversion
+operates in place on a local scalar buffer, checks both closures before any
+file is written and handles inletOutlet inflow values separately from face
+values. Select supported X patch types and inletOutlet species once per patch,
+not per face; keep the current and inflow compositions independent. Charge
+assembly uses the existing region maps directly for all three source/Jacobian
+fields, without an additional mapping cache. Use native OpenFOAM input
+diagnostics and physical range constraints. Do not add explicit NaN/Inf guards,
+generic validation frameworks or repeated array/configuration checks in inner
+kernels. Do not substitute arbitrary magnitude cutoffs for removed guards.
+
+Nernst dictionaries contain the selected `type`, `RxnList` and model-specific
+data. The `standard` model has no `pRef` requirement; it obtains pressure
+effects from native `Ha(p,T) - T*S(p,T)` and applies a mole-fraction-only quotient.
+`fixedValue` requires `E0` [V] and positive `pRef` [Pa], and applies
+ideal-gas activities `X*p/pRef`. This reference pressure belongs only to
+`fixedValue`, not the common base class. See the equilibrium-potential notes in
+[numerics.md](numerics.md); flow pressure-reference settings are unaffected.
+
+Electric control is read only from the main mesh's `electricControls/<region>`.
+Each entry names a declared electric region and contains `mode galvanostatic`
+or `mode potentiostatic`, `patchName`, optional `zoneName`, and either `ibar`
+or `voltage`, using OpenFOAM `Function1`. Omit the entry to disable control.
+Multiple controlled regions are supported. `maxPhiStep` is a positive voltage
+step limit in that entry, default 0.2 V.
+
+Regional settings are read only from sub-mesh `regionProperties` files. An absent
+file gives an empty regional dictionary, which is valid only when the model
+needs no settings (for example, a solid using native thermophysical data). Fluid
+`type`/`phases` and electric `sigma` remain required in their sub-mesh files.
+The main `regionProperties` remains mandatory. The phase-system selector and constructor
+use the same sub-mesh dictionary. Restart after changing configuration.
+
+Electrochemical properties retain `combustionModel electroChemicalReaction`
+for runtime selection. The electrochemical wrapper derives directly from
+`CombustionModel` because v2606 `ThermoCombustion` hard-codes the standard
+filename. Its optional native chemistry model reads `combustionProperties`.
+Without an electrochemical file, a reacting phase selects the native model
+directly. Multiphase filenames retain OpenFOAM phase suffixes (for example,
+`electroChemicalProperties.air`). Never select `electroChemicalReaction` from
+the native chemical dictionary.
+
+## Composition and inlet interfaces
+
+The patch-field library provides generic phase-change thermal wall functions,
+copied values, multiphase heat flux and utilization-driven velocity inlets.
+Wall-boiling boundary conditions and their dedicated submodels are not included;
+the dependent population-balance nucleation and IATE wall-boiling sources are
+also excluded. Keep the generic phase-change base: the thermal phase system
+uses its mass/latent-heat interface independently of boiling-specific models.
+
+`ThermoPhaseModel` calls `prepareMoleFractionFields()` before native thermo
+construction. Existing species Y files win. Missing Y files can be initialized
+from `X.<species>[.<phase>]` with matching molecular weights. Converted Y files
+are written to the working time directory, never to templates or over existing
+Y inputs. Validate complete internal, boundary and inletOutlet inflow compositions
+before writing. Coupled patches exchange values first. This is static input
+conversion; arbitrary time-dependent or nonzero-gradient X conditions require
+native Y conditions instead. Keep native Ydefault behavior when no X fallback
+is requested. Reacting mixtures use the native mechanism's species ordering.
+Field reading, boundary compatibility and composition conversion have separate
+responsibilities within compositionInput.C; no additional input-manager class
+or persistent conversion state is used.
+
+Computed mole fields retain phase suffixes. Use `moleFractionSpecies()` instead
+of `.group()` when deriving chemical species from `X.<species>.<phase>` names;
+the latter would return the phase and select incorrect diffusivity data.
+
+`utilizationInletVelocity` belongs to the derived patch-field library. It reads
+one explicit `current` Function1 or an `electricRegion` whose main control is
+galvanostatic. It sizes globally integrated reactant inflow using `species`,
+`electronNumber`, `utilization`, optional `currentFraction`, and native inlet
+rho/Y/alpha. Do not evaluate it in the dictionary constructor: fluid fields are
+created before the electric meshes. Preserve cloning/mapping and dictionary
+serialization. Stock OpenFOAM tools need the patch library in controlDict `libs`.
+
+Examples, units and limitations are in
+[the composition and inlet guide](../../../tests/inlets/README.md).
+
+## Mesh-addressing contract
+
+Serial `*RegionAddressing` maps sub-mesh indices to main indices. Decomposed
+`*ProcAddressing` maps processor-local indices to serial indices. The solver
+also needs processor-local `*RegionAddressing`; serial indices are not usable
+in its local array accesses.
+
+| Map | Representation |
+| --- | --- |
+| `cellRegionAddressing` | Zero-based sub-mesh cell -> main cell |
+| `faceRegionAddressing` | Signed `+/- (mainFace + 1)`; sign encodes orientation |
+| `pointRegionAddressing` | Zero-based sub-mesh point -> main point |
+| `boundaryRegionAddressing` | Sub-mesh patch -> main patch; `-1` for exposed internal cuts |
+
+For each sub-mesh cell, `rank(subCell) == rank(mainCells[cellRegionAddressing[subCell]])`.
+The inverse main-mesh cell lookup in `regionType` is local, not an MPI exchange.
+Equal processor counts or geometrically similar splits do not satisfy this
+constraint by themselves.
+
+The partition helper composes serial region maps with native processor maps.
+Face signs must compose and round-trip correctly. Original physical patches,
+internal cuts and new processor patches require different handling. Do not
+reorder decomposed meshes or fields to manufacture matching IDs, and do not
+replace standard `*ProcAddressing` with region maps. Empty local sub-meshes
+are valid, including OpenFOAM ASCII lists written as `0()`.
+
+## Extension points
+
+For a new kinetic model, inspect the abstract
+`activationOverpotentialModel/` and template adapter
+`ActivationOverpotentialModelTemplates/`, then an existing concrete model.
+Register supported phase types in `ActivationOverpotentialModels.C` and update
+`src/libSrc/fuelCellSystems/Make/files` if compilation units change. Follow the
+same pattern for `nernstModel/` and `NernstModelTemplates/`. Interface-composition
+adapters use `InterfaceCompositionModelTemplates/` in their own library.
+The template files are `ActivationOverpotentialModelTemplate.H/.C`,
+`NernstModelTemplate.H/.C` and `InterfaceCompositionModelTemplate.H/.C`.
+Keep the original C++ template class names; only the filenames differ. The
+`Template` filename suffix prevents collisions with lowercase base headers in
+the flattened library lnInclude directory on case-insensitive filesystems.
+
+Runtime selection, template instantiation and source compilation are separate
+requirements: compiling a class does not ensure it can be selected from a case.
+Keep model configuration dictionaries owned where lifetime spans constructor
+locals; do not retain references to temporary per-reaction dictionaries.
+
+For a new region or phase-system composite, inspect the `New` selectors and
+runtime registration files as well as the class implementation. The long
+`interfaceCompositionPhaseChangeDriftFluxSystem` name is a registered composite
+in `solvers/driftFluxSystem/driftFluxSystems.C`, not a standalone class file.
+
+Each tutorial's Makefile owns its complete commands, with `RUN_TOOLS` defaulting
+to `$(CURDIR)/tools`. Both mesh helpers are bundled locally, so whole-case copies
+run without a repository-relative include or external tools path. The root run
+Makefile only dispatches to these local entry points. `RUN_TOOLS` remains an
+optional developer override. The old `run/tools/case.mk` is retained for legacy
+external users but is not included by current tutorials. Simple preprocessing,
+parallel and cleaning shell scripts have been replaced by Make targets.
+
+The shared Python helpers are CLI entry points, not a promised stable Python
+API. If changing their functions, inspect imports: `partition_case.py` imports
+`regions`, `ready` and `fingerprint` from `prepare_case.py`. Keep tutorial
+Make recipes consistent with any CLI changes. Propagate common helper fixes to
+the bundled tutorial copies; do not change the main/sub-mesh addressing contract.

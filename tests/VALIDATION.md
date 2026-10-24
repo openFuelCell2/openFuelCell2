@@ -930,7 +930,8 @@ Results:
   project patch/core libraries. All literal C++ compilation-list paths exist.
 - The copied source tree matches the working source, excluding generated
   lnInclude/platform directories. All 478 real C++ inputs passed the source
-  audit; all 1502 maintained paths passed collision checks. Ten style unit tests,
+  audit; all 1501 maintained paths passed collision checks after excluding the
+  local Vim recovery file. Ten style unit tests,
   two build-driver tests and eight case-Make tests passed. Optional formatter
   tests were skipped because clang-format was unavailable.
 - The successful build log has no errors and retains the native unused-`g`
