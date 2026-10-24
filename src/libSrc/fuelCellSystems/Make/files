@@ -87,7 +87,6 @@ populationBalanceModel/driftModels/phaseChange/phaseChange.C
 
 populationBalanceModel/nucleationModels/nucleationModel/nucleationModel.C
 populationBalanceModel/nucleationModels/constantNucleation/constantNucleation.C
-populationBalanceModel/nucleationModels/wallBoiling/wallBoiling.C
 
 BlendedInterfacialModel/blendingMethods/blendingMethod/blendingMethod.C
 BlendedInterfacialModel/blendingMethods/blendingMethod/newBlendingMethod.C
@@ -106,7 +105,6 @@ solvers/twoPhaseSystem/diameterModels/IATE/IATEsources/wakeEntrainmentCoalescenc
 solvers/twoPhaseSystem/diameterModels/IATE/IATEsources/turbulentBreakUp/turbulentBreakUp.C
 solvers/twoPhaseSystem/diameterModels/IATE/IATEsources/randomCoalescence/randomCoalescence.C
 solvers/twoPhaseSystem/diameterModels/IATE/IATEsources/phaseChange/phaseChange.C
-solvers/twoPhaseSystem/diameterModels/IATE/IATEsources/wallBoiling/wallBoiling.C
 
 solvers/twoPhaseSystem/twoPhaseSystem.C
 solvers/twoPhaseSystem/twoPhaseSystems.C
