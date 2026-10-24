@@ -1,0 +1,6 @@
+EXE_INC = \
+    -I../../src/libSrc/fuelCellSystems/diffusivityModels/dustyGas
+
+EXE_LIBS = \
+    -L$(FOAM_USER_LIBBIN) \
+    -lfuelCellSystem
