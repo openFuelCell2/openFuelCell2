@@ -1,105 +1,101 @@
-#----------------------------------------------------------------------#
-# Solver      |   openFuelCell                                         #
-# OpenFOAM    |   OpenFOAM-v1906 or newer (ESI)                        #
-#----------------------------------------------------------------------#
-# Source code |   https://github.com/openFuelCell2/openFuelCell2       #
-# Update from |   14.09.2023                                           #
-#----------------------------------------------------------------------#
+# openFuelCell2
+# Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+# Derived from openFuelCell.
+# Based on OpenFOAM.
+# Copyright (C) 2026 Forschungszentrum Jülich GmbH
+# SPDX-License-Identifier: GPL-3.0-or-later
 
-clear:
-	(./Allclean)
+# Case-local workflow. This directory can be copied and run independently.
+# Mesh helpers are bundled in ./tools; no shared Makefile include is required.
+RUN_TOOLS ?= $(CURDIR)/tools
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
 
-################################################################################
+SOLVER ?= openFuelCell
+PYTHON ?= python3
+MESH_ARGS ?=
+PARTITION_ARGS ?=
+SOLVER_ARGS ?=
+
+.PHONY: help mesh meshForce prepare preprocessing importMesh salomeMesh \
+        decompose parallel run srun plot reconstruct view viewAll clean clear
+
+help:
+	@printf '%s\n' \
+	  'make mesh                  Prepare serial meshes and initial fields' \
+	  'make preprocessing         Prepare regions from an existing parent mesh' \
+	  'make parallel              Prepare co-located parent/child partitions' \
+	  'make srun / run            Run the serial / parallel solver' \
+	  'make reconstruct / view    Reconstruct / export parent and all regions' \
+	  'make clean                 Delete generated meshes, fields and results' \
+	  'make meshForce             Rebuild serial meshes with backup' \
+	  'make importMesh UNV=FILE    Import and prepare a UNV mesh'
 
 mesh:
-	(cp -rf ./system/controlDict.mesh ./system/controlDict)
-	(blockMesh)
-	(renumberMesh -overwrite)
-	(./preprocessing.sh | tee log.pre)
-	(cp -rf ./system/controlDict.run ./system/controlDict)
+	$(PYTHON) "$(RUN_TOOLS)/prepare_case.py" --case "$(CURDIR)" $(MESH_ARGS)
+
+meshForce:
+	$(MAKE) mesh MESH_ARGS="--force $(MESH_ARGS)"
+
+prepare: mesh
+
+# Replaces preprocessing.sh without regenerating the parent geometry.
+preprocessing:
+	$(PYTHON) "$(RUN_TOOLS)/prepare_case.py" --case "$(CURDIR)" --mesh existing $(MESH_ARGS)
+
+importMesh:
+	@test -n "$(UNV)" || { echo 'Specify UNV=/absolute/path/mesh.unv' >&2; exit 1; }
+	$(PYTHON) "$(RUN_TOOLS)/prepare_case.py" --case "$(CURDIR)" --mesh unv --unv "$(UNV)" $(MESH_ARGS)
 
 salomeMesh:
-	(cp -rf ./system/controlDict.mesh ./system/controlDict)
-	(salome -t salomeMesh.py)
-	(ideasUnvToFoam salome.unv)
-	(renumberMesh -overwrite)
-	(./preprocessing.sh | tee log.pre)
-	(cp -rf ./system/controlDict.run ./system/controlDict)
+	salome -t salomeMesh.py
+	$(MAKE) importMesh UNV=salome.unv
 
-################################################################################
-
-decompose:
-	(decomposeParID -region air -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-	(decomposeParID -region fuel -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-	(decomposeParID -region electrolyte -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-	(decomposeParID -region interconnect -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-	(decomposeParID -region phiEA -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-	(decomposeParID -region phiEC -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-	(decomposeParID -region phiI -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-	(decomposeParID -coordinate '((0.00 -0.001 0) (0.04 0.001 0))')
-
-################################################################################
-
-parallel:
-	(./parallel.sh | tee log.parallel);
-
-################################################################################
+decompose parallel: mesh
+	$(PYTHON) "$(RUN_TOOLS)/partition_case.py" --case "$(CURDIR)" $(PARTITION_ARGS)
 
 run:
-	(mpirun -np 4 openFuelCell -parallel -fileHandler collated | tee log.run);
-
-################################################################################
-
-plot:
-	(gnuplot ResidualPlot)
-
-################################################################################
+	nprocs=$$(foamDictionary system/decomposeParDict -entry numberOfSubdomains -value); \
+	mpirun -np "$$nprocs" $(SOLVER) -parallel -fileHandler uncollated $(SOLVER_ARGS) | tee log.run
 
 srun:
-	(openFuelCell | tee log.run);
+	$(SOLVER) $(SOLVER_ARGS) | tee log.run
 
-################################################################################
+plot:
+	gnuplot ResidualPlot
 
 reconstruct:
-	(reconstructParMesh);
-	(reconstructParMesh -region air 					-constant -fileHandler collated);
-	(reconstructParMesh -region fuel 					-constant -fileHandler collated);
-	(reconstructParMesh -region electrolyte 	-constant -fileHandler collated);
-	(reconstructParMesh -region interconnect 	-constant -fileHandler collated);
-	(reconstructParMesh -region phiEA 				-constant -fileHandler collated);
-	(reconstructParMesh -region phiEC 				-constant -fileHandler collated);
-	(reconstructParMesh -region phiI				 	-constant -fileHandler collated);
-	(reconstructPar -fileHandler collated);
-	(reconstructPar -region air -fileHandler collated);
-	(reconstructPar -region fuel -fileHandler collated);
-	(reconstructPar -region electrolyte -fileHandler collated);
-	(reconstructPar -region interconnect -fileHandler collated);
-	(reconstructPar -region phiEA -fileHandler collated);
-	(reconstructPar -region phiEC -fileHandler collated);
-	(reconstructPar -region phiI -fileHandler collated);
-
-################################################################################
+	# -allRegions selects named regions; process the default parent separately.
+	reconstructParMesh -constant -fileHandler uncollated
+	reconstructParMesh -allRegions -constant -fileHandler uncollated
+	reconstructPar -fileHandler uncollated
+	reconstructPar -allRegions -fileHandler uncollated
 
 view:
-	(foamToVTK -latestTime);
-	(foamToVTK -latestTime -region air);
-	(foamToVTK -latestTime -region fuel);
-	(foamToVTK -latestTime -region electrolyte);
-	(foamToVTK -latestTime -region interconnect);
-	(foamToVTK -latestTime -region phiEA);
-	(foamToVTK -latestTime -region phiEC);
-	(foamToVTK -latestTime -region phiI);
-
-################################################################################
+	foamToVTK -latestTime
+	foamToVTK -allRegions -latestTime
 
 viewAll:
-	(foamToVTK);
-	(foamToVTK -region air);
-	(foamToVTK -region fuel);
-	(foamToVTK -region electrolyte);
-	(foamToVTK -region interconnect);
-	(foamToVTK -region phiEA);
-	(foamToVTK -region phiEC);
-	(foamToVTK -region phiI);
+	foamToVTK
+	foamToVTK -allRegions
 
-################################################################################
+# Explicit cleanup only: never a dependency of preparation or solver targets.
+# Preserve initial templates, physical dictionaries and recovery backups.
+# OpenFOAM CleanFunctions uses unset optional locals: disable nounset only in
+# its subshell, retaining errexit/pipefail and strict checks in our own commands.
+clear: clean
+clean:
+	@test -d ./0.orig -a -f ./system/controlDict -a -d ./constant || \
+	  { echo 'Refusing cleanup outside a tutorial case with 0.orig' >&2; exit 1; }
+	@test -n "$${WM_PROJECT_DIR:-}" || { echo 'Load OpenFOAM before cleanup' >&2; exit 1; }; \
+	( \
+	  set +u; \
+	  . "$$WM_PROJECT_DIR/bin/tools/CleanFunctions"; \
+	  cleanCase; \
+	); \
+	shopt -s nullglob; \
+	rm -rf -- ./constant/polyMesh ./constant/*/polyMesh \
+	  ./constant/cellID ./constant/cellDecomposition ./constant/cellToRegion \
+	  ./constant/*/cellID ./constant/*/cellDecomposition ./constant/*/cellToRegion \
+	  ./0 ./salome.unv ./.mesh-prepared.json ./.partition-prepared.json

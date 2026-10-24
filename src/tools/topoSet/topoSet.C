@@ -1,25 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Application
     topoSet
@@ -45,6 +30,7 @@ using namespace Foam;
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
+//- Print the global mesh size and bounds for the selected time.
 void printMesh(const Time& runTime, const polyMesh& mesh)
 {
     Info<< "Time:" << runTime.timeName()
@@ -56,12 +42,9 @@ void printMesh(const Time& runTime, const polyMesh& mesh)
 }
 
 
+//- Remove a named zone, preserving the order of the remaining zones.
 template<class ZoneType>
-void removeZone
-(
-    ZoneMesh<ZoneType, polyMesh>& zones,
-    const word& setName
-)
+void removeZone(ZoneMesh<ZoneType, polyMesh>& zones, const word& setName)
 {
     label zoneID = zones.findZoneID(setName);
 
@@ -81,7 +64,7 @@ void removeZone
         oldToNew[zoneID] = newI;
         zones.reorder(oldToNew);
         // Remove last element
-        zones.setSize(zones.size()-1);
+        zones.setSize(zones.size() - 1);
         zones.clearAddressing();
         zones.write();
         fileHandler().flush();
@@ -89,7 +72,7 @@ void removeZone
 }
 
 
-// Physically remove a set
+//- Remove the named set file and its associated zone, if present.
 void removeSet
 (
     const polyMesh& mesh,
@@ -122,27 +105,15 @@ void removeSet
     // See if zone
     if (setType == cellZoneSet::typeName)
     {
-        removeZone
-        (
-            const_cast<cellZoneMesh&>(mesh.cellZones()),
-            setName
-        );
+        removeZone(const_cast<cellZoneMesh&>(mesh.cellZones()), setName);
     }
     else if (setType == faceZoneSet::typeName)
     {
-        removeZone
-        (
-            const_cast<faceZoneMesh&>(mesh.faceZones()),
-            setName
-        );
+        removeZone(const_cast<faceZoneMesh&>(mesh.faceZones()), setName);
     }
     else if (setType == pointZoneSet::typeName)
     {
-        removeZone
-        (
-            const_cast<pointZoneMesh&>(mesh.pointZones()),
-            setName
-        );
+        removeZone(const_cast<pointZoneMesh&>(mesh.pointZones()), setName);
     }
 }
 
@@ -151,68 +122,64 @@ polyMesh::readUpdateState meshReadUpdate(polyMesh& mesh)
 {
     polyMesh::readUpdateState stat = mesh.readUpdate();
 
-    switch(stat)
+    switch (stat)
     {
-        case polyMesh::UNCHANGED:
-        {
-            Info<< "    mesh not changed." << endl;
-            break;
-        }
-        case polyMesh::POINTS_MOVED:
-        {
-            Info<< "    points moved; topology unchanged." << endl;
-            break;
-        }
-        case polyMesh::TOPO_CHANGE:
-        {
-            Info<< "    topology changed; patches unchanged." << nl
-                << "    ";
-            printMesh(mesh.time(), mesh);
-            break;
-        }
-        case polyMesh::TOPO_PATCH_CHANGE:
-        {
-            Info<< "    topology changed and patches changed." << nl
-                << "    ";
-            printMesh(mesh.time(), mesh);
+    case polyMesh::UNCHANGED:
+    {
+        Info<< "    mesh not changed." << endl;
+        break;
+    }
+    case polyMesh::POINTS_MOVED:
+    {
+        Info<< "    points moved; topology unchanged." << endl;
+        break;
+    }
+    case polyMesh::TOPO_CHANGE:
+    {
+        Info<< "    topology changed; patches unchanged." << nl << "    ";
+        printMesh(mesh.time(), mesh);
+        break;
+    }
+    case polyMesh::TOPO_PATCH_CHANGE:
+    {
+        Info<< "    topology changed and patches changed." << nl << "    ";
+        printMesh(mesh.time(), mesh);
 
-            break;
-        }
-        default:
-        {
-            FatalErrorInFunction
-                << "Illegal mesh update state "
-                << stat  << abort(FatalError);
-            break;
-        }
+        break;
+    }
+    default:
+    {
+        FatalErrorInFunction << "Illegal mesh update state " << stat
+            << abort(FatalError);
+        break;
+    }
     }
     return stat;
 }
 
 
-
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
     timeSelector::addOptions(true, false);
-    #include "addDictOption.H"
-    #include "addRegionOption.H"
+#include "addDictOption.H"
+#include "addRegionOption.H"
     argList::addBoolOption
     (
         "noSync",
         "do not synchronise selection across coupled patches"
     );
 
-    #include "setRootCase.H"
-    #include "createTime.H"
+#include "setRootCase.H"
+#include "createTime.H"
 
     instantList timeDirs = timeSelector::selectIfPresent(runTime, args);
 
-    #include "createNamedPolyMesh.H"
+#include "createNamedPolyMesh.H"
 
     const bool noSync = args.found("noSync");
 
     const word dictName("topoSetDict");
-    #include "setSystemMeshDictionaryIO.H"
+#include "setSystemMeshDictionaryIO.H"
 
     Info<< "Reading " << dictName << "\n" << endl;
 
@@ -238,11 +205,8 @@ int main(int argc, char *argv[])
             const word actionName(dict.lookup("action"));
             const word setType(dict.lookup("type"));
 
-
-            topoSetSource::setAction action = topoSetSource::toAction
-            (
-                actionName
-            );
+            topoSetSource::setAction action
+                = topoSetSource::toAction(actionName);
 
             autoPtr<topoSet> currentSet;
             if
@@ -252,8 +216,8 @@ int main(int argc, char *argv[])
             )
             {
                 currentSet = topoSet::New(setType, mesh, setName, 10000);
-                Info<< "Created " << currentSet().type() << " "
-                    << setName << endl;
+                Info<< "Created " << currentSet().type() << " " << setName
+                    << endl;
             }
             else if (action == topoSetSource::REMOVE)
             {
@@ -261,114 +225,110 @@ int main(int argc, char *argv[])
             }
             else
             {
-                currentSet = topoSet::New
-                (
-                    setType,
-                    mesh,
-                    setName,
-                    IOobject::MUST_READ
-                );
-                Info<< "Read set " << currentSet().type() << " "
-                    << setName << " with size "
+                currentSet
+                    = topoSet::New(setType, mesh, setName, IOobject::MUST_READ);
+                Info<< "Read set " << currentSet().type() << " " << setName
+                    << " with size "
                     << returnReduce(currentSet().size(), sumOp<label>())
                     << endl;
             }
-
-
 
             // Handle special actions (clear, invert) locally, rest through
             // sources.
             switch (action)
             {
-                case topoSetSource::NEW:
-                case topoSetSource::ADD:
-                case topoSetSource::DELETE:
+            case topoSetSource::NEW:
+            case topoSetSource::ADD:
+            case topoSetSource::DELETE:
+            {
+                const word sourceType(dict.get<word>("source"));
+
+                Info<< "    Applying source " << sourceType << endl;
+                autoPtr<topoSetSource> source = topoSetSource::New
+                (
+                    sourceType,
+                    mesh,
+                    dict.optionalSubDict("sourceInfo")
+                );
+
+                source().applyToSet(action, currentSet());
+                // Synchronize for coupled patches.
+                if (!noSync)
                 {
-                    const word sourceType(dict.get<word>("source"));
-
-                    Info<< "    Applying source " << sourceType << endl;
-                    autoPtr<topoSetSource> source = topoSetSource::New
-                    (
-                        sourceType,
-                        mesh,
-                        dict.optionalSubDict("sourceInfo")
-                    );
-
-                    source().applyToSet(action, currentSet());
-                    // Synchronize for coupled patches.
-                    if (!noSync) currentSet().sync(mesh);
-                    currentSet().write();
-                    fileHandler().flush();
+                    currentSet().sync(mesh);
                 }
-                break;
+                currentSet().write();
+                fileHandler().flush();
+            }
+            break;
 
-                case topoSetSource::SUBSET:
+            case topoSetSource::SUBSET:
+            {
+                const word sourceType(dict.get<word>("source"));
+
+                Info<< "    Applying source " << sourceType << endl;
+                autoPtr<topoSetSource> source = topoSetSource::New
+                (
+                    sourceType,
+                    mesh,
+                    dict.optionalSubDict("sourceInfo")
+                );
+
+                // Backup current set.
+                autoPtr<topoSet> oldSet
+                (
+                    topoSet::New
+                    (
+                        setType,
+                        mesh,
+                        currentSet().name() + "_old2",
+                        currentSet()
+                    )
+                );
+
+                currentSet().clear();
+                source().applyToSet(topoSetSource::NEW, currentSet());
+
+                // Combine new value of currentSet with old one.
+                currentSet().subset(oldSet());
+                // Synchronize for coupled patches.
+                if (!noSync)
                 {
-                    const word sourceType(dict.get<word>("source"));
-
-                    Info<< "    Applying source " << sourceType << endl;
-                    autoPtr<topoSetSource> source = topoSetSource::New
-                    (
-                        sourceType,
-                        mesh,
-                        dict.optionalSubDict("sourceInfo")
-                    );
-
-                    // Backup current set.
-                    autoPtr<topoSet> oldSet
-                    (
-                        topoSet::New
-                        (
-                            setType,
-                            mesh,
-                            currentSet().name() + "_old2",
-                            currentSet()
-                        )
-                    );
-
-                    currentSet().clear();
-                    source().applyToSet(topoSetSource::NEW, currentSet());
-
-                    // Combine new value of currentSet with old one.
-                    currentSet().subset(oldSet());
-                    // Synchronize for coupled patches.
-                    if (!noSync) currentSet().sync(mesh);
-                    currentSet().write();
-                    fileHandler().flush();
+                    currentSet().sync(mesh);
                 }
+                currentSet().write();
+                fileHandler().flush();
+            }
+            break;
+
+            case topoSetSource::CLEAR:
+                Info<< "    Clearing " << currentSet().type() << endl;
+                currentSet().clear();
+                currentSet().write();
+                fileHandler().flush();
                 break;
 
-                case topoSetSource::CLEAR:
-                    Info<< "    Clearing " << currentSet().type() << endl;
-                    currentSet().clear();
-                    currentSet().write();
-                    fileHandler().flush();
+            case topoSetSource::INVERT:
+                Info<< "    Inverting " << currentSet().type() << endl;
+                currentSet().invert(currentSet().maxSize(mesh));
+                currentSet().write();
+                fileHandler().flush();
                 break;
 
-                case topoSetSource::INVERT:
-                    Info<< "    Inverting " << currentSet().type() << endl;
-                    currentSet().invert(currentSet().maxSize(mesh));
-                    currentSet().write();
-                    fileHandler().flush();
+            case topoSetSource::REMOVE:
+                Info<< "    Removing set" << endl;
+                removeSet(mesh, setType, setName);
                 break;
 
-                case topoSetSource::REMOVE:
-                    Info<< "    Removing set" << endl;
-                    removeSet(mesh, setType, setName);
-                break;
-
-
-                default:
-                    WarningInFunction
-                        << "Unhandled action " << action << endl;
+            default:
+                WarningInFunction << "Unhandled action " << action << endl;
                 break;
             }
 
             if (currentSet.valid())
             {
                 Info<< "    " << currentSet().type() << " "
-                    << currentSet().name()
-                    << " now size "
+                    << currentSet().name() << " now size "
                     << returnReduce(currentSet().size(), sumOp<label>())
                     << endl;
             }

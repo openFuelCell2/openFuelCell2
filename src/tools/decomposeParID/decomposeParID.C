@@ -1,25 +1,10 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     |
-    \\  /    A nd           | Copyright held by the original author
-     \\/     M anipulation  |
--------------------------------------------------------------------------------
-License
-    This file is part of OpenFOAM.
-
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
-    for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Copyright (C) 2020 OpenCFD Ltd.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    Modified from OpenFOAM sources by Forschungszentrum Jülich GmbH.
+    SPDX-License-Identifier: GPL-3.0-or-later
 
 Application
     decomposePar IDs
@@ -27,7 +12,12 @@ Application
 Description
     Generate the cellIDs for mesh decomposition (manual) in parallel simulations.
 
-       1     2          .....         nx-1    nx  
+    With -allRegions -fromParent, read the native main-mesh cellDecomposition
+    written by decomposePar -cellDist and map it to every region through
+    cellRegionAddressing. Sub-meshes inherit processor assignments exactly.
+    The legacy coordinate-based XY mode remains available without -fromParent.
+
+       1     2          .....         nx-1    nx
     -----------------------------------------------
     '     '     '       .....       '       '     ' 1
     '---------------------------------------------'
@@ -40,14 +30,14 @@ Description
     '     '     '       .....       '       '     ' ny
     '---------------------------------------------'
 
-    Data communicate between different overlapped regions. Decomposition has to make sure
-    these overlapped zones are accessible to each other. Manual decomposition is a solution.
-    The domain (above) can be decomposed into nx*ny small domains.
+    Corresponding cells on overlapping meshes must remain on the same MPI
+    rank. The coordinate-based mode divides the domain into nx*ny blocks;
+    the inherited mode supports the main mesh's native partitioning method.
 
-    However, the manual decomposition can limit the parallel performance if the mesh is not uniform.
-    Even if the main domain is uniform, the sub-regions can be non-uniform.
-
-    If you have a better approach, feel free to suggest. We appreciate your feedback.
+Usage
+    First run decomposePar -cellDist on the main mesh. Then run
+    decomposeParID -allRegions -fromParent to write consistent cellID lists.
+    Each sub-mesh requires constant/<region>/polyMesh/cellRegionAddressing.
 
 SourceFiles
     decomposeParID.C
@@ -59,14 +49,25 @@ SourceFiles
 #include "volFields.H"
 #include "regionProperties.H"
 #include "mathematicalConstants.H"
+#include "boundBox.H"
 
 using namespace Foam;
 using namespace Foam::constant::mathematical;
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
+    argList::addBoolOption
+    (
+        "allRegions",
+        "Partition the parent mesh once and map IDs to all declared regions"
+    );
+    argList::addBoolOption
+    (
+        "fromParent",
+        "With -allRegions, inherit cellDecomposition written by decomposePar -cellDist"
+    );
     argList::addOption
     (
         "coordinate",
@@ -75,39 +76,65 @@ int main(int argc, char *argv[])
         "- eg, '( (-1 -1 0) (1 1 0) )'"
     );
 
-    #include "addRegionOption.H"
-    #include "setRootCase.H"
-    #include "createTime.H"
+#include "addRegionOption.H"
+#include "setRootCase.H"
+#include "createTime.H"
 
-    IOdictionary cellProperties
-    (
-        IOobject
+    const bool fromParent = args.found("fromParent");
+    if (fromParent && (!args.found("allRegions") || args.found("coordinate")))
+    {
+        FatalErrorInFunction
+            << "-fromParent requires -allRegions and cannot use -coordinate"
+            << exit(FatalError);
+    }
+
+    label nx = 1, ny = 1;
+    if (!fromParent)
+    {
+        IOdictionary cellProperties
         (
-            "cellProperties",
-            runTime.constant(),
-            runTime,
-            IOobject::MUST_READ,
-            IOobject::NO_WRITE
-        )
-    );
+            IOobject
+            (
+                "cellProperties",
+                runTime.constant(),
+                runTime,
+                IOobject::MUST_READ,
+                IOobject::NO_WRITE
+            )
+        );
+        nx = cellProperties.get<label>("nx");
+        ny = cellProperties.get<label>("ny");
+    }
 
-    label nx(cellProperties.get<label>("nx"));
-    label ny(cellProperties.get<label>("ny"));
+    if (nx < 1 || ny < 1)
+    {
+        FatalErrorInFunction << "nx and ny must be positive"
+            << exit(FatalError);
+    }
 
-    // Get all region names
+    // Processor assignments on the main mesh, reused without repartitioning.
+    labelList parentIDs;
+
+    // Visit the main mesh before its sub-meshes so its IDs are available.
     wordList regionNames;
     if (args.found("allRegions"))
     {
-        regionNames = regionProperties(runTime).names();
+        const wordList children(regionProperties(runTime).names());
+        regionNames.setSize(children.size() + 1);
+        regionNames[0] = fvMesh::defaultRegion;
+        forAll(children, i)
+        {
+            regionNames[i + 1] = children[i];
+        }
 
-        Info<< "Decomposing all regions in regionProperties" << nl
-            << "    " << flatOutput(regionNames) << nl << endl;
+        Info<< "Decomposing all regions in regionProperties" << nl << "    "
+            << flatOutput(regionNames) << nl << endl;
     }
     else
     {
         regionNames.resize(1);
-        regionNames.first() =
-            args.getOrDefault<word>("region", fvMesh::defaultRegion);
+        regionNames.first()
+            = args.getOrDefault<word>("region", fvMesh::defaultRegion);
     }
 
     forAll(regionNames, regioni)
@@ -141,20 +168,103 @@ int main(int argc, char *argv[])
 
         const bool doDecomposeBlock = args.found("coordinate");
 
-        // this is not actually stringent enough:
-        if (!doDecomposeBlock)
+        if (args.found("allRegions") && regioni > 0)
         {
-            FatalErrorInFunction
-                << "No options supplied, please indicate decompose "
-                << "block coordinates. "
-                << exit(FatalError);
+            // Direct sub-mesh-to-main cell indices, not processor addressing.
+            const labelIOList addressing
+            (
+                IOobject
+                (
+                    "cellRegionAddressing",
+                    mesh.facesInstance(),
+                    polyMesh::meshSubDir,
+                    mesh,
+                    IOobject::MUST_READ,
+                    IOobject::NO_WRITE
+                )
+            );
+            if (addressing.size() != mesh.nCells())
+            {
+                FatalErrorInFunction << "Invalid addressing size for "
+                    << regionName << exit(FatalError);
+            }
+            forAll(meshCellID, cellI)
+            {
+                const label parentCell = addressing[cellI];
+                if (parentCell < 0 || parentCell >= parentIDs.size())
+                {
+                    FatalErrorInFunction << "Invalid parent cell " << parentCell
+                        << " in " << regionName
+                        << exit(FatalError);
+                }
+                meshCellID[cellI] = parentIDs[parentCell];
+            }
+            meshCellID.write();
+            Info<< "Mapped parent processor IDs to " << regionName << nl;
+            continue;
         }
 
-        Pair<vector> c1c2
-        (
-            args.lookup("coordinate")()
-        );
+        if (fromParent)
+        {
+            const labelIOList decomposition
+            (
+                IOobject
+                (
+                    "cellDecomposition",
+                    mesh.facesInstance(),
+                    mesh,
+                    IOobject::MUST_READ,
+                    IOobject::NO_WRITE
+                )
+            );
+            const IOdictionary decompositionDict
+            (
+                IOobject
+                (
+                    "decomposeParDict",
+                    runTime.system(),
+                    runTime,
+                    IOobject::MUST_READ,
+                    IOobject::NO_WRITE
+                )
+            );
+            const label nDomains
+                = decompositionDict.get<label>("numberOfSubdomains");
+            if (decomposition.size() != mesh.nCells())
+            {
+                FatalErrorInFunction
+                    << "Parent decomposition size does not match mesh"
+                    << exit(FatalError);
+            }
+            forAll(decomposition, cellI)
+            {
+                if
+                (
+                    decomposition[cellI] < 0
+                 || decomposition[cellI] >= nDomains
+                )
+                {
+                    FatalErrorInFunction
+                        << "Invalid processor ID at parent cell " << cellI
+                        << exit(FatalError);
+                }
+                meshCellID[cellI] = decomposition[cellI];
+            }
+            parentIDs = meshCellID;
+            meshCellID.write();
+            Info<< "Inherited native parent decomposition for " << nDomains
+                << " processors" << nl;
+            continue;
+        }
 
+        // Bounds for the optional coordinate-based XY partition.
+        Pair<vector> c1c2(mesh.bounds().min(), mesh.bounds().max());
+        if (doDecomposeBlock)
+        {
+            c1c2 = Pair<vector>(args.lookup("coordinate")());
+        }
+
+        // Zero-based processor-block indices in each partitioned direction.
         label NpX(0), NpY(0);
 
         scalar lengthX = mag(c1c2[0][0] - c1c2[1][0]);
@@ -163,13 +273,19 @@ int main(int argc, char *argv[])
         scalar smallX = min(c1c2[0][0], c1c2[1][0]);
         scalar smallY = min(c1c2[0][1], c1c2[1][1]);
 
+        if ((nx > 1 && lengthX <= SMALL) || (ny > 1 && lengthY <= SMALL))
+        {
+            FatalErrorInFunction << "Cannot partition a zero-width direction"
+                << exit(FatalError);
+        }
+
         forAll(meshCellID, cellI)
         {
             scalar cx = mesh.C()[cellI].component(0);
             scalar cy = mesh.C()[cellI].component(1);
 
-            NpX = label((cx - smallX)/lengthX*nx);
-            NpY = label((cy - smallY)/lengthY*ny);
+            NpX = nx == 1 ? 0 : label((cx - smallX)/lengthX*nx);
+            NpY = ny == 1 ? 0 : label((cy - smallY)/lengthY*ny);
 
             NpX = min(NpX, nx - 1);
             NpY = min(NpY, ny - 1);
@@ -183,8 +299,13 @@ int main(int argc, char *argv[])
         // Set the precision of the points data to 10
         IOstream::defaultPrecision(max(10u, IOstream::defaultPrecision()));
 
-        Info<< "Writing cellID into directory " << meshCellID.path() << nl << endl;
+        Info<< "Writing cellID into directory " << meshCellID.path() << nl
+            << endl;
         meshCellID.write();
+        if (args.found("allRegions") && regioni == 0)
+        {
+            parentIDs = meshCellID;
+        }
     }
 
     Info<< "End\n" << endl;

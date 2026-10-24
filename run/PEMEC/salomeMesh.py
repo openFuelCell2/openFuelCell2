@@ -1,4 +1,16 @@
 #!/usr/bin/env python
+# -*- coding: utf-8 -*-
+# openFuelCell2
+# Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+# Derived from openFuelCell.
+# Based on OpenFOAM.
+# Copyright (C) 2026 Forschungszentrum Jülich GmbH
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# SALOME workflow: layered geometry, boundary/volume groups, hexahedral meshing and UNV export.
+# Run in SALOME: salome -t salomeMesh.py, normally invoked by make salomeMesh.
+# Export ./salome.unv for ideasUnvToFoam import and region splitting by the shared preparation tool.
+# Dimensions, segment counts and group names are explicit; check UnionIDs/GetSubShape IDs after topology changes.
 
 ###
 ### This file is generated automatically by SALOME v9.7.0 with dump python functionality
@@ -7,6 +19,7 @@
 import sys
 import salome
 
+# Initialize the SALOME session and Study; NoteBook supports interactive parameter management.
 salome.salome_init()
 import salome_notebook
 notebook = salome_notebook.NoteBook()
@@ -22,6 +35,8 @@ import math
 import SALOMEDS
 
 
+# Build the layered cross-section at x=0, then extrude along y and x.
+# Lengths are in metres; the z coordinates of Vertex_1...Vertex_12 define layer interfaces.
 geompy = geomBuilder.New()
 
 O = geompy.MakeVertex(0, 0, 0)
@@ -52,6 +67,7 @@ Line_9 = geompy.MakeLineTwoPnt(Vertex_9, Vertex_10)
 Line_10 = geompy.MakeLineTwoPnt(Vertex_10, Vertex_11)
 Line_11 = geompy.MakeLineTwoPnt(Vertex_11, Vertex_12)
 Partition_1 = geompy.MakePartition([Line_1, Line_2, Line_3, Line_4, Line_5, Line_6, Line_7, Line_8, Line_9, Line_10, Line_11], [], [], [], geompy.ShapeType["EDGE"], 0, [], 0)
+# Extrude the combined layer edges along y to a 0.002 m cross-section; auxiliary lines divide channels and ribs.
 Extrusion_1 = geompy.MakePrismDXDYDZ(Partition_1, 0, 0.002, 0)
 Vertex_13 = geompy.MakeVertexWithRef(Vertex_1, 0, 0.0005, 0)
 Vertex_14 = geompy.MakeVertexWithRef(Vertex_1, 0, 0.0015, 0)
@@ -63,9 +79,12 @@ Line_13 = geompy.MakeLineTwoPnt(Vertex_14, Vertex_16)
 Partition_2 = geompy.MakePartition([Extrusion_1, Line_12, Line_13], [], [], [], geompy.ShapeType["FACE"], 0, [], 0)
 
 # Geometry starts here
+# Extrude the final cross-section 0.04 m along x to form the complete parent geometry, Geo.
 Geo = geompy.MakePrismDXDYDZ(Partition_2, 0.04, 0, 0)
 
 # boundaries
+# FACE groups name collectors, inlets/outlets and layer sidewalls for imported boundary conditions.
+# CreateGroup creates an empty group; UnionIDs adds the specified geometric faces.
 interconnect0 = geompy.CreateGroup(Geo, geompy.ShapeType["FACE"])
 geompy.UnionIDs(interconnect0, [632, 615, 649])
 interconnect1 = geompy.CreateGroup(Geo, geompy.ShapeType["FACE"])
@@ -88,6 +107,9 @@ electrolyteSides = geompy.CreateGroup(Geo, geompy.ShapeType["FACE"])
 geompy.UnionIDs(electrolyteSides, [355, 372, 338, 318, 366, 370, 353, 336])
 
 # zones
+# SOLID groups identify material layers and channels for imported cellZones and region splitting.
+# achannel/cchannel are channels, anode/cathode electrodes, and acl/ccl catalyst layers.
+# ampl/cmpl are microporous layers, electrolyte the electrolyte, and interconnect the collector solid.
 interconnect = geompy.CreateGroup(Geo, geompy.ShapeType["SOLID"])
 geompy.UnionIDs(interconnect, [630, 548, 36, 2, 647, 60, 606, 84, 125, 589])
 cchannel = geompy.CreateGroup(Geo, geompy.ShapeType["SOLID"])
@@ -110,6 +132,8 @@ ampl = geompy.CreateGroup(Geo, geompy.ShapeType["SOLID"])
 geompy.UnionIDs(ampl, [224, 241, 200])
 
 # edges
+# EDGE groups select representative edges for NumberOfSegments; geometry determines their directions.
+# Refine using SMESH segment counts below; keep material and boundary group names consistent with dictionaries.
 v1 = geompy.CreateGroup(Geo, geompy.ShapeType["EDGE"])
 geompy.UnionIDs(v1, [31])
 v2 = geompy.CreateGroup(Geo, geompy.ShapeType["EDGE"])
@@ -130,6 +154,7 @@ h6 = geompy.CreateGroup(Geo, geompy.ShapeType["EDGE"])
 geompy.UnionIDs(h6, [324])
 l1 = geompy.CreateGroup(Geo, geompy.ShapeType["EDGE"])
 geompy.UnionIDs(l1, [6])
+# Publish geometry and groups in the Study for inspection in the SALOME GUI.
 geompy.addToStudy( O, 'O' )
 geompy.addToStudy( OX, 'OX' )
 geompy.addToStudy( OY, 'OY' )
@@ -177,6 +202,8 @@ smesh = smeshBuilder.New()
 #smesh.SetEnablePublish( False ) # Set to False to avoid publish in study if not needed or in some particular situations:
                                  # multiples meshes built in parallel, complex and numerous mesh edition (performance)
 
+# Create the mesh and convert geometry groups into FACE/VOLUME mesh groups with the same names.
+# The reused variables below now refer to mesh groups, preserving boundary and volume names in UNV.
 geo = smesh.Mesh(Geo)
 Regular_1D = geo.Segment()
 interconnect0 = geo.GroupOnGeom(interconnect0,'interconnect0',SMESH.FACE)
@@ -201,6 +228,8 @@ acl = geo.GroupOnGeom(acl,'acl',SMESH.VOLUME)
 ampl = geo.GroupOnGeom(ampl,'ampl',SMESH.VOLUME)
 
 #geo.GetMesh().RemoveSubMesh( smeshObj_1 ) ### smeshObj_1 has not been yet created
+# Use structured quadrilateral surface meshes and hexahedral volume meshes.
+# Local Segment algorithms set representative-edge counts, which may differ between cases.
 Quadrangle_2D = geo.Quadrangle(algo=smeshBuilder.QUADRANGLE)
 geo_3D = geo.Hexahedron(algo=smeshBuilder.Hexa)
 Regular_1D_2 = geo.Segment(geom=v1)
@@ -224,6 +253,8 @@ h6_2 = Regular_1D_10.NumberOfSegments(10)
 Regular_1D_11 = geo.Segment(geom=l1)
 l1_2 = Regular_1D_11.NumberOfSegments(40)
 
+# Propagate node distributions through connected geometry to coordinate adjacent surface/volume meshes.
+# status stores AddHypothesis results; this script does not check each returned status.
 Propagation_of_Node = Regular_1D_2.PropagationOfDistribution()
 
 #status = geo.AddHypothesis(Propagation_of_Node,v1)
@@ -237,14 +268,18 @@ status = geo.AddHypothesis(Propagation_of_Node,h5)
 status = geo.AddHypothesis(Propagation_of_Node,h6)
 status = geo.AddHypothesis(Propagation_of_Node,l1)
 
+# Compute the mesh; isDone stores success, but this script does not use it to prevent export.
 isDone = geo.Compute()
 
+# Export salome.unv with mesh groups for OpenFOAM.
+# The existing exception handler only prints an error message; preserve this behaviour.
 try:
   geo.ExportUNV( r'./salome.unv' )
   pass
 except:
   print('ExportUNV() failed. Invalid file name?')
 
+# Obtain SubMesh handles from local algorithms for local mesh inspection.
 v1_3 = Regular_1D_2.GetSubMesh()
 v2_3 = Regular_1D_3.GetSubMesh()
 v3_3 = Regular_1D_4.GetSubMesh()
@@ -257,5 +292,6 @@ h6_3 = Regular_1D_10.GetSubMesh()
 l1_3 = Regular_1D_11.GetSubMesh()
 
 
+# Refresh the object browser only in desktop sessions; batch runs do not need GUI updates.
 if salome.sg.hasDesktop():
   salome.sg.updateObjBrowser()
