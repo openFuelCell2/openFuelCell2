@@ -1,16 +1,16 @@
 #!/bin/sh
-cd ${0%/*} || exit 1    # Run from this directory
+cd "${0%/*}" || exit 1    # Run from this directory
 
 # Parse arguments for library compilation
-. $WM_PROJECT_DIR/wmake/scripts/AllwmakeParseArguments
+. "${WM_PROJECT_DIR:?}/wmake/scripts/AllwmakeParseArguments"
 
-wmakeLnInclude fuelCellSystems
+wmakeLnInclude fuelCellSystems || exit $?
 
-wmake $targetType regionCourantNo
-wmake $targetType interfacialModels
-wmake $targetType interfacialCompositionModels
-wmake $targetType derivedFvPatchFields
-wmake $targetType multiPhaseCompressibleTurbulenceModels
-wmake $targetType fuelCellSystems
+wmake $targetType regionCourantNo || exit $?
+wmake $targetType interfacialModels || exit $?
+wmake $targetType interfacialCompositionModels || exit $?
+wmake $targetType derivedFvPatchFields || exit $?
+wmake $targetType multiPhaseCompressibleTurbulenceModels || exit $?
+wmake $targetType fuelCellSystems || exit $?
 
 #------------------------------------------------------------------------------
