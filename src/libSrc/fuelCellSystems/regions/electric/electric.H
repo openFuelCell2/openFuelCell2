@@ -60,7 +60,7 @@ private:
         //- Main thermal mesh used by the sub-mesh mapping.
         const fvMesh& mesh_;
 
-        //- Current density (A/m2)
+        //- Current density reconstructed from discrete face currents [A/m2].
         volVectorField i_;
 
         //- Potential (V)

@@ -159,6 +159,8 @@ Foam::regionTypes::electric::electric
     voltage_(nullptr),
     maxPhiStep_(0.2)
 {
+    setFluxRequired(phi_.name());
+
     const IOdictionary parent
     (
         IOobject
@@ -278,6 +280,9 @@ void Foam::regionTypes::electric::solveReactionCurrents()
     {
         return;
     }
+
+    setFluxRequired("phiBoundaryResponse");
+    setFluxRequired("phiReactionResponse");
 
     if (reactionCurrents_.empty())
     {
@@ -417,7 +422,7 @@ void Foam::regionTypes::electric::solveReactionCurrents()
         responseEqn.solve(this->solver(phi_.name()));
 
         reactionCurrents_[r]
-            = -sigmaField_*fvc::grad(response - boundaryResponse);
+            = fvc::reconstruct(responseEqn.flux() - boundaryEqn.flux());
         reactionCurrents_[r].correctBoundaryConditions();
         unassignedCurrent_() -= reactionCurrents_[r];
     }
@@ -534,7 +539,12 @@ void Foam::regionTypes::electric::solve()
         }
     }
 
-    i_ = -sigmaField_*fvc::grad(phi_);
+    // Use the same face conductivity and corrections as the potential equation.
+    fvScalarMatrix currentEqn
+    (
+        -fvm::laplacian(sigmaField_, phi_, "laplacian(sigma,phi)")
+    );
+    i_ = fvc::reconstruct(currentEqn.flux());
     i_.correctBoundaryConditions();
 
     if (dissolved_.valid())
