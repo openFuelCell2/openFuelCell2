@@ -89,10 +89,10 @@ The active `system/controlDict` supplies:
 | --- | --- |
 | `startFrom` | `startTime` |
 | `startTime` | `0` |
-| `endTime` | `1e4` |
+| `endTime` | `240` |
 | `deltaT` | `1` |
-| `writeControl` | `runTime` |
-| `writeInterval` | `1e3` |
+| `writeControl` | `timeStep` |
+| `writeInterval` | `120` |
 
 With `writeControl runTime`, `writeInterval` is a time-label interval; with
 `writeControl timeStep`, it is a step count. These controls do not establish

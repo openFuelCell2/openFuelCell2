@@ -16,7 +16,7 @@ Transport parameters are illustrative.
 | Air feed | `0.orig/air/U`: O2 utilization 0.25, electron number 4 |
 | Collector | Main `constant/regionProperties`: `phiEC`, +8000 A/m2, maximum voltage step 0.2 V |
 | Transport | General DGM in fuel `anode/mpl/acl` and air `cathode/mpl/ccl`; channels retain binaryFSG |
-| Run controls | Ten steps, deltaT = 0.001, three electric coupling iterations, every step written |
+| Run controls | 240 steps, deltaT = 0.001, twelve electric coupling iterations, output every 120 steps |
 | Parallel layout | Two ranks, main `simple` decomposition `(2 1 1)`, inherited sub-mesh IDs |
 
 Native mass-fraction species files are absent from `0.orig`. Solver startup
@@ -136,13 +136,13 @@ The active `system/controlDict` supplies:
 | --- | --- |
 | `startFrom` | `startTime` |
 | `startTime` | `0` |
-| `endTime` | `0.01` |
+| `endTime` | `0.24` |
 | `deltaT` | `0.001` |
 | `writeControl` | `timeStep` |
-| `writeInterval` | `1` |
+| `writeInterval` | `120` |
 
 The top-level `nCouplingIter` in the main `system/fvSolution` is
-`3`. It sets the electric coupling iterations per step (default 3, minimum 1)
+`12`. It sets the electric coupling iterations per step (default 3, minimum 1)
 and is read once at startup.
 
 With `writeControl runTime`, `writeInterval` is a time-label interval; with

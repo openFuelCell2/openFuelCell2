@@ -109,8 +109,7 @@ region remains single-phase with its existing time schemes. Local time steps
 are pseudo-time steps, not a resolved physical transient.
 
 The main temperature solver permits up to 200 linear iterations per solve
-(`system/fvSolution`, `solvers/T/maxIter`) and uses equation relaxation 0.99995
-(`relaxationFactors/T`).
+(`system/fvSolution`, `solvers/T/maxIter`) without equation relaxation.
 
 The active `system/controlDict` supplies:
 
@@ -118,13 +117,13 @@ The active `system/controlDict` supplies:
 | --- | --- |
 | `startFrom` | `startTime` |
 | `startTime` | `0` |
-| `endTime` | `0.5` |
+| `endTime` | `0.24` |
 | `deltaT` | `0.001` |
-| `writeControl` | `runTime` |
-| `writeInterval` | `0.1` |
+| `writeControl` | `timeStep` |
+| `writeInterval` | `120` |
 
 The top-level `nCouplingIter` in the main `system/fvSolution` is
-`3`. It sets the electric coupling iterations per step (default 3, minimum 1)
+`12`. It sets the electric coupling iterations per step (default 3, minimum 1)
 and is read once at startup.
 
 With `writeControl runTime`, `writeInterval` is a time-label interval; with

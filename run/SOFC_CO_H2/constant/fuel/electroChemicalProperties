@@ -51,7 +51,7 @@ electrochemicalReactions
         );
 
         j0      8.0e8;
-        relax   1.0;
+        relax   0.9;
         alpha   0.5;
         gamma   1.5;
 
@@ -93,7 +93,7 @@ electrochemicalReactions
         );
 
         j0      2.0e8;
-        relax   1.0;
+        relax   0.9;
         alpha   0.5;
         gamma   1.5;
 

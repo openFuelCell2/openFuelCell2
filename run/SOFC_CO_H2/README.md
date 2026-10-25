@@ -142,14 +142,18 @@ The active `system/controlDict` supplies:
 | --- | --- |
 | `startFrom` | `startTime` |
 | `startTime` | `0` |
-| `endTime` | `0.5` |
+| `endTime` | `0.24` |
 | `deltaT` | `0.001` |
-| `writeControl` | `runTime` |
-| `writeInterval` | `0.3` |
+| `writeControl` | `timeStep` |
+| `writeInterval` | `120` |
 
 The top-level `nCouplingIter` in the main `system/fvSolution` is
-`3`. It sets the electric coupling iterations per step (default 3, minimum 1)
+`12`. It sets the electric coupling iterations per step (default 3, minimum 1)
 and is read once at startup.
+
+Overpotential relaxation is 0.9 for hydrogen oxidation, carbon monoxide
+oxidation and the air-side reaction in `electroChemicalProperties`.
+Main temperature equation relaxation is disabled.
 
 With `writeControl runTime`, `writeInterval` is a time-label interval; with
 `writeControl timeStep`, it is a step count. These controls do not establish

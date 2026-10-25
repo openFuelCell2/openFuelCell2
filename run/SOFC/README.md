@@ -12,6 +12,9 @@ Overall:   H2 + 0.5 O2 -> H2O
 The temperature templates are 973.15 K (700 degrees C). The signed collector
 target is +8000 A/m2 at `phiEC/interconnect0`. The air velocity template supplies
 2 m/s at the inlet; species input uses native mass-fraction fields.
+The fuel inlet supplies 0.34 m/s at 973.15 K and approximately 1 bar, with
+H2 mass fraction 0.9. Its hydrogen feed supports about 0.80 A; the imposed
+0.64 A therefore corresponds to about 80% inlet hydrogen utilization.
 
 ## Porous diffusion
 
@@ -118,14 +121,27 @@ The active `system/controlDict` supplies:
 | --- | --- |
 | `startFrom` | `startTime` |
 | `startTime` | `0` |
-| `endTime` | `0.4` |
+| `endTime` | `0.24` |
 | `deltaT` | `0.001` |
-| `writeControl` | `runTime` |
-| `writeInterval` | `0.2` |
+| `writeControl` | `timeStep` |
+| `writeInterval` | `120` |
 
 The top-level `nCouplingIter` in the main `system/fvSolution` is
-`1`. It sets the electric coupling iterations per step (default 3, minimum 1)
+`12`. It sets the electric coupling iterations per step (default 3, minimum 1)
 and is read once at startup.
+
+The main temperature equation has no equation relaxation. Heat-source
+linearisation treats stabilising negative derivatives implicitly and uses
+the temperature at which the heat was evaluated. Both electrode kinetic
+dictionaries use `activationOverpotentialModel/relax 0.9` to damp their
+overpotential updates without damping solid conduction. Check actual electrode
+reaction integrals as well as the printed collector target.
+
+The collector voltage increment is limited to 0.05 V by `maxPhiStep`.
+Both gases relax pressure by 0.3 and velocity by 0.7. Air pressure uses native
+PCG/DIC with absolute tolerance 1e-10 and at most 2000 iterations; the same
+settings apply to the final pressure correction. Inspect the final residual
+before treating a completed pressure solve as converged.
 
 With `writeControl runTime`, `writeInterval` is a time-label interval; with
 `writeControl timeStep`, it is a step count. These controls do not establish

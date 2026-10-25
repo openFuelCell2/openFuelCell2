@@ -27,7 +27,7 @@ boundaryField
     fuelInlet
     {
         type            fixedValue;
-    		value		        uniform (0.236 0 0);
+        value           uniform (0.34 0 0);
     }
 
     fuelOutlet

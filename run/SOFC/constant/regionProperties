@@ -23,7 +23,7 @@ regions
 );
 
 
-// Collector control is configured on the parent mesh.
+// Collector control is configured on the main mesh.
 electricControls
 {
     phiEC
@@ -31,6 +31,7 @@ electricControls
         mode galvanostatic;
         patchName   interconnect0;
         ibar        constant 8000;
+        maxPhiStep  0.05;
     }
 }
 

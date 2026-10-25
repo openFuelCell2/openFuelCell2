@@ -83,13 +83,13 @@ The active `system/controlDict` supplies:
 | --- | --- |
 | `startFrom` | `startTime` |
 | `startTime` | `0` |
-| `endTime` | `150` |
+| `endTime` | `240` |
 | `deltaT` | `1` |
-| `writeControl` | `runTime` |
-| `writeInterval` | `50` |
+| `writeControl` | `timeStep` |
+| `writeInterval` | `120` |
 
 The top-level `nCouplingIter` in the main `system/fvSolution` is
-`3`. It sets the electric coupling iterations per step (default 3, minimum 1)
+`12`. It sets the electric coupling iterations per step (default 3, minimum 1)
 and is read once at startup.
 
 With `writeControl runTime`, `writeInterval` is a time-label interval; with

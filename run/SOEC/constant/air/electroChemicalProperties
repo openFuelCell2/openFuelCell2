@@ -69,7 +69,7 @@ activationOverpotentialModel
     );
 
     j0              1.0e9;
-    relax 1.0;
+    relax 0.9;
     alpha           0.5;
     gamma           1.5;
 
