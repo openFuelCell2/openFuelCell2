@@ -1,0 +1,83 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           volVectorField;
+    object          U;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0. 0 0); // uniform (0.566711 0 0);
+
+boundaryField
+{
+
+    airInlet
+    {
+        type            fixedValue;
+        value           uniform (0.8 0 0);
+    }
+
+    airOutlet
+    {
+        type            pressureInletOutletVelocity;
+        phi             phi.air;
+        value           $internalField;
+    }
+
+    airSides
+    {
+       type            fixedValue;
+       value           uniform (0 0 0);
+    }
+
+    airInletSides
+    {
+       type            fixedValue;
+       value           uniform (0 0 0);
+    }
+
+    airOutletSides
+    {
+       type            fixedValue;
+       value           uniform (0 0 0);
+    }
+
+    cathodeSides
+    {
+       type            fixedValue;
+       value           uniform (0 0 0);
+    }
+/*    cflSides
+    {
+       type            fixedValue;
+       value           uniform (0 0 0);
+    }
+*/
+    air_to_interconnect
+    {
+        type            fixedValue;
+        value           uniform (0 0 0);
+    }
+    air_to_electrolyte //cathode
+    {
+        type            surfacePhaseMassFluxVelocity;
+        value           uniform (0 0 0);
+    }
+
+}
+
+
+// ************************************************************************* //

@@ -53,8 +53,8 @@ int main(int argc, char* argv[])
 
     if (!LTS)
     {
-#include "multiRegionCourantNo.H"
-#include "setInitialMultiRegionDeltaT.H"
+        #include "multiRegionCourantNo.H"
+        #include "setInitialMultiRegionDeltaT.H"
     }
 
     // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -91,29 +91,7 @@ int main(int argc, char* argv[])
 
         fuelCell.mapFromCell();
 
-        for
-        (
-            label couplingIter = 0; couplingIter < nCouplingIter;
-             ++couplingIter
-        )
-        {
-            Info<< "\nElectrochemical coupling iteration " << couplingIter + 1
-                << '/' << nCouplingIter << nl << endl;
-
-            fuelCell.correct();
-
-            // Solve flow/species once, then refresh only the electric fields.
-            if (couplingIter == 0)
-            {
-                fuelCell.solve();
-            }
-            else
-            {
-                fuelCell.solveElectric();
-            }
-        }
-
-        fuelCell.finalizeReactionCurrents();
+        fuelCell.solve(nCouplingIter);
 
         fuelCell.mapToCell();
 

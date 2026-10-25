@@ -11,6 +11,7 @@
 #include "phaseSystem.H"
 #include "diameterModel.H"
 #include "fvMatrix.H"
+#include "surfacePhaseFractionFvPatchScalarField.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -203,7 +204,19 @@ void Foam::phaseModel::correctInflowOutflow(surfaceScalarField& alphaPhi) const
 
         if (!alphaPhip.coupled())
         {
-            alphaPhip = phiBf[patchi]*alphaBf[patchi];
+            if (isA<surfacePhaseFractionFvPatchScalarField>(alphaBf[patchi]))
+            {
+                alphaPhip
+                    = refCast<const surfacePhaseFractionFvPatchScalarField>
+                    (
+                        alphaBf[patchi]
+                    )
+                          .volumeFlux();
+            }
+            else
+            {
+                alphaPhip = phiBf[patchi]*alphaBf[patchi];
+            }
         }
     }
 }

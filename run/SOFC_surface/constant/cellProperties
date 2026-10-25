@@ -1,0 +1,79 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          cellProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+nx    4;
+ny    1;
+
+surfaceElectroChemistry
+{
+    cell cell1;
+    electrons 2;
+
+    // ASR [ohm m2] and j0 [A/m2] are native Function1 functions of T [K].
+    // Membrane + uniformly reacting CLs + conductor spreading: about 3e-6.
+    ASR constant 3e-6;
+
+    anode
+    {
+        region fuel;
+        patch fuel_to_electrolyte;
+        // 1e9 A/m3 times the 20-micrometre catalyst layer.
+        j0 constant 20000;
+        species
+        {
+            H2 { cRef 26.3; ksi 1; }
+        }
+        electrons 2;
+        stoichiometry
+        {
+            H2 -1;
+            H2O 1;
+        }
+    }
+
+    cathode
+    {
+        region air;
+        patch air_to_electrolyte;
+        j0 constant 20000;
+        species
+        {
+            O2 { cRef 5.4; ksi 1; }
+        }
+        electrons 2;
+        stoichiometry
+        {
+            O2 -0.5;
+        }
+    }
+
+    // Translation from anode face centres to cathode face centres [m].
+    offset (0 0 2e-5);
+
+    // Deposit the surface heat in the adjacent electrolyte cells.
+    heat
+    {
+        region electrolyte;
+        patch electrolyte_to_fuel;
+    }
+
+    voltageTolerance 1e-10;
+    currentTolerance 1e-6;
+    maxIter 80;
+}
+
+// ************************************************************************* //

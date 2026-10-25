@@ -75,7 +75,6 @@ void Foam::singlePhaseSystem::solve()
 
         correct();
 
-#include "YEqns.H"
 #include "UEqn.H"
 
         while (pimple_.correct())
@@ -89,6 +88,9 @@ void Foam::singlePhaseSystem::solve()
 #include "pEqn.H"
             }
         }
+
+        // Establish the pressure-corrected mass flux before species transport.
+#include "YEqns.H"
 
         correctKinematics();
 

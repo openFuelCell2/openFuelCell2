@@ -13,6 +13,7 @@
 #include "HashPtrTable.H"
 #include "patchToPatchInterpolation.H"
 #include "regionTypeList.H"
+#include "surfaceReactionModel.H"
 
 // * * * * * * * * * * * * * * * Private functions * * * * * * * * * * * * * //
 
@@ -179,6 +180,7 @@ Foam::fuelCellSystem::fuelCellSystem(const fvMesh& mesh)
 {
     Info<< nl << "Creating regions: " << endl;
     regions_.reset(new regionTypeList(mesh_));
+    surfaceReaction_ = surfaceReactionModel::New(mesh_);
 }
 
 
@@ -193,8 +195,11 @@ Foam::fuelCellSystem::~fuelCellSystem()
 
 void Foam::fuelCellSystem::correct()
 {
-    //- regions
     regions_->correct();
+    if (surfaceReaction_.valid())
+    {
+        surfaceReaction_->correct();
+    }
 }
 
 
@@ -206,8 +211,41 @@ void Foam::fuelCellSystem::setRDeltaT()
 
 void Foam::fuelCellSystem::solve()
 {
-    //- solve for regions
     regions_->solve();
+    if (surfaceReaction_.valid())
+    {
+        surfaceReaction_->finalize();
+    }
+}
+
+
+void Foam::fuelCellSystem::solve(const label nCouplingIter)
+{
+    if (surfaceReaction_.valid())
+    {
+        correct();
+        solve();
+        return;
+    }
+
+    for (label couplingIter = 0; couplingIter < nCouplingIter; ++couplingIter)
+    {
+        Info<< "\nElectrochemical coupling iteration " << couplingIter + 1
+            << '/' << nCouplingIter << nl << endl;
+
+        correct();
+
+        // Solve flow/species once, then refresh only the electric fields.
+        if (couplingIter == 0)
+        {
+            solve();
+        }
+        else
+        {
+            solveElectric();
+        }
+    }
+    finalizeReactionCurrents();
 }
 
 
@@ -233,6 +271,10 @@ void Foam::fuelCellSystem::mapToCell()
     Info<< "\nMap to cell \n" << endl;
 
     regions_->mapToCell(*this);
+    if (surfaceReaction_.valid())
+    {
+        surfaceReaction_->addHeat(*this);
+    }
 }
 
 

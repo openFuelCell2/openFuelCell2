@@ -1,0 +1,84 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      diffusivityModel.fuel;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+fuel
+{
+    type            binaryFSG;
+
+    binaryFSGCoeffs
+    {
+        Tname       T;
+        pName       p_rgh;
+    }
+}
+
+anode
+{
+    type              dustyGas;
+
+    dustyGasCoeffs
+    {
+        // general: coupled DGM flux; wilke: scalar mixture/Bosanquet form.
+        formulation general;
+        Tname       T;
+        pName       p;
+
+        porosity    0.7;
+        tortuosity  1.15;
+        dPore       dPore [0 1 0 0 0 0 0] 1.333333e-06;   // pore size
+
+    }
+}
+
+mpl
+{
+    type              dustyGas;
+
+    dustyGasCoeffs
+    {
+        // general: coupled DGM flux; wilke: scalar mixture/Bosanquet form.
+        formulation general;
+        Tname       T;
+        pName       p;
+
+        porosity    0.4;
+        tortuosity  1.6;
+        dPore       dPore [0 1 0 0 0 0 0] 1.333333e-06;   // pore size
+
+    }
+}
+
+acl
+{
+    type              dustyGas;
+
+    dustyGasCoeffs
+    {
+        // general: coupled DGM flux; wilke: scalar mixture/Bosanquet form.
+        formulation general;
+        Tname       T;
+        pName       p;
+
+        porosity    0.3;
+        tortuosity  1.8;
+        dPore       dPore [0 1 0 0 0 0 0] 1.333333e-06;   // pore size
+
+    }
+}
+
+// ************************************************************************* //

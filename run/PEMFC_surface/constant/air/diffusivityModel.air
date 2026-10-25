@@ -1,0 +1,75 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      diffusivityModel.air;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+air
+{
+    type            binaryFSG;
+
+    binaryFSGCoeffs
+    {
+        Tname       T.air;
+        pName       p;
+    }
+}
+
+cathode
+{
+    type              porousFSG;
+
+    porousFSGCoeffs
+    {
+        Tname       T.air;
+        pName       p;
+        alphaName   alpha.air;
+        porosity    0.7;
+        tortuosity  1.15;
+        dPore       dPore [0 1 0 0 0 0 0] 16.5e-06;   // pore size
+    }
+}
+
+mpl
+{
+    type             porousFSG;
+
+    porousFSGCoeffs
+    {
+        Tname       T.air;
+        pName       p;
+        alphaName   alpha.air;
+        porosity    0.4;
+        tortuosity  1.6;
+        dPore       dPore [0 1 0 0 0 0 0] 46e-06;   // pore size
+    }
+}
+
+ccl
+{
+    type              porousFSG;
+
+    porousFSGCoeffs
+    {
+        Tname       T.air;
+        pName       p;
+        alphaName   alpha.air;
+        porosity    0.3;
+        tortuosity  1.83;
+        dPore       dPore [0 1 0 0 0 0 0] 36e-06;   // pore size
+    }
+}
+
+// ************************************************************************* //

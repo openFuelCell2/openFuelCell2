@@ -1,0 +1,86 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          cellProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+
+nx    4;    //- Manual decomposition in x and y directions
+ny    1;
+
+surfaceElectroChemistry
+{
+    type pem;
+    cell cell1;
+
+    // Additional electrode/contact resistance; the membrane is resolved.
+    contactASR constant 1e-5;
+
+    anode
+    {
+        region fuel;
+        patch fuel_to_electrolyte;
+        // 1e8 A/m3 times the 20-micrometre catalyst layer.
+        j0 constant 2000;
+        species
+        {
+            H2 { cRef 26.3; ksi 1; }
+        }
+    }
+
+    cathode
+    {
+        region air;
+        patch air_to_electrolyte;
+        gasPhase air;
+        liquidPhase water;
+        // 120 A/m3 times the 20-micrometre catalyst layer.
+        j0 constant 0.0024;
+        species
+        {
+            O2 { cRef 5.4; ksi 1; }
+        }
+    }
+
+    offset (0 0 2e-5);
+
+    membrane
+    {
+        region electrolyte;
+        patches (electrolyte_to_fuel electrolyte_to_air);
+        rhoOnEW 1964;      // Fixed sites [mol/m3].
+        nd 0.12;           // nDrag = nd*lambda.
+        diffusionScale 1;
+
+        // Bound-water enthalpy below liquid water [J/mol].
+        sorptionHeat 0;
+
+        transfer
+        {
+            gasRate 2e-6;     // m/s.
+            liquidRate 2e-6;  // m/s.
+            liquidLambda 15.8;
+            saturation
+            {
+                type ArdenBuck;
+            }
+        }
+    }
+
+    voltageTolerance 1e-10;
+    currentTolerance 1e-6;
+    maxIter 80;
+}
+
+// ************************************************************************* //

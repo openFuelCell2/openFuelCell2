@@ -13,6 +13,7 @@ Description
     Top-level main/sub-mesh coupling and thermal-field owner. Coordinates
     regional solves, maps material coefficients and reaction heat to the
     main mesh, and distributes the main temperature to sub-meshes.
+    Owns the optional surface-reaction model and its coupling sequence.
 
 SourceFiles
     fuelCellSystem.C
@@ -34,6 +35,7 @@ namespace Foam
 {
 
 class regionTypeList;
+class surfaceReactionModel;
 
 /*---------------------------------------------------------------------------*\
                       Class fuelCellSystem Declaration
@@ -83,6 +85,9 @@ class fuelCellSystem
         //- Owned fluid, solid and electric sub-mesh models.
         autoPtr<regionTypeList> regions_;
 
+        //- Optional surface model; destroyed before the sub-meshes it uses.
+        autoPtr<surfaceReactionModel> surfaceReaction_;
+
 public:
     // Constructors
 
@@ -96,11 +101,14 @@ public:
 
     // Member Functions
 
-        //- Refresh regional models and coupled electrochemical source terms.
+        //- Refresh regions and the optional surface-reaction state.
         void correct();
 
-        //- Solve the equations owned by this model or sub-mesh.
+        //- Solve regions and finalize the optional surface boundary state.
         void solve();
+
+        //- Advance surface or volume electrochemistry and regional transport.
+        void solve(const label nCouplingIter);
 
         //- Solve only the inexpensive electric-region equations
         void solveElectric();
@@ -111,7 +119,7 @@ public:
         //- Update the reciprocal local time-step field.
         void setRDeltaT();
 
-        //- Map sub-mesh contributions onto the main mesh.
+        //- Map sub-mesh contributions and surface heat onto the main mesh.
         void mapToCell();
 
         //- Map main-mesh temperature into the sub-mesh fields.

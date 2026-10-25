@@ -1,0 +1,34 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          fvSolution;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+nCouplingIter   12;
+
+solvers
+{
+    T
+    {
+        solver           PBiCGStab;
+        preconditioner   DILU;
+        tolerance       1e-10;
+        relTol          0;
+
+        maxIter         200;
+    }
+}
+
+// ************************************************************************* //

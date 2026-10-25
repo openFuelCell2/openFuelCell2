@@ -1,0 +1,28 @@
+# openFuelCell2
+# Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+# Derived from openFuelCell.
+# Based on OpenFOAM.
+# Copyright (C) 2026 Forschungszentrum Jülich GmbH
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+set multiplot layout 2,1 title "openFuelCell2 - PEMFC surface reaction"
+set logscale y
+set ylabel 'Initial residual'
+set xlabel 'Solver sample'
+plot \
+"< awk '/Solving for p_rgh,/{print substr($8,1,length($8)-1)}' log.run" with lines title 'p_rgh', \
+"< awk '/Solving for O2.air,/{print substr($8,1,length($8)-1)}' log.run" with lines title 'O2', \
+"< awk '/Solving for H2,/{print substr($8,1,length($8)-1)}' log.run" with lines title 'H2', \
+"< awk '/Solving for lambda,/{print substr($8,1,length($8)-1)}' log.run" with lines title 'lambda', \
+"< awk '/Solving for T,/{print substr($8,1,length($8)-1)}' log.run" with lines title 'T'
+unset logscale y
+set xlabel 'Time-step index'
+set ylabel 'Current density [A/m2]'
+set y2label 'Voltage [V]'
+set y2tics
+plot \
+"< awk '/PEM surface:/{print $5,$8}' log.run" using 0:1 with lines title 'ibar', \
+"< awk '/PEM surface:/{print $5,$8}' log.run" using 0:2 axes x1y2 with lines title 'voltage'
+unset multiplot
+pause 1
+reread
