@@ -151,19 +151,6 @@ results. Edit `system/controlDict` for run controls; preparation preserves it.
 
 See [run/README.md](run/README.md) and the individual case READMEs for details.
 
-## Optional GUI
-
-The [openFuelCell2 Workbench](gui/README.md) provides a local browser interface
-for case copies, native dictionary editing, Make tasks and log monitoring.
-It requires only Python 3.8+ and a modern browser; OpenFOAM-v2606 must be loaded
-for native dictionary saves and task execution. Shipped templates are read-only.
-
-```bash
-python3 -B gui/workbench.py --open
-```
-
-The GUI is optional and does not change the solver or command-line workflow.
-
 ## Tutorial cases
 
 | Case | Application |

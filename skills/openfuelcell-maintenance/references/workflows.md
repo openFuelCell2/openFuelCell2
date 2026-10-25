@@ -65,14 +65,6 @@ a naming-portability check, not proof that OpenFOAM itself runs natively on Wind
 
 ## CLI and Make interfaces
 
-The optional browser workbench starts with `python3 -B gui/workbench.py --open`.
-It keeps shipped tutorials read-only, copies inputs into a separate workspace,
-and invokes the existing case-local Make targets. See `gui/README.md` for the
-task allowlist, dictionary-save checks, backups and termination limitations.
-Run `python3 -B -m unittest discover -s tests/gui -p 'test_*.py' -v` for its
-disposable fixtures and loopback HTTP checks; these do not run a CFD solver.
-Do not replace the native mesh or decomposition workflow inside the GUI.
-
 | Entry point | Inputs / result |
 | --- | --- |
 | `make -C run list` | Discover current case Makefiles; do not hard-code the case inventory |

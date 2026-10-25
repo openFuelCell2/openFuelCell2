@@ -9,7 +9,6 @@ generated include trees.
 | Responsibility | Source entry point |
 | --- | --- |
 | Application and coupling loop | `src/appSrc/openFuelCell.C` |
-| Optional local GUI | `gui/workbench.py`, `gui/case_io.py`, `gui/logs.py`, `gui/static/` |
 | Main thermal equation | `src/appSrc/EEqns.H` |
 | Main fields and region orchestration | `src/libSrc/fuelCellSystems/fuelCellSystem/` |
 | Region selection, ordering and mappings | `src/libSrc/fuelCellSystems/regions/region/` |

@@ -3,6 +3,8 @@
 .vscode
 .codebuddy
 docs/
+/gui/
+/tests/gui/
 linux*/
 lnInclude/
 backup/

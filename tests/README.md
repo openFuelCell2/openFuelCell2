@@ -12,7 +12,6 @@ checkout.
 | --- | --- | --- |
 | Source paths | `check_case_paths.py` | Case-insensitive paths and flattened include collisions |
 | Build drivers | `build/test_allwmake.py` | Dependency order and failure propagation using mock commands; no compilation |
-| Optional GUI | `gui/test_workbench.py` | Disposable case copies, dictionary saves, task restrictions, log parsing and loopback HTTP API; no CFD solver |
 | Source style | `style/check_sources.py`, `style/test_style.py` | Header metadata, layout audit and formatter regressions |
 | DGM kernel | `dustyGas/test_kernel.C` | OpenFOAM transport identities and binary/ternary limits |
 | Electric current | `electricCurrent/run_current.py` | Analytic series-conductor current and Joule heating across a conductivity jump |

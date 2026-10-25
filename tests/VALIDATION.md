@@ -947,6 +947,8 @@ physical validation.
 
 ## Optional browser workbench
 
+Scope: local-only workbench, outside the tracked project distribution.
+
 Date: 2026-10-24. Added the optional standard-library backend and bundled
 HTML/CSS/JavaScript interface under `gui/`. Solver sources, tutorial inputs and
 Make recipes were not modified. Workspace cases and GUI state are separate
@@ -1708,8 +1710,8 @@ run guide match these settings. This is configuration verification, not a new
 240-step CFD result; the preceding 200-step and short diagnostic results keep
 their recorded inputs and limitations.
 
-The workbench sources and tests are included in version control; its
-`.workbench/` runtime data remain ignored. GUI fixtures discover the current
+The local-only workbench and its runtime data are ignored by Git. Its
+GUI fixtures discover the current
 tutorial inventory and use an explicit copied numerical setting for edit tests,
 independent of changing tutorial defaults. All 14 GUI tests passed, including
 loopback HTTP checks, using disposable copies. The source audit checked 507
