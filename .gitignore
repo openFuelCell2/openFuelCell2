@@ -2,11 +2,12 @@
 *.dep
 .vscode
 .codebuddy
-docs
+docs/
 linux*/
 lnInclude/
 backup/
 .validation/
+.workbench/
 __pycache__/
 *.pyc
 *.sw[op]
