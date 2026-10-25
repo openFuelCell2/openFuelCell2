@@ -263,17 +263,23 @@ void Foam::regionTypes::fluid::mapFromCell(fuelCellSystem& fuelCell)
 
     phaseModel& phase = phases_->phases()[continuous];
 
+    if (phase.isothermal())
+    {
+        return;
+    }
+
     volScalarField& he = phase.thermoRef().he();
     volScalarField& p = phase.thermoRef().p();
 
-    volScalarField T0 = phase.thermoRef().T();
+    volScalarField& T = phase.thermoRef().T();
 
     forAll(phase.thermo().T(), cellI)
     {
-        T0[cellI] = fuelCell.T()[cellMapIO_[cellI]];
+        T[cellI] = fuelCell.T()[cellMapIO_[cellI]];
     }
 
-    he = phase.thermoRef().he(p, T0).ref();
+    T.correctBoundaryConditions();
+    he = phase.thermoRef().he(p, T).ref();
 
     he.correctBoundaryConditions();
 }

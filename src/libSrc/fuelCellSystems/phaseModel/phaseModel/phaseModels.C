@@ -77,7 +77,7 @@ addNamedToRunTimeSelectionTable
     pureStationaryIsothermalPhaseModel
 );
 
-typedef AnisothermalPhaseModel<MultiComponentPhaseModel<InertPhaseModel<
+typedef MultiComponentPhaseModel<AnisothermalPhaseModel<InertPhaseModel<
     MovingPhaseModel<ThermoPhaseModel<phaseModel, rhoReactionThermo>>>>>
     multiComponentPhaseModel;
 
@@ -89,9 +89,11 @@ addNamedToRunTimeSelectionTable
     multiComponentPhaseModel
 );
 
-typedef AnisothermalPhaseModel<MultiComponentPhaseModel<ReactingPhaseModel<
-    MovingPhaseModel<ThermoPhaseModel<phaseModel, rhoReactionThermo>>,
-    CombustionModel<rhoReactionThermo>>>>
+// Composition and thermodynamics must be current before reaction evaluation.
+typedef ReactingPhaseModel<
+    MultiComponentPhaseModel<AnisothermalPhaseModel<
+        MovingPhaseModel<ThermoPhaseModel<phaseModel, rhoReactionThermo>>>>,
+    CombustionModel<rhoReactionThermo>>
     reactingPhaseModel;
 
 addNamedToRunTimeSelectionTable

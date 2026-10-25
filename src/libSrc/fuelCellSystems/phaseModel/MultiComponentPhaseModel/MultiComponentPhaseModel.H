@@ -12,6 +12,8 @@ Class
 Description
     Multispecies phase layer providing mass fractions, species equations and
     molecular/porous diffusion, including the optional dusty-gas correction.
+    Closes composition before thermodynamics and preserves the imposed
+    continuous-phase temperature when updating mixture enthalpy.
 
 SourceFiles
     MultiComponentPhaseModel.C

@@ -166,8 +166,6 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::~MultiComponentPhaseModel()
 template<class BasePhaseModel>
 void Foam::MultiComponentPhaseModel<BasePhaseModel>::correctThermo()
 {
-    BasePhaseModel::correctThermo();
-
     volScalarField Yt
     (
         IOobject
@@ -203,6 +201,15 @@ void Foam::MultiComponentPhaseModel<BasePhaseModel>::correctThermo()
     {
         Yi[i] /= Yt;
     }
+
+    // The main mesh owns continuous-phase temperature. Composition changes
+    // must update its enthalpy, not invert stale enthalpy into a new temperature.
+    if (!this->isothermal() && this->name() == this->fluid().continuous())
+    {
+        this->thermo_->he()
+            = this->thermo_->he(this->thermo_->p(), this->thermo_->T());
+    }
+    BasePhaseModel::correctThermo();
 
     //- Mixture mole fraction
     const volScalarField W(this->thermo_->W());
@@ -294,7 +301,7 @@ Foam::MultiComponentPhaseModel<BasePhaseModel>::YiEqn(volScalarField& Yi)
         )
         == (this->bulkReactionSource() ? scalar(1) + scalar(0)*alpha
                                        : scalar(1)*alpha)
-                *this->R(Yi)
+                *this->reactionRateMatrix(Yi)
 
             + fvc::ddt(residualAlpha_*rho, Yi)
             - fvm::ddt(residualAlpha_*rho, Yi)

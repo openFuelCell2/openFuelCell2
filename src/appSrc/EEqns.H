@@ -19,15 +19,15 @@ Usage
     //- Solving temperature
     Info<< "Solving for temperature:\n" << endl;
 
-    // Semi-implicit heat source, retaining the old-time temperature anchor.
-    // dQdotdT contains the explicit entropy term with current and reaction
-    // properties held fixed, not the complete coupled temperature derivative.
+    // Only stabilising heat derivatives are implicit. The supplied derivative
+    // holds current and reaction properties fixed; it is not a full Jacobian.
+    // Anchor the source at the temperature used to evaluate this heat field.
     fvScalarMatrix E1Eqn
     (
         fvm::ddt(rhoCpCell, TCell) + fvm::div(rhoCpPhiCell, TCell)
         + fvm::SuSp(-fvc::div(rhoCpPhiCell), TCell)
-        - fvm::laplacian(kCell, TCell) - QdotCell - fvm::Sp(dQdotdTCell, TCell)
-        + dQdotdTCell*TCell.oldTime()
+        - fvm::laplacian(kCell, TCell) - QdotCell
+        + fvm::SuSp(-dQdotdTCell, TCell) + dQdotdTCell*TCell
     );
 
     E1Eqn.relax();
