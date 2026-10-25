@@ -945,6 +945,782 @@ Existing tutorial results were not changed. No CFD case or MPI run was performed
 for this removal; compilation and kernel checks do not establish convergence or
 physical validation.
 
+## Optional browser workbench
+
+Date: 2026-10-24. Added the optional standard-library backend and bundled
+HTML/CSS/JavaScript interface under `gui/`. Solver sources, tutorial inputs and
+Make recipes were not modified. Workspace cases and GUI state are separate
+from the shipped read-only templates.
+
+Checks:
+
+- Python 3.9.25: all 14 `tests/gui/test_workbench.py` tests passed, covering
+  disposable copies, input/path protection, native-check fixtures, backups,
+  external-edit conflicts, scoped log histories, allowed tasks, process-group
+  termination and failure propagation. Three tests use ephemeral loopback HTTP
+  servers; socket creation required a sandbox permission override.
+- Headless Chromium rendered the overview and exercised all seven navigation
+  pages, read-only input viewing, the working-copy dialog, source editing and
+  diff preview. Saving remained disabled without OpenFOAM. No JavaScript runtime
+  exceptions were observed. Only a disposable SOFC_X copy was changed in memory;
+  its input file remained unchanged on disk.
+- In the existing OpenFOAM-v2606 Apptainer environment, a separate disposable
+  SOFC_X copy passed actual `foamDictionary` validation and saving. Changing
+  `nCouplingIter` from 3 to 2 retained the exact expected text and original backup.
+  A malformed dictionary was rejected without changing the saved input.
+- The 478-file C++ audit remains clean; 1509 repository paths have no
+  case-insensitive collisions. Case-header checks passed. No C++ rebuild or
+  CFD/MPI simulation was needed or performed for the GUI change.
+
+Browser artifacts, interaction harness and native-save fixtures are under
+`.validation/gui-preview-AY5YxH/`; screenshots are `overview.png` and
+`numerics.png`. They are local verification artifacts, not GUI dependencies.
+The native syntax check disables function entries and is not validation of
+expanded includes, model selection or physical settings. Successful fixture
+tasks and browser checks do not establish solver convergence.
+
+## Independent surface electrochemistry
+
+Date: 2026-10-24. The existing `openFuelCell` executable now has a separate
+surface-reaction path. No additional production solver is built. The face
+model, signed algebraic current closure and dedicated gas boundary conditions
+live under `src/libSrc/fuelCellSystems/surfaceElectroChemistry/`.
+
+Verification used the v2606/GCC 15.2.0/linux64GccDPInt32Opt environment described
+above. An isolated incremental build under
+`.validation/surface-reaction-xKyUGv/source/` reused previously verified objects
+and libraries for unchanged components, rebuilt the affected library and solver,
+and compiled both focused test executables. Final artifacts were explicitly
+selected from `.validation/surface-reaction-xKyUGv/{bin,lib}`. This is not a new
+full clean build of every project component. The only compiler warning was the
+previously recorded unused native gravity reference in the application include.
+
+Commands, with that environment and those artifacts selected:
+
+```bash
+wmake libso src/libSrc/fuelCellSystems
+wmake src/appSrc
+wmake tests/surfaceReaction
+wmake tests/surfaceReaction/fields
+Test-surfaceReaction
+python3 -B tests/surfaceReaction/run_surface.py \
+    --output .validation/surface-reaction-xKyUGv/final --steps 3 --mpi
+python3 -B tests/configuration/run_configuration.py \
+    --output .validation/surface-reaction-xKyUGv/volume-regression --steps 3
+```
+
+The commands were run on isolated build/case copies; shipped tutorials were not
+meshed, decomposed or executed in place. Logs and summaries remain below the
+validation directory. Final surface results are in `final/summary.json`;
+`build.formatted.log` and `current.formatted.log` record the final formatted
+source build and signed-current kernel check.
+
+| Check | Result |
+| --- | --- |
+| Signed local algebraic closure | Passed zero, positive, negative and high-current checks |
+| Native species/velocity boundary algebra | Passed initial, nonuniform DGM and MPI checks; species flux errors below 4e-26 kg/s |
+| Galvanostatic SOFC, third step | ibar 7999.9999992068 A/m2; voltage 0.78570776624892 V; total current approximately 0.64 A |
+| Potentiostatic SOFC, third step | Voltage 0.85137877584875 V; ibar 6279.3886615872 A/m2 |
+| Reversed current | Three steps completed at approximately -8000 A/m2 |
+| Restart | Restarted fourth-step voltage equals uninterrupted voltage at written precision: 0.76399364518287 V |
+| Two-rank distributed face mapping | Passed through-thickness main-mesh decomposition and inherited sub-mesh partitions; paired gas faces are on different ranks |
+| Serial/MPI comparison | Identical initial voltage; third-step voltage difference approximately 1.18e-7 V |
+| Written composition | Gas fractions bounded; internal species-sum error below 1.1e-14 |
+| Heat mapping | Generated and mapped heat both 0.31872400295688 W in the serial third step |
+| Invalid face pairing | Expected rejection of an incompatible translation |
+| Existing volume configuration suite | All 24 scenarios passed: 13 normal three-step cases and 11 expected input failures |
+| Source style and paths | 486 real source files, zero audit findings; no case-folded path/include collisions |
+| Formatter | Pinned clang-format 20.1.8 and repository wrapper; zero token changes in the 486-source snapshot comparison |
+| Lightweight tests | 20 style/formatter, 2 build-driver, 5 case-header, 8 Makefile and 4 path self-tests passed |
+| Surface ResidualPlot | Parsed and plotted the generated log successfully with gnuplot's dumb terminal |
+
+The original openFuelCell main-mesh interface-temperature sampling is retained,
+including handling for processor-cut main faces. This avoids depending on
+gas-temperature patch reconstruction for the face electrical state and removed
+the restart discrepancy found during development.
+
+Scope remains one full-cell reaction, two single-phase gases, symmetric
+Butler-Volmer kinetics and translated conformal static patches. Currents are
+closed before the segregated flow/species solve; finalization closes species
+and refreshes boundary coefficients without changing applied current/voltage.
+Heat is deposited in adjacent solid cells, not distributed through a resolved
+electrolyte resistance field. There are no electric-region potential solves.
+The reversed-current check retains SOFC feeds and reaches species bounds; it is
+not a validated electrolyzer operating point. Neither these short runs nor
+current-target agreement establishes coupled convergence, mesh independence,
+calibrated kinetics or physical validation.
+
+## Low-temperature PEM surface reactions and membrane water
+
+Date: 2026-10-24. `surfaceReactionModel` now selects the existing solid-oxide
+surface implementation or an independent `pem` implementation inside the same
+`openFuelCell` executable. No additional production solver was created.
+
+An isolated incremental v2606/GCC 15.2.0/linux64GccDPInt32Opt build used
+`.validation/pem-surface-5MWUCP/source/`, with executables/libraries explicitly
+selected from `.validation/pem-surface-5MWUCP/{bin,lib}`. Unchanged component
+objects and libraries were reused from the previous verified surface build;
+affected sources, application and focused test executables were rebuilt. This
+is not a full clean build of every project component. The final production
+build log is `build.formatted.log`; the shared native boundary checker was
+subsequently rebuilt in `build.fields.log`. Only the existing unused native
+gravity-reference warning remained.
+
+With matching artifacts and the supported environment selected:
+
+```bash
+wmake libso src/libSrc/fuelCellSystems
+wmake src/appSrc
+wmake tests/surfaceReaction
+wmake tests/surfaceReaction/fields
+Test-surfaceReaction
+python3 -B tests/surfaceReaction/run_pem.py \
+    --output .validation/pem-surface-5MWUCP/verified-pem --mpi
+python3 -B tests/surfaceReaction/run_surface.py \
+    --output .validation/pem-surface-5MWUCP/final-sofc --mpi
+python3 -B tests/configuration/run_configuration.py \
+    --output .validation/pem-surface-5MWUCP/final-volume --steps 3
+```
+
+All mesh preparation, decomposition and solver checks used disposable copies.
+The original PEMFC, SOFC and volume-mode membrane source files/configurations
+were not overwritten. New native phase-fraction boundary dispatch is the only
+shared flow-adapter change; it retains the previous formula for other patches.
+
+| Check | Result |
+| --- | --- |
+| PEM startup | Serial and two-rank through-thickness decomposition each completed three Euler steps of 1e-5 s |
+| Native boundary algebra | H2, O2.air and H2O.air convective/diffusive flux checks passed; errors below 1.3e-26 kg/s |
+| Phase flux before final synchronization | Maximum error across tested cases below 6.1e-24 kg/s |
+| Initial liquid absence | Liquid formed from zero initial inventory; serial third-step alpha.water maximum approximately 5.60e-6; fractions remained complementary and bounded |
+| Membrane storage balance | Maximum absolute error across six variants below 4.7e-13 mol/s |
+| Membrane interface diffusion/drag/sorption balance | Maximum error below 3.4e-21 mol/s |
+| Hydration feedback | Uniform lambda 4/14 produced membrane ASR 6.3810626668618e-6 / 1.6068760427469e-6 ohm m2 |
+| Analytic hydration voltage shift | Dry/wet voltage difference matched ibar times the integrated membrane-ASR difference within 1e-8 V |
+| Sealed membrane | Zero gas/liquid exchange retained total membrane inventory while resolving diffusion/drag |
+| Restart | An additional physical Euler step completed with water and phase-flux budgets intact |
+| Serial/MPI electrical comparison | Initial voltage identical; third-step difference approximately 2.46e-11 V |
+| Serial third-step operation | ibar approximately 8000 A/m2; voltage 0.84154070877626 V; total current approximately 0.64 A |
+| Thermal source mapping | Reaction plus sorption heat matched mapped heat; serial values approximately 0.40166464 - 0.03839597 = 0.36326867 W |
+| SOFC surface regression | All six recorded scenarios passed, including constant voltage, reversal, restart, invalid mapping and MPI |
+| Volume configuration regression | All 24 scenarios passed: 13 normal three-step variants and 11 expected input failures |
+| Source audit | 507 real source files; zero findings and no case-insensitive path/include collisions |
+| Formatting | Repository wrapper with clang-format 20.1.8; zero token mismatches in the 507-source formatting snapshot |
+| Lightweight tests | 20 style/formatter, 2 build-driver, 5 case-header and 8 case-Makefile tests passed |
+| PEM ResidualPlot | Successfully parsed and plotted a generated solver log with gnuplot's dumb terminal |
+
+Early tests identified a small anode mass-flux discrepancy when pressure
+correction used a lagged boundary velocity. The dedicated single-phase
+`surfaceMassFluxPressure` boundary now sets the native pressure gradient from
+the prescribed mass rate directly. The two-phase cathode retains native
+fixedFluxPressure, with prescribed phase volume flux supplied to alpha
+transport. The reported phase-flux error is measured before final boundary
+refresh, so that refresh cannot conceal a native-flow discrepancy.
+
+The new membrane class solves its own conservative boundary-flux equation on
+the solid electrolyte mesh. The legacy `standardDWModel`, including its
+historical global sorption-feedback/reference algorithm, is unchanged.
+Material diffusion/drag/conductivity conventions are retained, but the face
+model is not a reformulation of the old volume sorption sources.
+
+Scope is a planar conformal PEMFC prototype with single humid anode gas,
+gas/liquid cathode, pure-liquid hPolynomial/icoPolynomial thermodynamics and
+fuel-cell current direction. Membrane currents follow conservative straight
+columns without a potential PDE. Numerical injection fractions are not a
+wetted-contact-area model; physical sorption contact uses adjacent liquid
+inventory. The Euler tests are short, segregated startup/conservation checks,
+not nonlinear steady-state convergence, calibrated PEM performance, a liquid-fed
+PEM electrolyzer validation, freezing/swelling or a curved/nonmatching membrane
+validation. Native bulk phase-change-model completeness is not established by
+this extension.
+
+## Surface settings in cellProperties and source organization
+
+Date: 2026-10-25. Surface models now receive the `surfaceElectroChemistry`
+subdictionary from the main `cellProperties` already registered by
+`fuelCellSystem`. The runtime interface owns the settings; concrete models do
+not read a separate configuration file. Omitting the subdictionary retains the
+volume-mode branch. Current/voltage controls remain in the main
+`regionProperties/surfaceControls` entries.
+
+Surface sources are grouped into `surfaceReactionModel`, `solidOxide`, `pem`,
+`membraneWater`, `surfaceReaction` and `derivedFvPatchFields` directories.
+All 14 boundary source/header files are byte-identical to their preceding
+versions; only their paths changed. Native `lnInclude` supplies client headers.
+
+An isolated incremental OpenFOAM-v2606/GCC 15.2.0/linux64GccDPInt32Opt build used
+`.validation/surface-cellProperties-eb4nn02j/source/`, with binaries and libraries
+selected explicitly from its `bin/` and `lib/`. The affected library,
+application and both native surface test clients were rebuilt. Moved test
+headers required regenerating the clients' old dependency files. Unchanged
+project objects/libraries were reused; this was not a full clean project build.
+The successful build and local-current kernel check are in `check.log`.
+
+The same disposable-copy runners listed above produced `pem/summary.json`,
+`sofc/summary.json` and `volume/summary.json` under that validation directory:
+
+- All six PEM scenarios passed, including through-thickness MPI and water budgets.
+- All six solid-oxide surface scenarios passed, including restart and MPI.
+- All 24 volume configuration scenarios passed.
+- Each complete JSON summary equals the corresponding preceding validated
+  summary, including electrical, thermal and water diagnostics.
+- The 507-source audit, 1679-path collision check, 20 style/formatter tests,
+  five case-header tests and eight case-Makefile tests passed.
+- Formatting checks on the seven edited C++ files and `git diff --check` passed.
+
+These checks establish configuration/path-refactor regression behavior; the
+short-run physical and convergence limits of the preceding surface tests apply.
+
+## Surface model ownership in fuelCellSystem
+
+Date: 2026-10-25. `fuelCellSystem` now owns the optional surface model. It
+constructs the model after the sub-meshes and destroys it before those meshes.
+`correct()` updates regions before surface electrochemistry, `solve()` advances
+regions before surface finalization, and `mapToCell()` adds surface heat after
+regional mapping. The `solve(nCouplingIter)` overload selects the existing
+surface or volume coupling sequence. The application no longer declares or
+calls a surface model. The native boundary checker uses the system's owned
+model through `correct()` instead of constructing another instance.
+
+An isolated incremental OpenFOAM-v2606/GCC 15.2.0/linux64GccDPInt32Opt build
+used `.validation/surface-system-bnkuu0sr/source/`, with executables/libraries
+explicitly selected from that directory's `bin/` and `lib/`. The affected
+library, application and native surface test clients rebuilt successfully;
+the local-current kernel passed. Unchanged project objects/libraries were
+reused, so this is not a full clean build. Build evidence is in `check.log`.
+
+Disposable-copy PEM, solid-oxide surface and volume runners produced
+`pem/summary.json`, `sofc/summary.json` and `volume/summary.json`. All six PEM,
+six solid-oxide surface and 24 volume configuration scenarios passed. Each
+complete summary is identical to its corresponding preceding cellProperties
+validation, including serial/MPI, restart, electrical, thermal and water
+diagnostics. This verifies unchanged short-run behavior after moving ownership
+and scheduling; it does not extend the physical-validation scope.
+
+The 507-source audit, 1679-path collision check, 20 style/formatter tests,
+format checks on the five edited C++ files and `git diff --check` also passed.
+
+## Surface versus supplied volume-model startup results
+
+Date: 2026-10-25. Disposable original SOFC and PEMFC copies completed three
+steps using the current v2606/GCC 15.2.0/linux64GccDPInt32Opt executable and
+library from `.validation/surface-system-bnkuu0sr/{bin,lib}`. Only run length
+and write settings were changed: deltaT 0.001, three steps, per-step output and
+14-digit precision. Inputs, native schemes and physical parameters were retained.
+Cases, environment metadata, scripts, CSV/JSON data and gnuplot figures are in
+`.validation/surface-comparison-w3xgcnpw/`. Surface data are the preceding
+system-ownership validation's serial baseline runs. Main points, faces, owner
+and neighbour files are byte-identical within each original/surface pair.
+
+| Case | Step 1 voltage [V] | Step 2 voltage [V] | Step 3 voltage [V] |
+| --- | --- | --- | --- |
+| SOFC volume | 0.84001585 | 0.89537641 | 0.90441109 |
+| SOFC surface | 0.85137878 | 0.83229553 | 0.78570777 |
+| PEMFC volume | 0.72303638 | 0.65885259 | 0.60607407 |
+| PEMFC surface | 0.84166227 | 0.84159767 | 0.84154071 |
+
+Each volume value is the last of three electric corrections. SOFC uses steady
+transport; its time labels count iterations. Original PEMFC uses localEuler
+for alpha and steady time derivatives elsewhere, including membrane water.
+Surface PEMFC uses physical Euler steps of 1e-5 s. The PEM time labels therefore
+do not represent matched physical durations.
+
+All printed control currents remain approximately 8000 A/m2, corresponding to
+0.64 A on 8e-5 m2. To distinguish nonlinear kinetics from that linearized
+constraint, the analysis re-evaluated signed symmetric Butler-Volmer with final
+electron/ion potentials and the saved Nernst, temperature and kinetic prefactor.
+The prefactor was reconstructed from saved jPrime and eta; reconstructing the
+saved j had relative error at most 5.1e-10. Native writeCellVolumes and serial
+cellRegionAddressing provided volume integration and cross-region sampling.
+
+At step three the frozen-state nonlinear currents were SOFC anode/cathode
+0.41641491/0.55714714 A and PEMFC 0.26085187/0.47491664 A. The normal unrequested
+reaction-current finalizer does not refresh j after the final potential update.
+Surface applied currents were approximately 0.64 A on each side, closed before
+flow/species transport. No surface post-transport kinetic residual was measured;
+this is not proof of simultaneous electrochemical/transport convergence.
+
+The configurations have different physical closures and unmatched coefficients.
+SOFC surface ASR is 3e-5 ohm m2 and both area exchange currents are 1e4 A/m2;
+volume kinetics use concentration-weighted 1e9 A/m3 and distributed conductive
+losses. PEM surface starts at lambda 8, original PEM at lambda 1. After three
+steps membrane-only volume-weighted lambda means are approximately 8.0000 and
+9.6124 respectively, under their different time/water algorithms. Surface
+cathode j0 is 10 A/m2 versus volume 120 A/m3 over a 20-micrometre catalyst layer
+(nominal 0.0024 A/m2 before concentration weighting). Catalyst ionomer resistance,
+sorption location/rates, liquid molecular weight and thermal time schemes also
+differ. These voltage differences are not discretization errors or an accuracy
+ranking. Three-step CPU readings include startup/I/O and are not a matched
+convergence benchmark.
+
+## Steady-state surface/volume comparison after 500 steps
+
+Date: 2026-10-25. All four serial cases completed exactly 500 outer iterations
+and ended normally under v2606/GCC 15.2.0/linux64GccDPInt32Opt, selecting the
+verified `.validation/surface-system-bnkuu0sr/{bin,lib}` artifacts. Four
+independent serial processes ran concurrently. Fresh disposable configurations,
+initial fields and meshes were prepared under
+`.validation/surface-500-lm9p71_x/`; the supplied tutorials were not modified.
+The directory contains environment metadata, runner/analysis scripts, ten
+50-step field checkpoints per case, full logs, JSON/CSV results and figures.
+
+All cases used deltaT 0.001, endTime 0.5 and fixed step size. In these steady
+iterations those labels are not physical elapsed time. Original tutorial
+coupling counts were restored after preparation: SOFC uses one electric
+correction and PEMFC three. Surface mode retains one reaction/transport pass.
+PEMFC_surface was converted in the test copy from Euler startup settings to
+steadyState for main heat, fuel and membrane water; air uses the original
+PEMFC alpha-localEuler/otherwise-steady ddt dictionary. Material, kinetic,
+resistance, inlet and relaxation settings were retained.
+
+| Case | Step 500 voltage [V] | Main volume-mean T [K] | Last 50 voltage span [V] | Mean T change, step 450 to 500 [K] |
+| --- | --- | --- | --- | --- |
+| SOFC volume | 0.4431691262 | 1237.08409 | 0.40492782 | +16.52117 |
+| SOFC surface | 0.5479520840 | 1351.31411 | 0.00265043 | +7.64943 |
+| PEMFC volume | 0.4465270733 | 354.14936 | 0.00219121 | -0.00394790 |
+| PEMFC surface | 0.8201500032 | 353.77826 | 0.00011789 | -0.00004674 |
+
+The actual controlled target is 0.64 A on 8e-5 m2. At step 500 stored
+volume j integrals were SOFC anode/cathode 0.63174859/0.64926151 A and PEMFC
+0.64062487/0.64025492 A. Frozen-kinetic evaluation at the final potentials gave
+0.64061370/0.63114006 A and 0.64063040/0.64037185 A respectively. Applied surface
+currents on both sides were approximately 0.64 A. For single-correction SOFC,
+written fluid T follows the flow update whereas kinetics preceded it. The
+analysis therefore recovered frozen beta=F/(R*T) from the symmetric-BV identity
+jPrime*abs(eta)/abs(j)=x/tanh(x), x=beta*abs(eta), before evaluating final-phi
+currents. All nonzero/finite-exponent checks passed, and reconstruction of
+stored j across checkpoints agreed to the recorded numerical precision.
+
+PEM membrane-only mean lambda was 6.77140383 in volume mode and 6.24171852 in
+surface mode. From step 450 to 500 the means changed by +0.15358445 and
++0.02038212 respectively. Maximum liquid fractions were 0.04208861 and
+0.02534787; integrals of alpha.water*V were 5.25461008e-11 and 5.25115528e-11 m3,
+only approximately 0.066% apart despite the different local distributions.
+For steady membrane water, waterOut is the applicable net-flux diagnostic;
+the existing printed waterBalance includes a per-iteration inventory increment
+and must not be interpreted as physical transient storage in this configuration.
+
+Native writeCellVolumes initially encountered duplicate project/native runtime
+registrations and a shutdown error on surface cases. It was rerun successfully
+with only those completed copies' controlDict libs temporarily empty; exact
+controlDict bytes were restored afterward. All recovered native volume writes
+returned zero. Original/surface main points, faces, owner and neighbour files
+were byte-identical within each pair.
+
+These are the requested 500-iteration results. SOFC volume remained oscillatory,
+and both SOFC thermal states continued changing. PEM voltage drift was smaller,
+especially for the surface model, but membrane/liquid fields still evolved.
+Thus iteration count alone does not establish a converged steady solution.
+The unmatched kinetic/resistance closures documented above still apply when
+interpreting voltage differences; no physical accuracy ranking is established.
+
+## Surface comparison repairs and 500-step verification
+
+Date: 2026-10-25. Evidence is under
+`.validation/surface-repair-w4m14g99/`. The completed comparisons, field
+statistics, scripts and last-100-step voltage plots are in `coupled/`;
+`coupled/comparison.md`, `analysis.json`, `summary500.csv`, `history.csv` and
+`tail_voltage.png`/`.svg` provide the consolidated results.
+
+The environment was OpenFOAM-v2606 `_481094f-20260618`, GCC 15.2.0,
+`linux64GccDPInt32Opt`, in `/private/OpenFOAM/of2606`. Long runs used isolated
+`fluxprobe/bin/openFuelCell` and `fluxprobe/lib` within that evidence root.
+The final X-input precision-only change was compiled separately in
+`precision/lib`, with matching executables in `precision/bin`. All four long
+cases supply complete Y fields and do not enter the X-conversion branch.
+No active simulation library was overwritten.
+
+The repair addresses distinct configuration and implementation differences:
+
+- Convert reference kinetics using the 20-micrometre catalyst thickness:
+  SOFC anode/cathode 20000/20000 A/m2; PEM anode/cathode 2000/0.0024 A/m2.
+  Surface kinetics now supports the volume model's molar concentration orders.
+  SOFC ASR is a 3e-6 ohm m2 material-stack reduction; PEM contactASR remains
+  an additional unresolved resistance. These remain reduced constitutive laws.
+- Reconstruct electric current and reaction-current attribution from the
+  potential Laplacian's face flux. On the earlier frozen PEM phiI snapshot,
+  the cell-gradient and conservative reconstructions gave 0.11894308 and
+  0.07326545 W Joule power respectively. The native two-layer series-conductor
+  regression gives current error 7.75e-11 A/m2 and power 1.8181818 W.
+- Map the actual continuous-phase temperature; close composition, update
+  thermodynamics/density and mole fractions, then evaluate reactions.
+  The native composition-perturbation regression fails with the preceding
+  template order (relative current error 1.0594) and passes with the new order
+  (errors below 2.11e-16). Final-frozen kinetic temperatures agree with written
+  temperatures within 4.74e-10 K in SOFC and 1.70e-10 K in PEM.
+- Establish pressure-corrected single-phase mass flux before solving species.
+  Independent boundary checks also assemble YiEqn and verify its actual face
+  flux, including the explicit DGM correction.
+- Air pressure's former GAMG-preconditioned final solve diverged from residual
+  3.07e-5 to 0.84885 immediately before an oxygen-fraction excursion. Native
+  PCG/DIC is now configured for both pressure corrections. After restart,
+  all measured air PCG residuals were below 1e-10, with at most 238 iterations.
+  DGM was retained.
+- Use native ddt(lambda) for membrane-water storage diagnostics. Steady storage
+  is zero. The local surface-current tolerance reserves part of the global
+  current-error budget and passes the small-cathode-j0 regression.
+
+At the original SOFC inlet conditions, 0.236 m/s supplies 5.8078e-9 kg/s H2,
+equivalent to only 0.55593 A, below the 0.64 A target. Both SOFC formulations
+now use 0.34 m/s, equivalent to 0.80092 A feed capacity and about 79.9%
+Faradaic utilization. Both gases use pressure relaxation 0.3 and velocity
+relaxation 0.7. Volume SOFC uses six electric corrections and maxPhiStep 0.05 V;
+PEM uses three corrections. Surface mode retains one reaction/transport pass.
+All comparisons used deltaT 0.001, endTime 0.5 and 50-step checkpoints.
+
+The surface SOFC trajectory restarted the intact step-100 checkpoint.
+The volume SOFC restarted step 350: changing dictionaries during its preceding
+run had retained the old final-solver object despite updating the ordinary
+pressure solver. The failed trajectory remains in
+`coupled/SOFC_pressure_cache_failure/`. Only the valid initial segments and
+successful continuations form the reported 500-step histories. Both pressure
+solver selections were confirmed in continuation logs. These are checkpoint
+continuations, not four uninterrupted runs with the final configuration.
+
+| Case | Step-500 voltage [V] | Main volume-mean T [K] | Last-50 voltage span [V] | Mean T change, 450 to 500 [K] | Final-frozen anode/cathode current [A] |
+| --- | --- | --- | --- | --- | --- |
+| SOFC volume | 0.77612609 | 1202.62201 | 0.00230556 | +4.98894 | 0.64010076 / 0.63976926 |
+| SOFC surface | 0.78093000 | 1191.24492 | 0.00227082 | +4.82025 | 0.64000000 / 0.64000000 |
+| PEMFC volume | 0.46462483 | 354.06534 | 0.00201921 | -0.002297 | 0.64059848 / 0.64025277 |
+| PEMFC surface | 0.48325668 | 354.10992 | 0.00005815 | +0.000093 | 0.64000000 / 0.64000000 |
+
+The step-500 voltage gaps are 4.804 mV for SOFC and 18.632 mV for PEMFC.
+The preceding comparison had gaps 104.783 and 373.623 mV. Configuration
+corrections, including the feasible SOFC feed, contribute to this change;
+it is not an isolated algorithm-performance measurement. Thermal and membrane
+states still drift. PEM membrane-only mean lambda is 7.74780 in volume mode
+and 5.54844 in surface mode. The independent sorption model, unresolved
+electrode resistance and distributed versus surface heat/current closures
+remain different; the legacy standardDWModel was not changed.
+
+The final regression checks passed: configuration (24 outcomes, `coupled/`),
+inlets (14 top-level outcomes including four-species native chemistry),
+SOFC_X serial/MPI, Nernst pressure (12 outcomes), six dry surface variants,
+six PEM variants, updated-mixture kinetics, analytic electric current and
+surface-current kernel. The latter suites use `precision/`, with inlet
+results in `inlets-verified/`. Converted four-species inputs agree to 1e-14;
+control-history comparisons allow 5 microvolts for iterative-solver roundoff.
+The earlier result-write precision reduced the native-chemistry input fidelity
+and produced about 50 microvolts discrepancy; retaining 17 significant digits
+reduces it to about 1.1 microvolts. The existing binary comparison tolerance
+was likewise changed from 1 to 5 microvolts; field precision was strengthened.
+
+Path checks covered 1688 files without collisions; the source audit checked
+507 C++ files with zero findings; all 20 style tests and diff whitespace checks
+passed. No calibrated-physics or fully converged steady-state claim follows
+from these implementation regressions.
+
+## Unrelaxed thermal solve and kinetic relaxation 0.9
+
+Date: 2026-10-25. The temperature equation now uses native
+`SuSp(-dQdotdT,T) + dQdotdT*T` with the current source-evaluation temperature.
+Only negative supplied derivatives are implicit; positive derivatives remain
+explicit. The derivative remains a partial entropy derivative, not a complete
+coupled thermal Jacobian. SOFC and SOFC_surface omit main T equation
+relaxation. The optional native EEqn.relax call remains available to other
+configurations. No new solver, model class or dictionary key was added.
+
+The diagnostic `.validation/thermal-relax-wr4dtrco/` compared five-step
+continuations of the earlier step-500 states. In SOFC_surface, main
+volume-mean temperature changed 0.4155 K with equation relaxation 0.99995,
+2.2208 K with relaxation 1 and 15.2536 K without relaxation. Unit relaxation
+still modifies diagonal dominance. These short responses demonstrate numerical
+damping; a larger temperature change alone does not prove faster convergence.
+Volume SOFC without adequate electric coupling developed nonlinear current
+imbalance when that global damping was removed.
+
+The implementation and final checks are under
+`.validation/thermal-source-rqdqz1bc/`. Its isolated `bin/openFuelCell` uses
+the previously verified project libraries in
+`.validation/surface-repair-w4m14g99/precision/lib`. The environment is
+OpenFOAM-v2606, GCC 15.2.0, linux64GccDPInt32Opt, in
+`/private/OpenFOAM/of2606`. Exact paths, source copies and logs are retained.
+The production EEqns.H matches the compiled copy.
+
+The user-selected electrode overpotential relaxation is 0.9 on both SOFC
+electrodes. Six electric corrections remained oscillatory: the last-20-step
+cell-mean temperature spans were 215.664 K in the cold start and 216.224 K
+in the continuation. Both processes completed, but these results were not
+accepted as converged. Independent 100-step cold starts with 12 and 18
+corrections gave closely matching states:
+
+| Corrections | Main volume-mean T at step 100 [K] | Last cell-mean T increment [K] | Voltage [V] | Final-frozen anode/cathode current [A] |
+| --- | --- | --- | --- | --- |
+| 12 | 1218.970961 | +0.00087922 | 0.768305331 | 0.639999645 / 0.639999987 |
+| 18 | 1218.971068 | +0.00098037 | 0.768305223 | 0.639999927 / 0.640000011 |
+
+The target current is 0.64 A (8000 A/m2). Final-frozen currents are recomputed
+at the final potentials with the written mixture and temperature, rather than
+taken from the linearised galvanostatic printout. The 12-correction case was
+selected for the tutorial. Its mean/max absolute temperature changes from
+step 90 to 100 were 0.01586/0.01661 K. A separate 30-step continuation from
+the earlier step-500 state reached mean T 1218.982531 K with final-frozen
+anode/cathode currents 0.640007794/0.639993945 A.
+
+The independent surface case completed a 100-step cold start without T
+equation relaxation. Its mean T was 1206.935723 K, voltage 0.773464993 V,
+last cell-mean T increment 0.00067995 K and mean/max temperature changes
+over steps 90 to 100 were 0.01309/0.01355 K. All thermal linear solves in
+the cold tests met the 1e-10 residual tolerance. Earlier relaxation-0.5
+trials remain as implementation references, not the final SOFC settings.
+
+See `relax09/README.md`, `relax09/analysis.json` and
+`relax09/temperature.png`/`.svg` within the thermal-source evidence directory.
+Its `fresh-final/` directory records the surface cold start. Native cell
+volumes were reused between the 12/18-correction copies only after exact
+geometry/topology comparison in each required region. These observations
+do not measure wall time to a common fully converged threshold, local
+nonlinear charge residuals or calibrated physical accuracy.
+
+The extended `tests/thermoCoupling` regression includes the production EEqns.H.
+It checks a frozen zero-source step with positive supplied derivative and an
+implicit linear sink, both with expected temperature 300 K. Source evaluation
+uses 305 K while oldTime is deliberately 280 K. Errors were 2.04e-8 and
+3.50e-8 K; the preceding thermal assembly fails with 0.03539 K error.
+The fixture restores finite inlet conductivity because it disables advection;
+the tutorial normally suppresses inlet conduction. Native PBiCGStab/DILU
+solves this manufactured problem without multigrid agglomeration sensitivity.
+
+The final regression set passed: configuration with relaxation 0.9
+(24 outcomes in `configuration09/`), composition/inlet equivalence
+(14 top-level outcomes in `inlets-isolated/`), SOFC_X serial/MPI, Nernst
+pressure (12 outcomes), six solid-oxide surface variants, six PEM surface
+variants and the manufactured thermal/source-kinetics checks
+(`thermal-final09/`). The inlet-equivalence fixture fixes kinetic relaxation
+to 1 and uses 17-digit output to isolate X/Y input from damped iteration
+history; its voltage comparison tolerance was not increased for this change.
+All 20 source-style tests, the 507-file source audit, 1688-file path check and
+diff whitespace check passed.
+
+## Tutorial temperature relaxation disabled, twelve electric corrections
+
+Date: 2026-10-25. All thirteen tutorials discovered by `make -C run list`
+were tested from fresh `0.orig` templates and newly prepared serial meshes.
+The maintained main `fvSolution` dictionaries omit T relaxation; setting a
+factor of one would still modify diagonal dominance and was not used.
+All twelve openFuelCell cases configure `nCouplingIter 12`. The native CHT
+solver has no use for this key. Surface electrochemistry still runs once per
+outer step without potential equations. Pressure, velocity, species and
+membrane-water relaxation settings were preserved.
+
+SOFC retains `activationOverpotentialModel/relax 0.9` on both electrodes.
+This is overpotential relaxation, distinct from main temperature relaxation.
+The other volume cases retain their existing kinetic settings, including
+`relax 1.0` where configured; they were not changed to 0.9 in this sweep.
+
+Evidence is in `.validation/thermal-unrelaxed-rmviq897/`. The current sources
+were synchronized into `source/`, then the fuelCellSystems library and
+application were rebuilt. Test paths are `bin/openFuelCell` and `lib/` in that
+directory. Native CHT uses
+`/usr/lib/openfoam/openfoam2606/platforms/linux64GccDPInt32Opt/bin/chtMultiRegionSimpleFoam`.
+The environment is OpenFOAM-v2606, GCC 15.2.0, linux64GccDPInt32Opt, in
+Apptainer image `/private/OpenFOAM/of2606`; `build.log` records the build.
+There were no new compile errors; the inherited unused gravity-variable
+warning remains. No production equation or model code changed in this task.
+
+Each final test requested 100 steps, retaining the shipped deltaT and physics.
+Only test duration and output changed: every ten steps, 14-digit precision.
+Case-local `make mesh` prepared the input; existing tutorial results were
+untouched. All thirteen meshes prepared successfully. Twelve processes
+completed 100 steps; PEMFC_surface exited during step two. Completion below
+means normal process exit, not nonlinear or physical validation.
+
+The final sweep is `cases12/`, `summary12.json` and
+`cases12-analysis.json`, with per-case `history.csv`. Temperature ranges are
+at the last completed step. The last-20-step span uses the printed cell mean,
+not a volume-weighted average. Native CHT uses its three written regional T
+fields and solves h rather than main T.
+
+| Case | Completed steps / outcome | Final T range [K] | Last-20 cell-mean T span [K] | Main T solves above 1e-10 |
+| --- | --- | --- | --- | --- |
+| CHT/chtMultiRegionSimpleFoam | 100; completed | 313.722250 / 844.979494 | n/a | n/a (h equations) |
+| CHT/openFuelCell | 100; completed | 339.730249 / 864.611015 | 2.968e-08 | 0 |
+| HTPEMEC | 100; completed | 443.155445 / 446.302132 | 6.07399e-05 | 1 |
+| HTPEMFC | 100; completed | 434.158318 / 440.834332 | 9.92505e-05 | 0 |
+| PEMEC | 100; completed | 313.141410 / 314.158759 | 0.0368092 | 0 |
+| PEMFC | 100; completed | 353.164625 / 360.345681 | 0.00488613 | 1 |
+| PEMFC_surface | 1; exited during step 2 | unphysical | n/a | 1 |
+| SOEC | 100; completed | 895.688327 / 917.850261 | 445.551 | 0 |
+| SOFC | 100; completed | 1015.478869 / 1231.518539 | 0.0482803 | 0 |
+| SOFC_CO_H2 | 100; completed | 891.409962 / 1143.924677 | 74.1394 | 0 |
+| SOFC_X | 100; completed | 950.196078 / 1136.347320 | 0.0126913 | 0 |
+| SOFC_surface | 100; completed | 1009.200754 / 1220.099367 | 0.0414721 | 0 |
+| hydrogenPump | 100; completed | 343.161390 / 347.879192 | 0.0169861 | 1 |
+
+HTPEMEC, PEMFC and hydrogenPump each hit 200 T iterations in the first step,
+with final residuals 0.220619, 0.264479 and 1.71050, respectively. Subsequent
+T solves met the specified tolerance and all three processes completed, but
+the initial solves must not be counted as converged. PEMFC_surface's first
+T solve reached 200 iterations with residual 6.90677e24 and unphysical
+negative temperatures; it exited on the following step. Increasing the volume
+electric correction count cannot affect this independent surface branch.
+
+SOEC and SOFC_CO_H2 remain oscillatory at step 100 despite converged T linear
+solves. Their last-20 temperature spans are 445.551 K and 74.1394 K. This
+sweep does not support accepting either state as steady. The source/electric
+coupling is still incomplete in SOEC: re-evaluation of symmetric Butler-Volmer
+kinetics at final potentials with frozen written gas temperature/composition
+gives anode/cathode currents 0.666016 / 0.552549 A, versus target magnitude
+0.64 A. Its stored currents are 0.641048 / 0.754672 A, while the linearised
+collector diagnostic prints exactly -8000 A/m2. The corresponding SOFC
+final-frozen currents are 0.639999645 / 0.639999987 A. Native cell volumes
+were generated only in these disposable completed cases; see
+`volumes.log` and `nonlinear-currents.json`. Sign conventions account for
+the reversed SOEC electron stoichiometry. Neither the collector printout nor
+small linear residuals establish nonlinear charge closure.
+
+The initial unrelaxed sweep, under `cases/` and `summary.json`, kept the
+original counts (SOFC 12; other openFuelCell cases 3). PEMEC, SOEC and
+hydrogenPump exited during steps 4, 14 and 2, respectively. The final fixed-12
+sweep completes all three. HTPEMFC's last-20 cell-mean T span decreased from
+0.846585 to 9.92505e-5 K; PEMFC's decreased from 0.752570 to 0.00488613 K.
+This is a matched iteration-count observation, not a performance comparison
+to the same steady-state threshold.
+
+Matched 20-step copies in `controls/` restore the original 0.99995 T relaxation
+for PEMEC, SOEC and PEMFC_surface at their initial three-correction settings.
+All completed with converged T linear solves. A separate unrelaxed PEMEC copy
+with native DILU also completed 20 steps but missed the linear tolerance in
+several solves; it was not applied as a tutorial fix. These controls isolate
+some startup sensitivity and do not validate the final unrelaxed settings.
+
+The source audit checked 507 C++ files with zero findings; all 20 style tests,
+the 1688-file path check and diff whitespace checks passed. Main dictionaries
+were also checked for the absence of T relaxation and for fixed count 12 in
+all openFuelCell cases. This sweep is serial only, with no new claim of MPI
+equivalence, thermal-budget closure, mesh independence or calibrated physics.
+
+## Two-hundred-step continuations and relaxed SOEC/CO kinetics
+
+Date: 2026-10-25. The requested SOFC, SOFC_X, SOFC_surface and hydrogenPump
+cases were continued from saved step 100 to total step 200. SOEC and
+SOFC_CO_H2 were likewise continued after changing all five configured
+Butler-Volmer pathways across their fuel/air dictionaries to overpotential
+relaxation 0.9. They retain `nCouplingIter 12` and omit T relaxation.
+PEMFC_surface was run for 200 steps from a fresh initial state after the
+native temperature preconditioner change described below.
+
+Evidence is in `.validation/thermal-200-9b8wqdmt/`: `cases/`,
+`cases-analysis.json`, `nonlinear-currents.json`, combined `curves/*.dat`,
+`temperature.png`/`.svg` and their gnuplot scripts. The six continuations
+reuse the prepared serial meshes and the saved 0.1 fields from the preceding
+sweep, with no remeshing. Production sources match the preceding compiled
+source copy (`source-differences.json` is empty). Runs use its
+`.validation/thermal-unrelaxed-rmviq897/bin/openFuelCell` and `lib/`,
+OpenFOAM-v2606, GCC 15.2.0, linux64GccDPInt32Opt, in
+`/private/OpenFOAM/of2606`. No production C++ changed or was rebuilt.
+
+All seven reached total step 200. Every T solve in the new continuation
+windows, and all 200 cold-start PEMFC_surface T solves, met 1e-10. This does
+not erase startup linear failures in the previous hydrogenPump sweep.
+Printed means below are cell averages, not volume-weighted values. Time
+labels are iteration coordinates for these steady/LTS configurations.
+
+| Case | Total steps | T cell mean [K] | Final T min / max [K] | Last-20 T-mean span [K] | Collector voltage [V] |
+| --- | --- | --- | --- | --- | --- |
+| PEMFC_surface | 200 | 356.229022 | 353.164029 / 360.945201 | 0.00224409 | 0.484061915 |
+| SOFC | 200 | 1219.798569 | 1015.484763 / 1231.529621 | 0.000721309 | 0.768287132 |
+| SOFC_X | 200 | 1125.597029 | 950.197048 / 1136.349644 | 0.000152036 | 0.781519005 |
+| SOFC_surface | 200 | 1207.749362 | 1009.204992 / 1220.107674 | 0.000162724 | 0.773452952 |
+| hydrogenPump | 200 | 344.880299 | 343.160996 / 347.555876 | 0.0145311 | 1.168295306 |
+| SOEC | 200 | 730.578640 | 723.211733 / 800.259243 | 448.19 | 1.154344039 |
+| SOFC_CO_H2 | 200 | 1121.405078 | 890.877469 / 1135.917061 | 64.4366 | 0.345998829 |
+
+PEMFC_surface, SOFC, SOFC_X, SOFC_surface and hydrogenPump remain bounded with
+small late temperature changes; hydrogenPump still drifts slowly. Normal exit
+alone is not a prescribed nonlinear convergence test. Restart source fields
+are reconstructed by the existing code; the overpotential field uses NO_READ,
+so the continuation is a native restart, not a bitwise uninterrupted trajectory.
+
+PEMFC_surface previously failed on its first GAMG-preconditioned T solve.
+Adding only `directSolveCoarsest true` still failed. Native PBiCGStab/DILU
+instead met the temperature tolerance in five startup solves, with at most
+88 iterations. Its maintained main `fvSolution` now uses DILU preconditioning,
+with the existing 1e-10 tolerance, relTol 0 and maxIter 200, and no T
+relaxation. This completed the 200-step cold start with no T linear failures.
+The six existing PEM surface regression outcomes, including water transfer,
+hydration variants, restart and two-rank operation, also passed in
+`pem-regression/`. At step 200, lambda is 3.73358 to 9.05216 and cathode
+liquid fraction is 0 to 0.0139763 (`pem-final-bounds.json`). These bounds do
+not establish a full long-run water/energy budget or calibrated physics.
+
+SOEC and SOFC_CO_H2 remain oscillatory with relaxation 0.9 and twelve electric
+corrections. Re-evaluating BV currents at final potentials with frozen gas
+state gives SOEC anode/cathode currents 0.655105 / 0.631165 A versus target
+magnitude 0.64 A. In SOFC_CO_H2, H2 and CO give 0.490802 and 0.143710 A
+(sum 0.634513 A), while the cathode gives 0.841040 A. The corresponding
+SOFC currents are 0.639999898 / 0.640000127 A. Source reconstruction errors
+are below 1e-8 relative. Small T linear residuals and exact printed ibar do
+not establish charge/source closure for the oscillatory cases.
+
+### Feed and fixed-count diagnostics
+
+The 20-step restart comparisons in `diagnostics/` start at step 200 and end
+at step 220, keeping overpotential relaxation 0.9 and T relaxation disabled.
+Their candidate flow rates/counts have not been applied to maintained cases.
+
+SOFC_CO_H2's nominal fuel inlet has area 1e-6 m2, speed 0.236 m/s, T 973.15 K
+and final pressure approximately 100018 Pa. Its mole fractions are approximately
+H2/H2O/CO/CO2 = 0.4/0.3/0.2/0.1. The convective H2+CO electron-equivalent
+feed is 0.337767 A, or nominal utilization 1.89480 for a 0.64 A target.
+This is not a strict upper bound on total inlet supply: fixedValue species
+also admit diffusion. An orthogonal inlet-face estimate with EOS density reconstructed from written
+p, T, Y and molecular diffusivities gives roughly 0.256 A H2 plus 0.044 A CO
+of additional inward diffusive electron equivalents. Total advective plus
+estimated diffusive inlet supply is about 0.638 A in that snapshot. It is
+therefore inaccurate to infer mathematical infeasibility solely from the
+convective capacity. Actual material closure must include both inlet fluxes,
+outlet fluxes and reaction sources; current species bounding alone is insufficient.
+
+For an 80% nominal convective utilization, the estimated speed is 0.558965 m/s;
+0.56 m/s was used in the copies. Water-gas-shift exchanges H2 and CO but
+conserves their combined reducing equivalents. SOEC's pure-steam convective
+feed is 1.19312 A equivalent at 0.5 m/s, implying nominal utilization 0.53641;
+its current target does not exceed this convective steam supply.
+
+| Diagnostic | Fixed corrections | Fuel inlet speed [m/s] | Last-10 T-mean span [K] | Final-frozen anode / cathode current [A] |
+| --- | --- | --- | --- | --- |
+| SOEC24 | 24 | 0.5 | 51.2517 | 0.637421 / 0.653532 |
+| SOEC36 | 36 | 0.5 | 0.110242 | 0.640002 / 0.639993 |
+| COH2_feed12 | 12 | 0.56 | 20.0801 | 0.641658 / 0.642625 |
+| COH2_feed24 | 24 | 0.56 | 12.7092 | 0.640076 / 0.640102 |
+
+All four short comparisons completed with converged T linear solves.
+SOEC36 strongly improves charge closure and late temperature stability.
+The CO feed corrections remove the pronounced alternating-temperature pattern
+in the short window, but temperature continues to drift from the old state;
+24 corrections improve current closure further. These are diagnostic candidates,
+not completed long-run steady-state validation of either changed configuration.
+See `feed-capacity.json`, `diagnostics.json` and `diagnostic-currents.json`.
+
+The source audit covered 507 C++ files with zero findings; the 1688-file path
+check and diff whitespace check passed. All physical and numerical limits of
+the preceding serial tests still apply.
+
+## Commit-preparation checks and shared run defaults
+
+Date: 2026-10-25. All thirteen maintained controlDict files now request
+240 steps from time zero, with writeControl timeStep and writeInterval 120.
+The original deltaT values remain: 0.001 for electrochemical cases (endTime
+0.24) and 1 for both CHT cases (endTime 240). OpenFOAM-v2606 foamDictionary
+parsed and verified all thirteen files. Individual case READMEs and the shared
+run guide match these settings. This is configuration verification, not a new
+240-step CFD result; the preceding 200-step and short diagnostic results keep
+their recorded inputs and limitations.
+
+The workbench sources and tests are included in version control; its
+`.workbench/` runtime data remain ignored. GUI fixtures discover the current
+tutorial inventory and use an explicit copied numerical setting for edit tests,
+independent of changing tutorial defaults. All 14 GUI tests passed, including
+loopback HTTP checks, using disposable copies. The source audit checked 507
+C++ files with zero findings; the path check covered 1696 files without
+collisions. All 20 style, 2 build-driver, 8 case-Makefile and 5 case-header
+tests passed, as did diff whitespace checks. No production C++ changed while
+preparing these commits; the previously recorded v2606 build and solver tests
+remain the numerical evidence. Line endings and trailing whitespace were
+normalized in 49 new surface-template/test files, with non-whitespace tokens
+unchanged; case-Makefile and case-header checks passed again.
+
 ## Limits
 
 These short runs establish configuration and implementation regression behavior.

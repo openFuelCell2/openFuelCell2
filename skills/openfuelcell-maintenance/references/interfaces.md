@@ -9,12 +9,14 @@ generated include trees.
 | Responsibility | Source entry point |
 | --- | --- |
 | Application and coupling loop | `src/appSrc/openFuelCell.C` |
+| Optional local GUI | `gui/workbench.py`, `gui/case_io.py`, `gui/logs.py`, `gui/static/` |
 | Main thermal equation | `src/appSrc/EEqns.H` |
 | Main fields and region orchestration | `src/libSrc/fuelCellSystems/fuelCellSystem/` |
 | Region selection, ordering and mappings | `src/libSrc/fuelCellSystems/regions/region/` |
 | Potential equation and current control | `src/libSrc/fuelCellSystems/regions/electric/` |
 | Species and reaction assembly | `src/libSrc/fuelCellSystems/electroChemicalModel/` |
 | Kinetics and charge-source contribution wrapper | `src/libSrc/fuelCellSystems/activationOverpotentialModels/` |
+| Independent paired-face electrochemistry and dedicated gas boundaries | `src/libSrc/fuelCellSystems/surfaceElectroChemistry/` |
 | Equilibrium voltage and reaction stoichiometry | `src/libSrc/fuelCellSystems/nernstModels/` |
 | Phase abstractions and species closure | `src/libSrc/fuelCellSystems/phaseModel/` |
 | Fluid algorithms and phase-system composites | `src/libSrc/fuelCellSystems/solvers/`, `src/libSrc/fuelCellSystems/phaseSystem/`, `src/libSrc/fuelCellSystems/PhaseSystems/` |
@@ -33,27 +35,111 @@ application reads the top-level `nCouplingIter` from the main
 (default 3; minimum 1).
 
 ```text
-startup: fuelCell.mapToCell()
+startup: fuelCell constructs regions and the optional surface model
+         fuelCell.mapToCell()
 time step
   advance time; update deltaT or local reciprocal time step
   fuelCell.mapFromCell()
-  coupling iteration
-    fuelCell.correct()
-    first iteration: fuelCell.solve()          [all regions]
-    later iterations: fuelCell.solveElectric() [electric regions only]
-  fuelCell.finalizeReactionCurrents()
+  fuelCell.solve(nCouplingIter)
   fuelCell.mapToCell()
   EEqns.H: solve main temperature
   write fields
 ```
 
-`fuelCellSystem` delegates region operations and gathers thermal coefficients
-and reaction heat. `finalizeReactionCurrents()` refreshes reaction sources at
-the last potentials and resolves pathway currents when requested by electric
-regions. Changing this sequence changes which state species, charge and heat
-sources represent; document any new synchronization point explicitly.
+`fuelCellSystem::solve(nCouplingIter)` owns the coupling sequence. In volume
+mode it calls `correct()` each iteration, `solve()` for all regions on the
+first iteration, then `solveElectric()` on later iterations. It finishes with
+`finalizeReactionCurrents()`, which refreshes reaction sources at the last
+potentials and resolves pathway currents only when an electric region requests
+`reactionResolvedCurrent`. Otherwise it returns without another reaction
+evaluation, so written volume `j` can precede the last potential update.
+Surface mode calls
+`correct()` and `solve()` once per time step, regardless of nCouplingIter.
+`mapToCell()` gathers regional thermal coefficients and reaction heat, then
+adds the owned surface heat. Changing this sequence changes which state
+species, charge and heat sources represent; document any new synchronization
+point explicitly.
 
 ## Configuration boundary
+
+### Independent surface mode
+
+`fuelCellSystem` owns an optional `autoPtr<surfaceReactionModel>`, selected through
+the `surfaceElectroChemistry` subdictionary in main `constant/cellProperties`
+when present. The factory uses the dictionary already read by `fuelCellSystem`;
+models own a copy of the subdictionary and perform no separate file read.
+The native runtime table selects `type solidOxide` (default) or `type pem`. The model
+does not derive from volume kinetics and does not assemble charge source fields.
+Its constructor rejects electric regions and volume electrochemistry on either
+reacting gas region. Controls belong to `surfaceControls/<cell>` in the main
+`constant/regionProperties`, not to `electricControls`.
+
+The system constructs the model after all sub-meshes exist and destroys it
+before destroying those sub-meshes. The application neither declares nor calls
+the model directly. `fuelCellSystem::correct()` refreshes regions before the
+surface reaction, and `solve()` advances regions before surface finalization.
+Finalization refreshes
+native thermodynamics/composition closure and boundary flux coefficients while
+holding the applied current and voltage fixed. After normal regional thermal
+mapping, `mapToCell()` adds the model's separately owned heat field.
+The volume coupling loop, `solveElectric()` and reaction-current attribution
+are not called by this branch. No additional executable is built.
+
+The solid-oxide implementation supports one full-cell reaction on two single-phase
+gas regions with inert-species closure and translated conformal static patches.
+Mapped integrated currents and solid-side heat rates use native distributed
+`mappedPatchBase` addressing. A one-to-one area/position check rejects
+nonmatching patches. Active species use `surfaceReactionMassFraction`, velocity
+uses `surfaceReactionVelocity` and pressure uses native `fixedFluxPressure`.
+Dedicated patch classes are compiled into `libfuelCellSystem.so`; load it in
+controlDict for native utilities reading these fields. The unsolved species
+closes the sum, including when it participates in the reaction.
+
+See [the case guide](../../../run/SOFC_surface/README.md) and
+[focused tests](../../../tests/surfaceReaction/README.md).
+
+Files under `fuelCellSystems/surfaceElectroChemistry/` are grouped by role:
+
+| Directory | Responsibility |
+| --- | --- |
+| `surfaceReactionModel/` | Dictionary-owning runtime interface and model selection |
+| `solidOxide/` | Single-phase solid-oxide surface reaction |
+| `pem/` | Low-temperature PEM surface reaction |
+| `membraneWater/` | Independent membrane transport and interface sorption |
+| `surfaceReaction/` | Shared current/voltage closure, thermal sampling and mapping |
+| `derivedFvPatchFields/` | Dedicated species, phase, velocity, pressure and membrane boundaries |
+
+Runtime constructors take `(const fvMesh&, const dictionary&)`. Add new
+compilation units to `fuelCellSystems/Make/files`; clients include public
+headers through the library's `lnInclude` directory.
+
+Surface `j0` remains an area-based Function1 [A/m2]. Optional electrode
+`species/<name>` entries read native `cRef` [mol/m3] and order `ksi`; the
+multiplier is the product of `(rho*Y/(W*cRef))^ksi`, with W in kg/mol. Convert
+volume exchange current with the catalyst thickness before supplying j0.
+This does not resolve the catalyst's internal potential distribution.
+
+The independent PEM class uses single-phase humid anode gas, cathode gas/liquid
+flow and `membraneWaterTransport` on the existing solid electrolyte mesh. It
+does not create an electric mesh or call the legacy dissolved-water model.
+`membraneWaterTransfer` supplies one gas/liquid sorption law to both fluid and
+membrane boundaries. The material `nd` coefficient means nDrag=nd*lambda.
+Native FaceCellWave/globalIndex/mapDistribute construct conservative straight
+current columns and integrate local membrane resistance from lambda and T.
+Only additional contact resistance belongs in `contactASR`.
+
+PEM boundaries are `membraneWaterContent`, `surfacePhaseMassFraction`,
+`surfacePhaseFraction` and `surfacePhaseMassFluxVelocity`. The phase-fraction
+boundary exposes prescribed volume flux to `phaseModel::correctInflowOutflow`;
+that method otherwise retains its original behavior. Single-phase anode pressure
+uses `surfaceMassFluxPressure`, a fixedFluxPressure extension overriding the
+native updateSnGrad callback with a prescribed mass target. Cathode pressure
+continues using native fixedFluxPressure. No reaction law is added to the flow
+or volume-reaction algorithms. See
+[PEMFC_surface](../../../run/PEMFC_surface/README.md) for coefficients, field
+names, phase-allocation closure, liquid thermodynamics and scope.
+
+### Volume-mode inputs
 
 | Input | Owner / meaning |
 | --- | --- |
@@ -149,6 +235,8 @@ before writing. Coupled patches exchange values first. This is static input
 conversion; arbitrary time-dependent or nonzero-gradient X conditions require
 native Y conditions instead. Keep native Ydefault behavior when no X fallback
 is requested. Reacting mixtures use the native mechanism's species ordering.
+Generated Y inputs retain at least 17 significant digits; their precision is
+independent of result-write settings. Restore the stream precision after writing.
 Field reading, boundary compatibility and composition conversion have separate
 responsibilities within compositionInput.C; no additional input-manager class
 or persistent conversion state is used.

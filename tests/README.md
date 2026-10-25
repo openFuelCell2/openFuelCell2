@@ -12,8 +12,13 @@ checkout.
 | --- | --- | --- |
 | Source paths | `check_case_paths.py` | Case-insensitive paths and flattened include collisions |
 | Build drivers | `build/test_allwmake.py` | Dependency order and failure propagation using mock commands; no compilation |
+| Optional GUI | `gui/test_workbench.py` | Disposable case copies, dictionary saves, task restrictions, log parsing and loopback HTTP API; no CFD solver |
 | Source style | `style/check_sources.py`, `style/test_style.py` | Header metadata, layout audit and formatter regressions |
 | DGM kernel | `dustyGas/test_kernel.C` | OpenFOAM transport identities and binary/ternary limits |
+| Electric current | `electricCurrent/run_current.py` | Analytic series-conductor current and Joule heating across a conductivity jump |
+| Thermodynamic coupling | `thermoCoupling/run_thermo.py` | Updated-mixture kinetics and manufactured production thermal-source steps |
+| Surface electrochemistry | `surfaceReaction/run_surface.py`, `surfaceReaction/test_current.C` | Signed face-current closure, native Faraday boundary fluxes, heat mapping and serial/MPI startup |
+| PEM surface/membrane water | `surfaceReaction/run_pem.py` | Two-phase boundary fluxes, membrane-water conservation, hydration feedback, sealed membrane, restart and MPI current columns |
 | Configuration | `configuration/run_configuration.py` | Electric controls, optional files, native/electrochemical reactions and DGM/Wilke selection |
 | Composition/inlet behavior | `inlets/run_inlets.py` | X/Y conversion, four-species chemistry equivalence, utilization, restart and invalid inputs |
 | Serial/MPI integration | `inlets/run_feature_case.py` | Shipped SOFC_X, coupled partitioning, both feeds, species bounds and DGM correction closure |
@@ -26,7 +31,7 @@ physical or dictionary inputs. Detailed interfaces are documented in the
 [style](style/README.md) guides. `style/format_sources.py` is an optional
 maintenance tool, not another simulation test.
 
-The four OpenFOAM entry points import shared operations directly from
+The OpenFOAM regression entry points import shared operations directly from
 `case_tools.py`: case copies, dictionary edits, serial/MPI completion checks,
 ASCII fields, Faradaic feed checks and JSON reports. They do not import another
 test runner. This module is internal test support, not a separate CLI or a
@@ -65,6 +70,10 @@ against the newly built project library:
 ```bash
 wmake tests/dustyGas
 Test-dustyGas
+wmake tests/electricCurrent
+python3 -B tests/electricCurrent/run_current.py --output /tmp/ofc-current
+wmake tests/thermoCoupling
+python3 -B tests/thermoCoupling/run_thermo.py --output /tmp/ofc-thermo
 ```
 
 ```bash

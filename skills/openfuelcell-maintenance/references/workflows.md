@@ -65,6 +65,14 @@ a naming-portability check, not proof that OpenFOAM itself runs natively on Wind
 
 ## CLI and Make interfaces
 
+The optional browser workbench starts with `python3 -B gui/workbench.py --open`.
+It keeps shipped tutorials read-only, copies inputs into a separate workspace,
+and invokes the existing case-local Make targets. See `gui/README.md` for the
+task allowlist, dictionary-save checks, backups and termination limitations.
+Run `python3 -B -m unittest discover -s tests/gui -p 'test_*.py' -v` for its
+disposable fixtures and loopback HTTP checks; these do not run a CFD solver.
+Do not replace the native mesh or decomposition workflow inside the GUI.
+
 | Entry point | Inputs / result |
 | --- | --- |
 | `make -C run list` | Discover current case Makefiles; do not hard-code the case inventory |
@@ -176,6 +184,25 @@ preparation can therefore rebuild meshes/partitions and restore working `0`
 from `0.orig`; perform verification on disposable copies.
 
 ### Script and solver checks
+
+For independent surface electrochemistry, use the existing `openFuelCell`
+executable and newly rebuilt `libfuelCellSystem`. Build the focused checks with
+`wmake tests/surfaceReaction` and `wmake tests/surfaceReaction/fields`, then run
+`Test-surfaceReaction` and
+`python3 -B tests/surfaceReaction/run_surface.py --output NEW_DIRECTORY --mpi`.
+The suite uses disposable SOFC_surface copies and separates signed algebraic
+closure, actual native boundary flux checks, full solver startup and distributed
+face mapping. See its README for restrictions and output interpretation.
+
+For PEM surface reactions also run
+`python3 -B tests/surfaceReaction/run_pem.py --output NEW_DIRECTORY --mpi`.
+Rebuild `tests/surfaceReaction/fields` after source/interface changes; it selects
+the configured surface type at runtime. The PEM suite uses physical Euler time
+for directly measurable membrane inventory, initially absent liquid, sealed
+water boundaries, dry/wet hydration variants, restart and cross-rank current
+columns. It checks phase fluxes before the final boundary refresh, not just
+the requested targets. Old volume-mode dissolved-water regressions remain
+separate; do not apply the surface membrane discretization to the legacy model.
 
 For C++ documentation or formatting changes, follow
 [the source-style checks](../../../tests/style/README.md). Run

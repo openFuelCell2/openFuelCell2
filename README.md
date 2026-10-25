@@ -35,7 +35,10 @@ The current checkout includes the following solver and case-workflow changes:
 | Area | Change |
 | --- | --- |
 | Electric solution | Newton-linearized reaction sources and voltage-step-limited galvanostatic control; additional coupling iterations re-solve only electric regions. |
+| Coupled thermodynamics | Continuous-phase temperature follows the main mesh through composition changes. Electric current and Joule heat use the potential equation's discrete face flux. |
 | Reactions | Named electrochemical pathways can share potential equations and run alongside native OpenFOAM chemical reactions. SOFC_CO_H2 demonstrates H2/CO pathways and water-gas-shift chemistry. |
+| Surface electrochemistry | Independent paired-face kinetics and scalar current/voltage control run inside the same `openFuelCell` executable, without potential equations. Configure `surfaceElectroChemistry` in main `constant/cellProperties`; SOFC_surface provides an example. |
+| Low-temperature surface reactions | PEMFC_surface couples cathode gas/liquid flow, membrane-water diffusion/drag, finite-rate sorption and hydration-dependent membrane resistance without potential equations. |
 | Configuration | Collector controls live in main `constant/regionProperties`; regional model settings live in `constant/<region>/regionProperties`. Electrochemical and ordinary chemical reaction dictionaries have separate names. |
 | Porous species transport | `dustyGas` uses coupled `general` transport by default; `wilke` explicitly selects its scalar approximation in the same `diffusivityModel` dictionary. |
 | Composition inputs | Missing native mass-fraction files can be initialized from `X.<species>` mole-fraction fields, including supported inlet boundary values. Existing mass-fraction files take precedence. |
@@ -148,6 +151,19 @@ results. Edit `system/controlDict` for run controls; preparation preserves it.
 
 See [run/README.md](run/README.md) and the individual case READMEs for details.
 
+## Optional GUI
+
+The [openFuelCell2 Workbench](gui/README.md) provides a local browser interface
+for case copies, native dictionary editing, Make tasks and log monitoring.
+It requires only Python 3.8+ and a modern browser; OpenFOAM-v2606 must be loaded
+for native dictionary saves and task execution. Shipped templates are read-only.
+
+```bash
+python3 -B gui/workbench.py --open
+```
+
+The GUI is optional and does not change the solver or command-line workflow.
+
 ## Tutorial cases
 
 | Case | Application |
@@ -158,6 +174,8 @@ See [run/README.md](run/README.md) and the individual case READMEs for details.
 | [HTPEMEC](run/HTPEMEC/README.md) | High-temperature PEM water electrolyzer |
 | [hydrogenPump](run/hydrogenPump/README.md) | Hydrogen pump cell |
 | [SOFC](run/SOFC/README.md) | Solid oxide fuel cell |
+| [SOFC_surface](run/SOFC_surface/README.md) | Independent surface electrochemistry without electric sub-meshes |
+| [PEMFC_surface](run/PEMFC_surface/README.md) | Two-phase PEM surface reactions and independent membrane-water transport |
 | [SOFC_X](run/SOFC_X/README.md) | SOFC with X inputs, utilization-driven feeds and general DGM |
 | [SOEC](run/SOEC/README.md) | Solid oxide electrolyzer |
 | [SOFC_CO_H2](run/SOFC_CO_H2/README.md) | SOFC with H2/CO electrochemical pathways and native chemical reactions |
@@ -186,6 +204,16 @@ with a positive `maxPhiStep` limit (default 0.2 V). `nCouplingIter` in
 the main `system/fvSolution` controls electrochemical coupling iterations
 (top-level entry, default 3, minimum 1; read once at startup);
 only electric regions are re-solved after the first iteration of each step.
+The openFuelCell tutorials configure 12 corrections and omit main temperature
+equation relaxation. Surface electrochemistry runs once per outer step without
+potential equations; the native CHT solver does not use `nCouplingIter`.
+
+**User note:** Increasing `nCouplingIter` in the main `system/fvSolution` can
+improve the stability of volume electrochemical coupling when potentials,
+reaction currents or coupled temperatures oscillate. Increase it gradually
+and restart the solver after changing it; additional corrections increase
+the cost per step. See the [electric coupling stability guidance](run/README.md#electric-coupling-stability)
+for configuration and convergence checks.
 
 Named `electrochemicalReactions` can share the potential equations. Optional
 ordinary chemical reactions use OpenFOAM's native

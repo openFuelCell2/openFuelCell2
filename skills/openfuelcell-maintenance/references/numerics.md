@@ -39,7 +39,44 @@ or infer physical accuracy from linear residual alone. Increasing coupling
 iterations has a cost; the current loop re-solves only electric regions after
 the first iteration, not flow and species.
 
+Electric current is reconstructed from the potential Laplacian's face flux,
+including its selected interpolation and correction scheme. Multiplying a
+cell gradient by cell conductivity gives inconsistent interface currents and
+Joule heat at conductivity jumps. Reaction-current attribution uses the same
+flux convention. The analytic check is in `tests/electricCurrent/README.md`.
+
 ## Equilibrium potential and pressure
+
+The solid-oxide surface mode in `surfaceElectroChemistry/` does not solve
+electric equations or reuse volume charge sources. It closes
+`E - V = etaA(j) + etaC(j) + ASR*j`, with signed `j` [A/m2], area-based
+exchange currents and a positive ASR [ohm m2]. Both kinetic laws are symmetric
+Butler-Volmer. Native species Gibbs energies include pressure once; the
+remaining reaction quotient contains only mole fractions.
+
+Its constant-current constraint integrates actual face currents and areas using
+MPI reductions. This is an algebraic constraint at the pre-flow composition,
+not proof of coupled steady-state convergence. Faraday production [kg/s per
+face] has the opposite sign to gas-outward flux. The active-species mixed
+condition includes both mass-average convection and the frozen DGM correction
+on the left of YiEqn. The unsolved species carries the complementary flux.
+Post-flow finalization closes written compositions and refreshes boundary
+coefficients, without re-solving or relabelling the applied electrical state.
+Reaction enthalpy minus electrical work supplies heat to adjacent solid cells;
+do not add volume activation/Joule heat again. Only conformal translated
+patches are currently supported. See `tests/surfaceReaction/README.md`.
+
+`fuelCellSystem` owns surface-model lifetime and calls its correction once per
+time step before regional transport. Finalization follows regional solves;
+surface heat enters `mapToCell()` after regional thermal mapping. Keep that
+order when changing application or system-level coupling.
+
+Optional surface concentration orders use the same molar-concentration law as
+volume kinetics. Area exchange currents equal volumetric reference values times
+the represented catalyst thickness; do not copy values between A/m3 and A/m2.
+Lumped ASR must represent the material stack being reduced. The local current
+solve reserves half the global current-error budget using ASR as a lower bound
+on d(deltaV)/dj, avoiding an inconsistent local voltage-tolerance floor.
 
 The `standard` Nernst model evaluates species `Ha(p,T)` and `S(p,T)` at local
 absolute pressure and temperature. Their Gibbs combination `Ha - T*S` already
@@ -144,6 +181,40 @@ Startup or bounded fractions alone do not establish predictive performance.
 
 ## Dissolved-water transport
 
+Surface water-storage diagnostics evaluate native fvc::ddt(lambda), matching
+the equation scheme. Their storage term is zero for steadyState; a per-iteration
+inventory increment divided by deltaT is not steady storage.
+
+### Independent PEM surface mode
+
+`pemSurfaceElectroChemicalModel` owns `membraneWaterTransport` on the solid
+electrolyte sub-mesh. It solves fixed-site storage, diffusion and drag with
+finite-rate boundary sorption, without potential fields or the legacy per-cell
+reference feedback. Do not change `standardDWModel` to obtain this behavior.
+The current-column mapping must be locally conservative and the membrane must
+be a straight conformal extrusion. Area-specific membrane resistance is the
+column integral of 1/sigma(lambda,T), not a resistance from mean lambda.
+
+Reaction water enters cathode liquid; membrane gas/liquid exchange is separate.
+Equal and opposite molar transfers feed the lambda boundary and fluid mass
+rates. Check d(integral(rhoOnEW*lambda))/dt plus outward membrane water flux,
+including boundary drag; a diffusion-only lambda gradient is not sufficient.
+Coefficients remain frozen during each conservative water solve. Native bulk
+evaporation/condensation remains owned by the existing phase system.
+
+The injected boundary phase fractions are an absolute-volume-flux allocation,
+not a wetted-area correlation. Physical wet-contact weighting uses adjacent
+liquid inventory. The alpha transport callback and single-phase pressure
+boundary preserve prescribed fluxes before final field synchronization; do not
+hide errors by checking only after the model reapplies its boundary values.
+Hydration-dependent membrane resistance replaces, rather than augments, any
+membrane contribution in contactASR. Native liquid hPolynomial/icoPolynomial
+thermo supplies full liquid Gibbs/enthalpy values. Sorption heat uses one bound
+water enthalpy referenced to liquid, while native bulk latent heat is not added
+again. See the independent PEM case/test guide for limits.
+
+### Existing volume-mode membrane model
+
 `dissolvedModels::standardDWModel::solve()` retains the global sorption-feedback
 reference treatment. Before matrix relaxation and solution, it computes
 `iDot = gSum(dmdt*V)/gSum(V)` and calls
@@ -155,6 +226,22 @@ during documentation or formatting changes.
 
 ## Thermal equation
 
+Continuous-phase temperature is owned by the main mesh. Map it into the actual
+phase T field, close composition before updating properties, and recompute he
+from p,T for that continuous phase. Inverting old he after changing composition
+creates an artificial temperature change and feeds it into reaction kinetics.
+Non-continuous phases retain their own energy equations. The native surface
+field checker perturbs composition and verifies preservation of imposed T.
+Gas-model composition wraps the anisothermal update; the reacting wrapper
+evaluates sources last, after density and mole fractions are current. Species
+equations obtain sources through the shared virtual reactionRateMatrix API.
+`tests/thermoCoupling` checks this ordering against an explicit kinetic law.
+
+The single-phase PIMPLE loop corrects momentum and pressure before species.
+The first species equation must use an established mass flux when surface
+reactions prescribe a nonzero boundary transfer. A zero initial internal flux
+with an active reaction can exhaust a species before the pressure solve.
+
 Each physical region supplies native thermophysical data through
 `thermophysicalProperties`. Fluid storage uses phase*rho*Cp and solid storage
 uses rho*Cp; these coefficients are mapped to the main mesh. The existing
@@ -162,16 +249,28 @@ uses rho*Cp; these coefficients are mapped to the main mesh. The existing
 contribution. Its Cp entry does not add separate skeleton heat storage. Preserve
 the native advection and conduction paths when changing the energy equation.
 
-`src/appSrc/EEqns.H` currently solves the main energy equation; it is not
-disabled. It includes `QdotCell`, an implicit `dQdotdTCell` contribution and an
-old-time temperature compensation term. Inspect that equation and reaction
-heat construction together before changing the linearization anchor.
+`src/appSrc/EEqns.H` solves the main energy equation with mapped `QdotCell`.
+Its heat linearisation is `Q(Tk) + min(dQdotdT,0)*(T-Tk)`: negative derivatives
+are implicit and positive derivatives remain explicit through native SuSp.
+The compensation uses the current source-evaluation temperature, not physical
+oldTime. Each repeated correction re-anchors at its new source-evaluation state.
 
 The electrochemical heat derivative is not a complete coupled Newton
 derivative: current/overpotential dependencies are not all differentiated.
 Do not advertise it as a full thermal Newton method. Check total heat budget,
 temperature extrema and drift, thermal boundary fluxes and time-step
 sensitivity in addition to electric convergence.
+
+All tutorials omit temperature equation relaxation. Native
+fvMatrix::relax(1) still modifies diagonal dominance; omission skips that
+operation. Near-unit equation relaxation can strongly damp global thermal
+modes on thin conducting cells. SteadyState removes the solid heat-capacity
+term, so that damping is numerical storage. SOFC, SOEC and SOFC_CO_H2 use
+electrode overpotential relaxation 0.9. The openFuelCell tutorials
+configure twelve electric corrections; surface mode still runs once per outer
+step. Native CHT does not use nCouplingIter.
+Validate actual nonlinear charge balance alongside its mapped heat; the printed
+linearised galvanostatic target alone is insufficient.
 
 ## Drift-flux and phase-change status
 

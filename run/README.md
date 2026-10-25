@@ -9,6 +9,8 @@
 | High-temperature PEM electrolyzer / fuel cell | `HTPEMEC` / `HTPEMFC` |
 | Hydrogen pump | `hydrogenPump` |
 | Solid oxide fuel cell / electrolyzer | `SOFC` / `SOEC` |
+| Surface-reaction SOFC without potential equations | [SOFC_surface](SOFC_surface/README.md) |
+| Two-phase PEM surface reactions and membrane water | [PEMFC_surface](PEMFC_surface/README.md) |
 | SOFC with mole-fraction inputs, utilization inlets and DGM | [SOFC_X](SOFC_X/README.md) |
 | Multi-pathway SOFC with native chemistry | [SOFC_CO_H2](SOFC_CO_H2/README.md) |
 
@@ -202,23 +204,58 @@ Before solver launch, review these inputs for the chosen models:
 | `constant/<solid>/thermophysicalProperties` | Solid density, heat capacity and thermal transport data. |
 | `constant/<electric>/regionProperties` | Conductivity `sigma` and applicable dissolved-model settings, with valid local zone names. |
 | `constant/g` | Gravity field read at openFuelCell startup, including when gravity is set to zero. |
-| `constant/cellProperties` | Optional main cell-properties dictionary. MPI partition settings are read from `system/decomposeParDict`. |
+| `constant/cellProperties` | Main cell properties; optional for volume mode, required for the `surfaceElectroChemistry` settings in surface mode. MPI partition settings are read from `system/decomposeParDict`. |
 | Other selected-model dictionaries | Retain additional multiphase, radiation, source or transport inputs used by the chosen tutorial. The list above is not a universal replacement for model-specific requirements. |
 
-All non-CHT tutorials share the main-temperature settings in
-`system/fvSolution`: PBiCGStab with a GAMG preconditioner and DILU smoothing,
-solver tolerance 1e-10, relative tolerance 0 and maximum 200 linear iterations.
-T equation relaxation is 0.99995 except in hydrogenPump, which uses 0.999.
-The preconditioner tolerance is 1e-12 with relative tolerance 0.
+All tutorials run 240 steps from time zero and write fields every 120 steps
+using `writeControl timeStep` and `writeInterval 120`. The existing `deltaT`
+is retained: `endTime` is 0.24 for the electrochemical cases (`deltaT 0.001`)
+and 240 for both CHT cases (`deltaT 1`). For steady/LTS cases, these time
+labels are iteration coordinates.
+
+All non-CHT tutorials use PBiCGStab for the main temperature equation in
+`system/fvSolution`, with tolerance 1e-10, relative tolerance 0 and a maximum
+of 200 linear iterations. PEMFC_surface uses DILU preconditioning; the other
+cases use a GAMG preconditioner with DILU smoothing.
+All tutorials omit temperature equation relaxation. The openFuelCell cases set
+`nCouplingIter 12`; volume electrochemistry re-solves the electric regions after
+the first flow/species correction. Surface models still run once per outer
+step without potential equations. The native CHT solver does not use this key.
+Volume SOFC retains electrode overpotential relaxation 0.9.
+The GAMG preconditioner tolerance is 1e-12 with relative tolerance 0.
 These settings apply to the main T equation only;
 sub-mesh equations retain their case-specific controls. CHT tutorials retain
-their separate settings.
+their separate thermal solver settings.
 
-The hydrogenPump exception follows matched ten-step serial and MPI checks:
-0.999 remains stable over this short interval, whereas 0.99995 and 0.9999
-develop nonphysical temperatures. These checks do not establish steady-state
-convergence or physical validation; see the
-[validation record](../tests/VALIDATION.md).
+The thermal equation uses native SuSp to keep stabilising heat-source
+derivatives implicit, anchored at the source-evaluation temperature. Read the
+[validation record](../tests/VALIDATION.md) for measured temperature drift and
+nonlinear current balance; a completed linear solve alone does not establish
+coupled steady-state convergence.
+
+### Electric coupling stability
+
+Increasing `nCouplingIter` can improve the stability of volume electrochemical
+coupling when potentials, reaction currents or coupled temperatures oscillate.
+Set it at the top level of the main `system/fvSolution`, for example:
+
+```foam
+nCouplingIter 24;
+```
+
+Increase the count gradually, for example from 12 to 24 and then 36, and
+compare actual integrated reaction currents, collector voltage and late
+temperature changes. The appropriate count depends on the case. The solver
+reads this setting once at startup, so restart after changing it. Additional
+corrections re-solve only electric regions after the first flow/species solve,
+increasing the computational cost per outer step.
+
+This can improve electric/heat-source coupling while temperature relaxation
+remains disabled. Check inlet reactant supply and temperature linear-solver
+convergence separately; more electric corrections do not resolve those issues.
+Agreement of the printed galvanostatic `ibar` with its target alone does not
+establish nonlinear convergence. This setting does not iterate the independent
+surface-reaction models and is not used by the native CHT solver.
 
 Phase-qualified models use corresponding filenames, for example
 `thermophysicalProperties.air`, `diffusivityModel.air` and
@@ -233,6 +270,13 @@ required fluid phase definitions and electric conductivity settings cannot be
 omitted.
 
 ### Current/voltage control and reactions
+
+[SOFC_surface](SOFC_surface/README.md) uses an independent face-reaction module
+in the same `openFuelCell` executable. Its main
+`surfaceElectroChemistry` in `constant/cellProperties` selects the module and
+`surfaceControls/<cell>` in `constant/regionProperties` sets current or voltage.
+It requires no electric sub-meshes or volume electrochemical dictionaries.
+The collector controls and reaction files below describe the volume mode.
 
 Configure collector control in the main mesh's `constant/regionProperties`, not
 in a sub-mesh file:
