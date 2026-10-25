@@ -71,11 +71,11 @@ def chemistry_x_check(output):
         source.unlink()
     results = {'Y': solve(baseline), 'X': solve(case)}
     for name in species:
-        if any(abs(value - expected[name]) > 2e-6
+        if any(abs(value - expected[name]) > 1e-14
                for value in scalar_values(case / f'0/fuel/{name}')):
             raise RuntimeError(f'Wrong native-chemistry X conversion for {name}')
     if len(results['X']['history']) != len(results['Y']['history']) or any(
-            abs(new[0] - old[0]) > .01 or abs(new[1] - old[1]) > 1e-6
+            abs(new[0] - old[0]) > .01 or abs(new[1] - old[1]) > 5e-6
             for new, old in zip(results['X']['history'], results['Y']['history'])):
         raise RuntimeError('Native-chemistry Y/X control histories differ')
     text = (case / 'log.run').read_text()
@@ -98,6 +98,11 @@ def main():
     args = parser.parse_args()
     output = output_directory(parser, args.output)
     baseline = prepare(output, 'SOFC', 1)
+    # Isolate composition input from damped kinetic iteration history.
+    for region in ('fuel', 'air'):
+        set_entry(baseline, f'constant/{region}/electroChemicalProperties',
+                  'activationOverpotentialModel/relax', '1')
+    set_entry(baseline, 'system/controlDict', 'writePrecision', '17')
     cases = {name: clone(baseline, output, name) for name in
              ('X_input', 'mixed_input', 'Y_precedence', 'utilization_auto',
               'utilization_explicit', 'bad_X', 'bad_utilization', 'X_backflow',
@@ -127,7 +132,8 @@ def main():
             raise RuntimeError(f'Y/X time-step counts differ: {name}')
         if len(result['history']) != len(reference['history']):
             raise RuntimeError(f'Y/X control-history lengths differ: {name}')
-        if any(abs(new[0] - old[0]) > .01 or abs(new[1] - old[1]) > 1e-6
+        # Input roundoff can change the iterative solver's stopping iteration.
+        if any(abs(new[0] - old[0]) > .01 or abs(new[1] - old[1]) > 5e-6
                for new, old in zip(result['history'], reference['history'])):
             raise RuntimeError(f'Y/X histories differ beyond input rounding: {name}')
 

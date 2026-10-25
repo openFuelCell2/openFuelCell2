@@ -363,6 +363,8 @@ void prepareMoleFractionFields(const fvMesh& mesh, const word& phaseName)
     }
     convertFields(weights, massInput, input, output);
     // Validate the complete composition before writing any new species file.
+    // These are solver inputs, independent of the result-write precision.
+    const unsigned precision = IOstream::minPrecision(17);
     forAll(output, i)
     {
         if (massInput[i])
@@ -377,5 +379,6 @@ void prepareMoleFractionFields(const fvMesh& mesh, const word& phaseName)
         Info<< "Converted " << input[i].name() << " to mass-fraction field "
             << output[i].name() << " in region " << mesh.name() << endl;
     }
+    IOstream::defaultPrecision(precision);
 }
 }

@@ -143,10 +143,16 @@ python3 -B tests/inlets/run_inlets.py --output /tmp/openfuelcell-inlet-check
 The path must be new. The suite prepares disposable SOFC copies, checks equivalent
 Y/X and mixed input, Y precedence, automatic/explicit utilization current,
 rejected inputs and Y-based restart.
+The binary input-equivalence fixture uses undamped kinetic updates and
+17-digit output to isolate composition conversion from kinetic damping history.
 Boundary checks include distinct current/inflow compositions, zero X gradients,
 and rejection of nonzero X gradients or unsupported X patch types before writing Y.
 It also compares four-species Y/X input with native water-gas-shift chemistry,
 checks reaction-model selection and verifies final species bounds/closure.
+Converted four-species inputs must agree with the supplied mass fractions to
+1e-14. Control histories allow 5 microvolts for roundoff-sensitive iterative
+solves; input files retain at least 17 significant digits independently of
+the result-write precision.
 Shared case operations, ASCII field reading and feed checks live in
 `tests/case_tools.py`; the inlet suite does not depend on another test runner.
 The shipped combined case provides the serial/MPI integration check:
