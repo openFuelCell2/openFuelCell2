@@ -151,6 +151,14 @@ named source/interface paths; no simulation is required.
 
 ### Case file headers
 
+Prepare case inputs in native OpenFOAM format: use `FoamFile` metadata,
+four-space indentation, aligned keyword values, separate lines for dictionary
+braces and readable lists. Expand nested dictionaries and patch conditions
+instead of compressing them onto one line. Use native field classes,
+dimensions and boundary dictionaries; preserve the model's expected input
+units. Apply the same layout to inputs written by test scripts and to
+configuration examples in documentation.
+
 Maintained case dictionaries and field templates under `0.orig`, `constant`
 and `system` use the compact openFuelCell2 banner, including the openFuelCell
 origin, OpenFOAM basis, 2026 Forschungszentrum Jülich GmbH copyright and
@@ -289,3 +297,38 @@ before citing results; legacy algorithms and current native main-mesh partitioni
 are not equivalent. Record new evidence with version, command, case inputs,
 rank count, duration and limitations. Update documentation with changed keys or
 contracts, without rewriting unrelated historical results.
+
+## Battery verification
+
+Build with the supported environment, then run the production particle kernel
+and the copied-case integration suite:
+
+```bash
+wmake tests/battery
+Test-batteryParticle
+python3 -B tests/battery/run_battery.py --output /tmp/ofc-battery --steps 240 --mpi
+```
+
+The [battery guide](../../../tests/battery/README.md) defines the checks and
+limits. Cases use illustrative inputs. Separate analytic-kernel agreement,
+charge/lithium conservation, restart/MPI equivalence and calibration. A passed
+suite does not establish agreement with an independent complete DFN solution.
+
+For multi-ion transport and the dilute battery branch:
+
+```bash
+wmake tests/ionTransport
+python3 -B tests/ionTransport/run_ions.py --output /tmp/ofc-ions
+python3 -B tests/battery/run_battery.py --output /tmp/ofc-np-battery --case LIB_NP --steps 240 --mpi
+```
+
+The [ion guide](../../../tests/ionTransport/README.md) defines analytic
+migration/junction/diffusion and multi-ion inventory checks. The NP battery
+runner also checks native concentration and oriented-flux reconstruction.
+
+For simple serial profiles and process timings, use
+`python3 -B tests/battery/run_simple.py --output NEW_DIRECTORY`.
+It prepares both original battery cases and a dilute binary reference, preserves
+full case outputs, and separates solver wall time from mesh/postprocessing cost.
+The [battery guide](../../../tests/battery/README.md#simple-profiles-and-report)
+defines the fixed profile, matching convention and gnuplot export command.

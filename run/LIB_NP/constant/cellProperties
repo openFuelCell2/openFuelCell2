@@ -1,0 +1,76 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          cellProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Illustrative parameters: this case is a numerical demonstration.
+battery
+{
+    electrolyte     salt;
+
+    negative
+    {
+        electron        electronNegative;
+        cellZone        negative;
+        activeFraction  0.6;
+        cMax            30000;          // mol/m3 of active material
+        jRef            1;              // A/m2 at ceRef and theta = 0.5
+        ceRef           10;             // mol/m3 of pore electrolyte
+
+        U               table
+        (
+            (0.01 0.8)
+            (0.2 0.2)
+            (0.5 0.13)
+            (0.8 0.09)
+            (0.99 0.06)
+        );
+
+        particle
+        {
+            radius          5e-6;       // m
+            D               1e-14;      // m2/s
+            nRadial         12;
+        }
+    }
+
+    positive
+    {
+        electron        electronPositive;
+        cellZone        positive;
+        activeFraction  0.6;
+        cMax            50000;
+        jRef            1;
+        ceRef           10;
+
+        U               table
+        (
+            (0.01 4.5)
+            (0.2 4.2)
+            (0.5 3.9)
+            (0.8 3.6)
+            (0.99 3.0)
+        );
+
+        particle
+        {
+            radius          5e-6;
+            D               1e-14;
+            nRadial         12;
+        }
+    }
+}
+
+// ************************************************************************* //

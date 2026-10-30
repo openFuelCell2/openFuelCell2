@@ -1,0 +1,43 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          regionProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+regions
+(
+    electric               (electronNegative electronPositive)
+    nernstPlanckElectrolyte (salt)
+);
+
+electricControls
+{
+    electronNegative
+    {
+        mode            galvanostatic;
+        patchName       negative;
+        ibar            constant -0.1;
+        maxPhiStep      0.2;
+    }
+
+    electronPositive
+    {
+        mode            galvanostatic;
+        patchName       positive;
+        ibar            constant 0.1;
+        maxPhiStep      0.2;
+    }
+}
+
+// ************************************************************************* //

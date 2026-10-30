@@ -1,0 +1,59 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          regionProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Ideal dilute electrolyte, with Einstein mobility D*F/(R*T).
+reactingIon     Li;
+dependentIon    PF6;
+cRef            10;                     // mol/m3, electrode potential reference
+
+ions
+{
+    Li
+    {
+        z               1;
+        D               1.5e-10;        // m2/s
+    }
+
+    PF6
+    {
+        z               -1;
+        D               2.5e-10;
+    }
+}
+
+zones
+{
+    negative
+    {
+        porosity        0.3;
+        bruggeman       1.5;
+    }
+
+    separator
+    {
+        porosity        0.5;
+        bruggeman       1.5;
+    }
+
+    positive
+    {
+        porosity        0.3;
+        bruggeman       1.5;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,13 @@
+# openFuelCell2
+# Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+# Derived from openFuelCell.
+# Based on OpenFOAM.
+# Copyright (C) 2026 Forschungszentrum Jülich GmbH
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# openFuelCell2: isothermal battery terminal voltage.
+set xlabel 'Time [s]'
+set ylabel 'Voltage [V]'
+set grid
+plot "< awk '/^Time =/ {t=$3} /^Battery:/ {print t,$3}' log.run" using 1:2 with lines title 'Cell voltage'
+pause -1

@@ -1,0 +1,43 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          regionProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+//              Intrinsic coefficients; porous correction is applied by each cellZone.
+D               2e-10;                  // m2/s
+kappa           1;                      // S/m
+transferenceNumber 0.4;
+zones
+{
+    negative
+    {
+        porosity        0.3;
+        bruggeman       1.5;
+    }
+
+    separator
+    {
+        porosity        0.5;
+        bruggeman       1.5;
+    }
+
+    positive
+    {
+        porosity        0.3;
+        bruggeman       1.5;
+    }
+}
+
+// ************************************************************************* //

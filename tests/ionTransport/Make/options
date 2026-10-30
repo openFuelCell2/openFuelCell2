@@ -1,0 +1,10 @@
+EXE_INC = \
+    -I../../src/libSrc/fuelCellSystems/lnInclude \
+    -I$(LIB_SRC)/finiteVolume/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude
+
+EXE_LIBS = \
+    -L$(FOAM_USER_LIBBIN) \
+    -lfuelCellSystem \
+    -lfiniteVolume \
+    -lmeshTools

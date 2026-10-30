@@ -1,0 +1,88 @@
+/*---------------------------------------------------------------------------*\
+    openFuelCell2
+    Multi-region, multiphysics simulation of fuel cells and electrolyzers.
+    Derived from openFuelCell.
+    Based on OpenFOAM.
+    Copyright (C) 2026 Forschungszentrum Jülich GmbH
+    SPDX-License-Identifier: GPL-3.0-or-later
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+    class           dictionary;
+    object          blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+convertToMeters 1;
+vertices
+(
+    (0 0 0)
+    (0 0.01 0)
+    (0 0.01 0.01)
+    (0 0 0.01)
+    (1e-05 0 0)
+    (1e-05 0.01 0)
+    (1e-05 0.01 0.01)
+    (1e-05 0 0.01)
+    (9e-05 0 0)
+    (9e-05 0.01 0)
+    (9e-05 0.01 0.01)
+    (9e-05 0 0.01)
+    (0.00011 0 0)
+    (0.00011 0.01 0)
+    (0.00011 0.01 0.01)
+    (0.00011 0 0.01)
+    (0.00019 0 0)
+    (0.00019 0.01 0)
+    (0.00019 0.01 0.01)
+    (0.00019 0 0.01)
+    (0.0002 0 0)
+    (0.0002 0.01 0)
+    (0.0002 0.01 0.01)
+    (0.0002 0 0.01)
+);
+
+blocks
+(
+    hex (0 4 5 1 3 7 6 2) negativeCollector (1 1 1) simpleGrading (1 1 1)
+    hex (4 8 9 5 7 11 10 6) negative (12 1 1) simpleGrading (1 1 1)
+    hex (8 12 13 9 11 15 14 10) separator (3 1 1) simpleGrading (1 1 1)
+    hex (12 16 17 13 15 19 18 14) positive (12 1 1) simpleGrading (1 1 1)
+    hex (16 20 21 17 19 23 22 18) positiveCollector (1 1 1) simpleGrading (1 1 1)
+);
+
+edges           ();
+
+boundary
+(
+
+    negative
+    {
+        type            patch;
+        faces
+        (
+            (0 3 2 1)
+        );
+    }
+
+    positive
+    {
+        type            patch;
+        faces
+        (
+            (20 21 22 23)
+        );
+    }
+);
+
+defaultPatch
+{
+    name            walls;
+    type            wall;
+}
+
+mergePatchPairs ();
+
+// ************************************************************************* //
