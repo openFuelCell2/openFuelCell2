@@ -53,8 +53,8 @@ int main(int argc, char* argv[])
 
     if (!LTS)
     {
-        #include "multiRegionCourantNo.H"
-        #include "setInitialMultiRegionDeltaT.H"
+#include "multiRegionCourantNo.H"
+#include "setInitialMultiRegionDeltaT.H"
     }
 
     // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -95,7 +95,10 @@ int main(int argc, char* argv[])
 
         fuelCell.mapToCell();
 
+        if (!fuelCell.isothermal())
+        {
 #include "EEqns.H"
+        }
 
         runTime.write();
 

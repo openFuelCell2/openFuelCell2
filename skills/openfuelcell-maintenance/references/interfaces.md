@@ -13,6 +13,8 @@ generated include trees.
 | Main fields and region orchestration | `src/libSrc/fuelCellSystems/fuelCellSystem/` |
 | Region selection, ordering and mappings | `src/libSrc/fuelCellSystems/regions/region/` |
 | Potential equation and current control | `src/libSrc/fuelCellSystems/regions/electric/` |
+| Electrolyte interface, binary salt and Nernst-Planck ions | `src/libSrc/fuelCellSystems/regions/electrolyte/` |
+| Battery coupling, intercalation and radial particles | `src/libSrc/fuelCellSystems/batteryModels/` |
 | Species and reaction assembly | `src/libSrc/fuelCellSystems/electroChemicalModel/` |
 | Kinetics and charge-source contribution wrapper | `src/libSrc/fuelCellSystems/activationOverpotentialModels/` |
 | Independent paired-face electrochemistry and dedicated gas boundaries | `src/libSrc/fuelCellSystems/surfaceElectroChemistry/` |
@@ -27,21 +29,22 @@ generated include trees.
 
 ## Solver call sequence
 
-`constant/regionProperties` declares fluid, solid and electric regions.
-`regionTypeList::reset()` orders them fluid -> solid -> electric. The current
+`constant/regionProperties` declares regional runtime types and sub-mesh names.
+`regionTypeList::reset()` retains fluid -> solid -> electric ordering, then
+appends other declared type keys. The current
 application reads the top-level `nCouplingIter` from the main
 `system/fvSolution` once at startup
 (default 3; minimum 1).
 
 ```text
-startup: fuelCell constructs regions and the optional surface model
+startup: fuelCell constructs regions and the optional surface or battery model
          fuelCell.mapToCell()
 time step
   advance time; update deltaT or local reciprocal time step
   fuelCell.mapFromCell()
   fuelCell.solve(nCouplingIter)
   fuelCell.mapToCell()
-  EEqns.H: solve main temperature
+  EEqns.H: solve main temperature unless the battery prescribes it
   write fields
 ```
 
@@ -60,6 +63,50 @@ species, charge and heat sources represent; document any new synchronization
 point explicitly.
 
 ## Configuration boundary
+
+### Isothermal battery
+
+Main `constant/cellProperties/battery` selects the concrete lithium-ion module;
+the dictionary is read by fuelCellSystem, not by a separate application.
+`fuelCellSystem` owns `lithiumIonBattery` after the regional meshes and destroys
+it first. Battery and surface mode are mutually exclusive. Battery mode uses
+its own coupling loop instead of the volume-mode electric-only corrections.
+`isothermal()` skips the shared main energy equation only for this branch.
+
+Declare two `electric` regions and one electrolyte transport region; its instance name
+can differ from the type. Configure the two galvanostatic terminals in main
+electricControls, with equal/opposite total currents. `electric::controlPatch()`
+and `currentControlled()` expose their existing control metadata. One ionic
+reference cell fixes the common gauge, including when rank zero has no local
+ionic cells. Native fixedValue and zeroGradient boundaries suffice.
+
+The module owns two porousElectrode objects; each owns particleDiffusion and
+reads U(theta), jRef [A/m2], ceRef/cMax [mol/m3], activeFraction, electron region,
+cellZone and particle settings. The abstract `regionTypes::electrolyte` owns
+phi, T, porosity/transport factor, oriented iPhi and paired J/jPrime/jSource.
+`binaryElectrolyte`, also selected by the `electrolyte` runtime key, owns ce
+and reads D/kappa/transferenceNumber. `nernstPlanckElectrolyte` owns c.<ion>
+and nPhi.<ion>; its dictionary reads ions/<name>/{z,D}, reactingIon,
+dependentIon and cRef. Both use the same porous zone interface. `ce()` returns
+the binary salt or reacting Li+ concentration. All radial csN states are native volume
+fields on the electronic mesh, including inert collector cells.
+
+The complete input contract is in [LIB_DFN](../../../run/LIB_DFN/README.md).
+See [the battery tests](../../../tests/battery/README.md) for commands.
+
+Nernst-Planck potential phi is physical psi. `reactionPotential(celli)` adds
+R*T/F*log(c.Li/cRef), whereas the binary model returns its electrode-reference
+phi unchanged. The electrode source anchor continues to use the solved phi,
+so its Newton diagonal differentiates with respect to that unknown at fixed
+concentration. Do not add the activity term twice.
+
+Native conservative migration interpolation is shared by the species and
+potential equations. After concentration corrections, `correctFluxes()`
+refreshes actual oriented ion/charge fluxes; `chargeError(scale)` measures the
+local divergence residual. Battery convergence includes this residual and
+`transportError()` as well as terminal/nonlinear-reaction closure. Inputs and
+limits are in [LIB_NP](../../../run/LIB_NP/README.md); independent checks are in
+[ionTransport](../../../tests/ionTransport/README.md).
 
 ### Independent surface mode
 

@@ -290,3 +290,64 @@ The user previously deferred mixture-case testing pending model improvement.
 Do not restart those tests as an incidental documentation or mesh task; a new
 explicit request can change that scope. Do not infer readiness of an absent
 PEMFC_MIXTURE case or a model mentioned only in historical reports.
+
+## Isothermal lithium-ion battery
+
+`cellProperties/battery` activates a separate DFN coupling path. The initial
+module assumes a binary electroneutral ideal electrolyte, constant intrinsic
+transport/transference number, spherical single-material active particles and
+symmetric Butler-Volmer kinetics. It prescribes temperature; do not apply the
+fuel-cell gas Nernst or DGM models to the electrolyte.
+
+Positive jF denotes oxidation. With as=3*activeFraction/radius, electronic
+charge has source -as*jF, ionic charge +as*jF, and outward particle lithium flux
+jF/F. For constant transference number tPlus, the salt equation has source
+(1-tPlus)*as*jF/F. Porosity multiplies salt storage; effective D/kappa use the
+zone's porosity^bruggeman. Use a common face conductivity for the Laplacian and
+diffusion-potential flux at material interfaces. One global ionic gauge fixes
+the reference; collector currents must be equal/opposite in amperes.
+
+Every physical step repeats electronic charge, ionic charge, salt transport and
+radial diffusion corrections. Native oldTime storage retains the same previous
+physical state throughout these corrections; capacity must not be accumulated
+per correction. Radial diffusion uses spherical finite volumes and backward
+Euler. Native csN fields carry every shell state through decomposition,
+reconstruction and restart; derived surface concentration alone is insufficient.
+
+`batteryTolerance` controls interfacial-current changes normalized by jRef,
+concentration corrections, actual collector/reaction closure and local ionic
+charge residual normalized by integrated exchange current.
+`nCouplingIter` is a maximum; failure to satisfy either stops the time advance.
+The current controller's printed linearized target is not the convergence test.
+The initial model uses global Euler and a fixed physical time step; the existing
+flow-Courant controller does not assess battery transient accuracy.
+
+### Nernst-Planck electrolyte
+
+Select `nernstPlanckElectrolyte` for explicit stationary ideal dilute ion
+transport. Ni=-DiEff*grad(ci)-zi*DiEff*F/(R*T)*ci*grad(psi), with
+DiEff=porosity^bruggeman*Di. Solve N-1 transient concentrations and determine
+one charged counter-ion from sum(zi*ci)=0. The active Li+ source is J/F;
+other species have no reaction source in this battery model. Physical current
+is F*sum(zi*Ni), and its divergence equals J. No independent conductivity or
+transference number is read by this branch.
+
+The species migration interpolation supplies the face concentration in the
+potential conductivity too. Diffusive current uses each native species
+Laplacian flux, including face orientation and corrections. Use conservative
+Gauss convection; bounded forms that subtract div(migration)*c do not represent
+the same ion balance. The examples select Gauss upwind and verify its spatial
+convergence. Preserve oriented metadata on nPhi.* and iPhi when reconstructing.
+
+Kinetics uses psi+R*T/F*log(c.Li/cRef) in the electrode OCP reference. This
+chemical-potential transformation explains why the binary model's diffusion
+potential coefficient cannot simply be reused with physical psi. Boundary
+data must satisfy electroneutrality. Zero concentration gradient blocks an ion
+only when its normal migration flux also vanishes. The sealed example pairs
+zeroGradient concentration with zeroGradient psi; reservoir tests prescribe
+compatible concentration and potential values.
+
+Ideal dilute NP omits ion-ion interactions, activity corrections and resolved
+space-charge layers. It is not a calibrated replacement for concentrated
+battery electrolyte transport. LIB_NP uses 10 mol/m3 and 10 uA to demonstrate
+this branch, with a fixed coupling cap of 1000 for its weak ionic conductivity.

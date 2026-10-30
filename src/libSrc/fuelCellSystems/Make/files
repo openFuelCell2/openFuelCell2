@@ -128,6 +128,13 @@ solvers/driftFluxSystem/driftFluxSystems.C
 
 fuelCellSystem/fuelCellSystem.C
 
+regions/electrolyte/electrolyte.C
+regions/electrolyte/binaryElectrolyte/binaryElectrolyte.C
+regions/electrolyte/nernstPlanckElectrolyte/nernstPlanckElectrolyte.C
+batteryModels/particleDiffusion/particleDiffusion.C
+batteryModels/porousElectrode/porousElectrode.C
+batteryModels/lithiumIonBattery/lithiumIonBattery.C
+
 surfaceElectroChemistry/surfaceReactionModel/surfaceReactionModel.C
 surfaceElectroChemistry/surfaceReaction/surfaceReactionCurrent.C
 surfaceElectroChemistry/surfaceReaction/surfaceReactionTools.C

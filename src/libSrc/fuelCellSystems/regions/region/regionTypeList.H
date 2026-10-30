@@ -10,9 +10,8 @@ Class
     Foam::regionTypeList
 
 Description
-    Owns the fluid, solid and electric sub-meshes declared in
-    constant/regionProperties and dispatches their ordered correction, solve
-    and mapping operations.
+    Owns sub-meshes declared by runtime type in constant/regionProperties
+    and dispatches their ordered correction, solve and mapping operations.
 
 Usage
     Declare region names in the main constant/regionProperties.

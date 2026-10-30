@@ -14,6 +14,7 @@
 #include "patchToPatchInterpolation.H"
 #include "regionTypeList.H"
 #include "surfaceReactionModel.H"
+#include "lithiumIonBattery.H"
 
 // * * * * * * * * * * * * * * * Private functions * * * * * * * * * * * * * //
 
@@ -181,6 +182,16 @@ Foam::fuelCellSystem::fuelCellSystem(const fvMesh& mesh)
     Info<< nl << "Creating regions: " << endl;
     regions_.reset(new regionTypeList(mesh_));
     surfaceReaction_ = surfaceReactionModel::New(mesh_);
+    if (found("battery"))
+    {
+        if (surfaceReaction_.valid())
+        {
+            FatalIOErrorInFunction(*this)
+                << "Select either battery or surfaceElectroChemistry"
+                << exit(FatalIOError);
+        }
+        battery_.reset(new lithiumIonBattery(mesh_, subDict("battery")));
+    }
 }
 
 
@@ -221,6 +232,12 @@ void Foam::fuelCellSystem::solve()
 
 void Foam::fuelCellSystem::solve(const label nCouplingIter)
 {
+    if (battery_.valid())
+    {
+        battery_->solve(nCouplingIter);
+        return;
+    }
+
     if (surfaceReaction_.valid())
     {
         correct();

@@ -118,7 +118,7 @@ void Foam::regionTypeList::reset(const regionProperties& rp)
     wordList modelTypes = { "fluid", "solid", "electric" };
 
     //- Add other types in needed..
-    for (auto& typeI : regionNames)
+    for (const word& typeI : rp.sortedToc())
     {
         modelTypes.push_uniq(typeI);
     }

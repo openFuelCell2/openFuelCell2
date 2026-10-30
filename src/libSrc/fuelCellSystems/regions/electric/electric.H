@@ -146,6 +146,18 @@ public:
 
     // Member Functions
 
+        //- Return the collector patch selected by the main electric control.
+        const word& controlPatch() const
+        {
+            return patchName_;
+        }
+
+        //- Report whether this region has a prescribed collector current.
+        bool currentControlled() const
+        {
+            return control_ && galvanostatic_;
+        }
+
         //- Report whether pathway current diagnostics are requested.
         bool reactionResolvedCurrent() const
         {

@@ -13,7 +13,7 @@ Description
     Top-level main/sub-mesh coupling and thermal-field owner. Coordinates
     regional solves, maps material coefficients and reaction heat to the
     main mesh, and distributes the main temperature to sub-meshes.
-    Owns the optional surface-reaction model and its coupling sequence.
+    Owns optional surface-reaction or isothermal battery coupling.
 
 SourceFiles
     fuelCellSystem.C
@@ -36,6 +36,7 @@ namespace Foam
 
 class regionTypeList;
 class surfaceReactionModel;
+class lithiumIonBattery;
 
 /*---------------------------------------------------------------------------*\
                       Class fuelCellSystem Declaration
@@ -82,11 +83,14 @@ class fuelCellSystem
         //- Main-mesh volumetric face flux [m3/s].
         surfaceScalarField phi_;
 
-        //- Owned fluid, solid and electric sub-mesh models.
+        //- Owned sub-mesh models declared in regionProperties.
         autoPtr<regionTypeList> regions_;
 
         //- Optional surface model; destroyed before the sub-meshes it uses.
         autoPtr<surfaceReactionModel> surfaceReaction_;
+
+        //- Optional isothermal battery; destroyed before its sub-meshes.
+        autoPtr<lithiumIonBattery> battery_;
 
 public:
     // Constructors
@@ -107,7 +111,7 @@ public:
         //- Solve regions and finalize the optional surface boundary state.
         void solve();
 
-        //- Advance surface or volume electrochemistry and regional transport.
+        //- Advance surface, volume or battery electrochemistry and transport.
         void solve(const label nCouplingIter);
 
         //- Solve only the inexpensive electric-region equations
@@ -126,6 +130,13 @@ public:
         void mapFromCell();
 
     // Access
+
+        //- The initial battery model prescribes temperature instead of heat.
+        bool isothermal() const
+        {
+            return battery_.valid();
+        }
+
         //- Return the thermodynamic temperature field [K].
         const volScalarField& T() const
         {
