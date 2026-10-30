@@ -1731,3 +1731,285 @@ serial/MPI convergence equivalence, physical calibration, mesh independence or
 performance improvement. DGM correction-sum closure is a local mass-average
 flux identity, not a complete species balance including reaction sources and
 boundary fluxes. Mixture and phase-change model completeness was not tested.
+
+## Isothermal lithium-ion battery
+
+Date: 2026-10-28. This entry covers the new independent battery branch inside
+`openFuelCell`, its LIB_DFN tutorial and regression checks. The model uses
+illustrative parameters; it is not an experimentally calibrated cell.
+
+Environment: Apptainer `/private/OpenFOAM/of2606`, OpenFOAM-v2606,
+GCC 15.2.0, `linux64GccDPInt32Opt`. Targeted builds of libfuelCellSystem,
+openFuelCell and Test-batteryParticle passed. Unchanged project dependencies
+and mesh tools came from the preceding matching v2606 isolated build.
+New library/application builds and disposable cases are under:
+
+```
+.validation/battery-dfn-15o4zqhz/
+  src/
+  bin/openFuelCell
+  bin/Test-batteryParticle
+  lib/libfuelCellSystem.so
+  environment.txt
+  build-final-library.log
+  build-final-app.log
+  particle.log
+  verified-regression/summary.json
+  input-copy-regression/summary.json
+  battery-metrics.json
+  battery-curves.dat
+  battery-curves.svg
+  legacy-configuration/summary.json
+  legacy-inlets/summary.json
+  legacy-features/summary.json
+  legacy-pressure/summary.json
+  legacy-surface/summary.json
+  legacy-pem/summary.json
+```
+
+The executable/library directories above were placed first on PATH and
+LD_LIBRARY_PATH. Canonical run templates and existing simulation results were
+not used as mutable test cases. The final input-copy regression copies only
+configuration, local mesh tools and initial templates, excluding saved results.
+
+The tutorial has 29 main cells, 13 cells in each electronic sub-mesh and 27 in
+the electrolyte, with 12 radial shells per particle. Both collectors are
+controlled galvanostatically at equal/opposite 1 mA. Temperature is fixed at
+298.15 K. Global Euler uses deltaT 1 s. The coupling cap is 100 with
+batteryTolerance 1e-9; both normalized current change and actual charge closure
+must satisfy tolerance. Standard outputs are at steps 120 and 240.
+
+The native particle kernel passes extraction mass balance, sealed-particle
+relaxation and a spherical Neumann eigenmode check. Eigenmode weighted errors
+for 16 and 32 radial shells are 0.0356264 and 0.00894478 mol/m3, approximately
+second-order spatial convergence for this backward-Euler modal step.
+
+The full case runner passed:
+
+| Stage | End time [s] | Outward positive collector current [mA] | Final voltage [V] | Maximum corrections per step |
+| --- | --- | --- | --- | --- |
+| Discharge | 240 | +1 | 3.961655255255326 | 25 |
+| Rest, restarted from discharge | 480 | 0 | 3.996736966264279 | 25 |
+| Charge, restarted from rest | 720 | -1 | 4.046878853526702 | 26 |
+
+Initial uniform open-circuit voltage is 4.010000000000011 V, matching the two
+supplied U(theta) values. The maximum collector/reaction or paired-collector
+mismatch over these three stages is 5.34e-12 A. Within-stage relative total
+lithium drift is below 8.9e-12. Independent electrode Faraday checks passed.
+Electrolyte concentration ranges are 918.011--1081.053 mol/m3 after discharge,
+999.125--1000.719 after rest and 919.449--1081.794 after charge.
+
+Restart at 120 s and continuation to 240 s differs from uninterrupted discharge
+by 3.34e-14 V; every radial concentration field agrees within 1e-5 mol/m3.
+Two-rank discharge differs from serial by 2.71e-14 V at 240 s. Coupled
+partitioning validates main/sub-mesh cell/face addressing and exercises empty
+local electronic regions. Unequal prescribed total collector currents produce
+the expected charge-balance failure instead of accepting the ionic gauge as
+a compensating source. A final 24-step-per-stage run also passed all seven
+outcomes after tightening input-only copying in the test script.
+
+Existing configuration (24 outcomes), composition/inlet (14 outcomes), SOFC_X
+serial/MPI, Nernst pressure, solid-oxide surface and PEM surface/membrane suites
+passed with the new library/application. These are the suites' recorded short
+regression conditions, not additional long fuel-cell convergence studies.
+The source audit checks 515 C++ files with zero findings; path checks pass.
+All 20 style, 2 build-driver and 13 case header/Makefile tests passed.
+
+Scope: the battery evidence establishes the stated kernel checks, nonlinear
+integrated charge closure, lithium conservation, rest/charge response and
+restart/MPI equivalence for this example. It does not establish an independent
+full DFN comparison, time-step or macro-mesh independence, experimental
+calibration, non-isothermal operation, degradation or charge-cutoff sequencing.
+
+## Electroneutral Nernst-Planck ion transport
+
+Date: 2026-10-28. This entry covers stationary ideal dilute multi-ion transport,
+its coupling to the existing isothermal battery model, and the LIB_NP example.
+The prescribed binary electrolyte remains selectable with its original inputs.
+
+Environment: Apptainer `/private/OpenFOAM/of2606`, OpenFOAM-v2606,
+GCC 15.2.0, `linux64GccDPInt32Opt`. Targeted libfuelCellSystem/openFuelCell
+builds and Test-ionTransport passed. Matching unchanged dependencies and mesh
+tools were copied from the preceding isolated v2606 battery build. Selected
+application and library directories were placed first on PATH/LD_LIBRARY_PATH:
+
+```
+.validation/nernst-planck-u8fza7dq/
+  src/
+  bin/openFuelCell
+  bin/Test-ionTransport
+  lib/libfuelCellSystem.so
+  environment.txt
+  build-final-library.log
+  build-final-app.log
+  build-reference-test.log
+  analytic-reference/summary.json
+  np-full/summary.json
+  dfn-full/summary.json
+  np-final/summary.json
+  np-flux-io/summary.json
+  full-metrics.json
+  np-curves.svg
+  legacy-config/summary.json
+  legacy-inlets/summary.json
+  legacy-features/summary.json
+  legacy-pressure/summary.json
+```
+
+All mutable cases were disposable copies. Native c.* concentration fields are
+solved for N-1 species; the dependent charged species closes electroneutrality.
+Molar face fluxes nPhi.* and current iPhi use native oriented metadata. The
+potential conductivity and ion migration share the conservative Gauss scheme;
+charge diffusion uses the same native Laplacian flux as each concentration.
+Battery convergence also checks concentration updates and local charge residuals.
+Physical psi is converted to psi+R*T/F*log(c.Li/cRef) for electrode kinetics.
+
+Independent analytic/numerical checks passed:
+
+| Check | Result |
+| --- | --- |
+| Uniform concentrations and linear potential | Relative Einstein migration/current error 4.91e-13; individual cation/anion flux signs and magnitudes pass |
+| Liquid junction, 20/40/80 cells | Maximum physical-potential errors 3.986e-6 / 1.767e-6 / 8.283e-7 V |
+| Same junction in the electrode reference | Reaction-potential errors follow the same convergent values against the independent 2*Dminus/(Dplus+Dminus) expression |
+| Junction normalized spurious current | 0.005864 / 0.002967 / 0.001492, consistent with first-order Gauss upwind |
+| Closed equal-D binary diffusion mode | Maximum concentration error 1.880e-5 mol/m3 against the backward-Euler analytic mode; inventory drift 5.13e-15 |
+| Closed Li+/Na+/A- transport | Maximum individual inventory drift 6.29e-15; electroneutrality residual 1.12e-16 mol/m3 |
+
+LIB_NP uses 29 main cells, 27 electrolyte cells, 12 shells per particle,
+10 mol/m3 initial electrolyte, 298.15 K and equal/opposite 10 uA collectors.
+Global Euler has deltaT 1 s. The coupling cap is fixed at 1000 with
+batteryTolerance 1e-9; its weak ionic conductivity requires more corrections
+than the prescribed binary example. Temperature remains fixed.
+
+| Stage | Time window [s] | Final cell voltage [V] | Maximum corrections per step |
+| --- | --- | --- | --- |
+| Discharge | 0--240 | 4.006234235220609 | 517 |
+| Rest | 240--480 | 4.009602541160519 | 504 |
+| Reverse charging | 480--720 | 4.013435045938628 | 517 |
+
+Initial uniform open-circuit voltage is 4.009999999999965 V. Within-stage
+relative total lithium drift is below 6.1e-15. Nonreacting PF6 inventory drift
+at the stage endpoints is 5.29e-9, 1.20e-9 and 4.26e-9 relative to its initial
+5.8e-8 mol. Actual collector/reaction and cellwise ionic charge tests pass.
+After discharge, c.Li ranges from 9.62449 to 10.34790 mol/m3; after rest the
+range is 9.95266--10.02850 mol/m3.
+
+Restart at 120 s agrees with uninterrupted 240 s voltage within 4.0e-14 V;
+all particle radial fields pass the existing restart tolerance. Two-rank
+voltage differs by 7.7e-14 V at 240 s. Native reconstructPar -allRegions at
+240 s agrees with serial c.* within 6.96e-11 mol/m3, iPhi within 3.81e-16 A,
+and nPhi.* within 3.03e-21 mol/s. This explicitly tests signed surface flux
+reconstruction as well as concentration fields and cell co-location.
+
+The final-source 24-step-per-stage NP regression also passes open circuit,
+rest, reverse charging, native restart, incompatible-current rejection,
+individual counter-ion inventory and two-rank oriented-flux reconstruction.
+The prescribed binary LIB_DFN 240-step discharge/rest/charge/restart/MPI suite
+passes with the shared interface and tighter local charge checks; discharge
+voltage is 3.961655255213530 V and within-stage lithium drift stays below
+7.8e-13. Existing configuration, composition/inlet, SOFC_X serial/MPI and
+Nernst-pressure suites pass. These retain their short regression durations.
+
+Source audit: 519 C++ files, zero findings. Path checks, all 20 style tests,
+2 build-driver tests and 13 case header/Makefile tests pass.
+
+Scope: the NP evidence covers ideal dilute stationary electrolytes with
+conservative Gauss transport and compatible electroneutral boundary data.
+It does not establish concentrated-solution activity/transport, resolved Debye
+layers, bulk electrolyte advection, non-isothermal operation, electrode aging
+or experimental calibration. The standalone diffusion error is a spatial
+verification against an analytic time-discrete mode, not a battery time-step
+independence study.
+
+## Simple battery profiles and matched reference report
+
+Date: 2026-10-28. The new `tests/battery/run_simple.py` prepares disposable
+LIB_DFN, LIB_NP and dilute binary-reference cases. Each runs 240 s discharge,
+240 s rest and 240 s reverse charging, with global Euler deltaT 1 s and output
+every 120 steps. Canonical model/case settings are preserved. The reference
+copy matches NP concentration/current and derives ambipolar D, tPlus and
+initial conductivity from its ionic diffusivities; its conductivity stays
+constant while NP conductivity varies.
+
+The current 519 C++ files match the selected isolated compiled source after
+removing comments/whitespace. This task reused the matching OpenFOAM-v2606,
+GCC 15.2.0, linux64GccDPInt32Opt application/library under
+`.validation/nernst-planck-u8fza7dq/{bin,lib}`; it did not modify solver source.
+Full new case inputs, meshes, fields, logs, per-step CSV, process timings and
+binary/environment fingerprints are under
+`.validation/battery-simple-dfb42m83/results/`.
+
+All nine serial stages passed actual current, local charge, initial lithium
+inventory, positive concentration and prescribed-temperature checks. Across
+all three configurations the maximum actual charge mismatch is 5.15e-12 A
+and relative initial-lithium error is 1.06e-12. NP nonreacting counter-ion
+endpoint inventory error stays below 5.3e-9. Matched NP/binary-reference voltage
+differs by at most 4.91 uV over all 720 steps; endpoint concentration profiles
+differ by at most 0.001885 mol/m3.
+
+Measured solver wall times for 720 steps are 8.32 s (original DFN), 148.39 s
+(original NP) and 113.39 s (matched dilute binary reference). Matching conditions
+produces similar average coupling counts, 288.15 NP and 290.21 binary; NP wall
+time per step is approximately 31% higher in this single measurement. The
+original configurations have different concentrations, currents and transport
+parameters, so their raw timing/voltage difference is not a pure model comparison.
+Timings include solver process startup/log writing and exclude mesh preparation
+and postprocessing. No parallel scaling or function-level profiling is claimed.
+
+The [simple report](battery/reports/simple-2026-10-28/README.md) contains the
+conditions, results, SVG plots, compact CSV and reproduction commands.
+`plot_simple.gp` uses gnuplot without additional Python dependencies. This is
+a numerical cross-check with shared electrode/particle implementations, not
+independent-solver or experimental validation or a mesh/time-step study.
+
+Comparability clarification: the dilute reference matches initial transport
+coefficients but keeps constant conductivity, whereas NP uses kappa(c).
+Migration discretization, concentration linear solvers and concentration-change
+normalization also differ. Equal mesh/tolerance values do not establish equal
+solution error. The observed 31% wall-time difference is a configuration-specific
+measurement, not isolated NP formulation overhead. A strict benchmark requires
+equivalent constitutive laws and common accuracy targets with refinement and
+repeated timing. The simple report now states this limitation explicitly.
+
+## Battery case input formatting (2026-10-30)
+
+Reformatted all 113 maintained inputs in `run/LIB_DFN` and `run/LIB_NP`
+under `0.orig`, `constant` and `system`. Dictionaries use aligned entries,
+four-space indentation, expanded nested dictionaries and boundary conditions,
+readable lists, `FoamFile` metadata and standard section separators. Updated
+the NP README examples and the ion-test input writer to the same layout.
+
+Whitespace/comment-insensitive token comparisons against pre-edit snapshots
+found no changes in the 113 tutorial templates or the 97 input files produced
+by the six analytic-test preparation configurations. No physical parameters,
+dictionary keys, field classes or boundary types changed.
+
+Verification used OpenFOAM-v2606 at
+`/usr/lib/openfoam/openfoam2606`, GCC 15.2.0 and
+`linux64GccDPInt32Opt` inside `/private/OpenFOAM/of2606`.
+Native `foamDictionary -keywords` read every tutorial template successfully.
+The production `Test-ionTransport` and matching `libfuelCellSystem.so` came
+from `.validation/nernst-planck-u8fza7dq/{bin,lib}`. All six migration,
+junction-refinement, diffusion and multi-ion checks passed using the updated
+writer. Evidence is in `.validation/case-format-dYJfo70x/` (`environment.txt`,
+`token-check.json`, `ions.log`, and `ions/summary.json`). Repository case-header
+checks (five tests) and the path check (1839 files) also passed.
+
+This verifies input preservation, native reading and the analytic test writer;
+it does not add a new full-battery convergence or model-comparison result.
+
+## Battery result cleanup (2026-10-30)
+
+Removed 28 disposable DFN/NP/analytic result directories (approximately
+1.31 GB of file contents), including generated meshes, time fields and full
+case logs. Removed the battery test's local Make output and Python cache.
+Tutorial inputs, test sources, the compact simple-case report and CSV/SVG
+artifacts remain. Local summary JSON files were retained alongside each run
+under `retained-summaries`; simple-profile CSV/JSON and environment fingerprints
+remain in `.validation/battery-simple-dfb42m83/results/`.
+
+The detailed case paths in earlier entries describe the original runs and
+are no longer retained after cleanup. Reproduce those runs with the documented
+test commands. Isolated build artifacts and unrelated legacy-case results were
+preserved. The local deletion manifest is
+`.validation/battery-cleanup-2026-10-30.json`.

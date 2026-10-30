@@ -39,6 +39,8 @@ The current checkout includes the following solver and case-workflow changes:
 | Reactions | Named electrochemical pathways can share potential equations and run alongside native OpenFOAM chemical reactions. SOFC_CO_H2 demonstrates H2/CO pathways and water-gas-shift chemistry. |
 | Surface electrochemistry | Independent paired-face kinetics and scalar current/voltage control run inside the same `openFuelCell` executable, without potential equations. Configure `surfaceElectroChemistry` in main `constant/cellProperties`; SOFC_surface provides an example. |
 | Low-temperature surface reactions | PEMFC_surface couples cathode gas/liquid flow, membrane-water diffusion/drag, finite-rate sorption and hydration-dependent membrane resistance without potential equations. |
+| Isothermal battery | LIB_DFN adds binary-electrolyte concentration/potential transport, spherical active-material diffusion and paired intercalation reactions inside the existing executable. Its parameters are illustrative. |
+| Ion transport | LIB_NP uses ideal dilute multi-ion Nernst-Planck equations, electroneutrality and charge-conservative face fluxes. The electrode potential reference includes the reacting ion's activity. |
 | Configuration | Collector controls live in main `constant/regionProperties`; regional model settings live in `constant/<region>/regionProperties`. Electrochemical and ordinary chemical reaction dictionaries have separate names. |
 | Porous species transport | `dustyGas` uses coupled `general` transport by default; `wilke` explicitly selects its scalar approximation in the same `diffusivityModel` dictionary. |
 | Composition inputs | Missing native mass-fraction files can be initialized from `X.<species>` mole-fraction fields, including supported inlet boundary values. Existing mass-fraction files take precedence. |
@@ -163,6 +165,8 @@ See [run/README.md](run/README.md) and the individual case READMEs for details.
 | [SOFC](run/SOFC/README.md) | Solid oxide fuel cell |
 | [SOFC_surface](run/SOFC_surface/README.md) | Independent surface electrochemistry without electric sub-meshes |
 | [PEMFC_surface](run/PEMFC_surface/README.md) | Two-phase PEM surface reactions and independent membrane-water transport |
+| [LIB_DFN](run/LIB_DFN/README.md) | Isothermal lithium-ion battery with porous electrodes and radial particle diffusion |
+| [LIB_NP](run/LIB_NP/README.md) | Isothermal battery with explicit Nernst-Planck ion transport |
 | [SOFC_X](run/SOFC_X/README.md) | SOFC with X inputs, utilization-driven feeds and general DGM |
 | [SOEC](run/SOEC/README.md) | Solid oxide electrolyzer |
 | [SOFC_CO_H2](run/SOFC_CO_H2/README.md) | SOFC with H2/CO electrochemical pathways and native chemical reactions |
@@ -190,10 +194,28 @@ The electric potential equation uses a Newton-linearized reaction source
 with a positive `maxPhiStep` limit (default 0.2 V). `nCouplingIter` in
 the main `system/fvSolution` controls electrochemical coupling iterations
 (top-level entry, default 3, minimum 1; read once at startup);
-only electric regions are re-solved after the first iteration of each step.
-The openFuelCell tutorials configure 12 corrections and omit main temperature
+In volume fuel-cell mode, only electric regions are re-solved after the first
+iteration of each step. The fuel-cell/electrolyzer tutorials configure 12
+corrections and omit main temperature
 equation relaxation. Surface electrochemistry runs once per outer step without
 potential equations; the native CHT solver does not use `nCouplingIter`.
+
+The [LIB_DFN battery case](run/LIB_DFN/README.md) uses a separate isothermal
+branch selected by `battery` in main `constant/cellProperties`. Its maximum
+`nCouplingIter` is 100; `batteryTolerance` controls interfacial-current changes
+and actual terminal/reaction charge closure. Electrolyte concentration and
+particle states are corrected within the same physical Euler step. This branch
+skips the main temperature equation. See the [battery checks](tests/battery/README.md)
+for conservation, rest, charging, restart and MPI validation commands.
+
+The electrolyte runtime selections are `electrolyte`/`binaryElectrolyte` for
+prescribed binary salt transport and `nernstPlanckElectrolyte` for explicit
+ideal dilute ion transport. The latter reads `c.<ion>` fields and ion z/D data,
+derives conductivity, and writes oriented nPhi.<ion>/iPhi face fluxes. Its
+physical potential is converted to the electrode's lithium reference for
+kinetics. Both branches check concentration changes and local ionic charge
+residuals in addition to actual terminal/reaction closure. See
+[LIB_NP](run/LIB_NP/README.md) and [analytic ion checks](tests/ionTransport/README.md).
 
 **User note:** Increasing `nCouplingIter` in the main `system/fvSolution` can
 improve the stability of volume electrochemical coupling when potentials,

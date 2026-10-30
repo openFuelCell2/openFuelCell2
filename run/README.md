@@ -13,6 +13,8 @@
 | Two-phase PEM surface reactions and membrane water | [PEMFC_surface](PEMFC_surface/README.md) |
 | SOFC with mole-fraction inputs, utilization inlets and DGM | [SOFC_X](SOFC_X/README.md) |
 | Multi-pathway SOFC with native chemistry | [SOFC_CO_H2](SOFC_CO_H2/README.md) |
+| Isothermal lithium-ion battery | [LIB_DFN](LIB_DFN/README.md) |
+| Isothermal battery with Nernst-Planck ions | [LIB_NP](LIB_NP/README.md) |
 
 The instructions below describe the current case-local Makefiles and Python
 helpers. Paths are relative to the selected case unless stated otherwise.
@@ -210,14 +212,14 @@ Before solver launch, review these inputs for the chosen models:
 All tutorials run 240 steps from time zero and write fields every 120 steps
 using `writeControl timeStep` and `writeInterval 120`. The existing `deltaT`
 is retained: `endTime` is 0.24 for the electrochemical cases (`deltaT 0.001`)
-and 240 for both CHT cases (`deltaT 1`). For steady/LTS cases, these time
+and 240 for both CHT and battery cases (`deltaT 1`). For steady/LTS cases, these time
 labels are iteration coordinates.
 
-All non-CHT tutorials use PBiCGStab for the main temperature equation in
+Non-CHT fuel-cell/electrolyzer tutorials use PBiCGStab for the main temperature equation in
 `system/fvSolution`, with tolerance 1e-10, relative tolerance 0 and a maximum
 of 200 linear iterations. PEMFC_surface uses DILU preconditioning; the other
 cases use a GAMG preconditioner with DILU smoothing.
-All tutorials omit temperature equation relaxation. The openFuelCell cases set
+All tutorials omit temperature equation relaxation. The fuel-cell/electrolyzer cases set
 `nCouplingIter 12`; volume electrochemistry re-solves the electric regions after
 the first flow/species correction. Surface models still run once per outer
 step without potential equations. The native CHT solver does not use this key.
@@ -226,6 +228,22 @@ The GAMG preconditioner tolerance is 1e-12 with relative tolerance 0.
 These settings apply to the main T equation only;
 sub-mesh equations retain their case-specific controls. CHT tutorials retain
 their separate thermal solver settings.
+
+LIB_DFN uses a prescribed temperature and skips the main thermal solve. It
+retains the shared main T/k inputs. Its `battery` subdictionary in
+`constant/cellProperties` configures the two electrodes and particle diffusion;
+the electrolyte's `regionProperties` configures salt transport. Initial fields
+include every radial `csN` field as well as ce and both potentials. Global Euler
+time stepping, `adjustTimeStep no`, `nCouplingIter 100` and
+`batteryTolerance 1e-9` are supplied. See the
+[battery case guide](LIB_DFN/README.md) for units, current signs and restart.
+
+LIB_NP selects `nernstPlanckElectrolyte` for the salt sub-mesh. Supply native
+`c.<ion>` inputs, ion valences/diffusivities, a dependent counter-ion and the
+conservative `div(ionMigration,c)` scheme. Conductivity follows the ion data;
+no independent kappa or transference number is supplied. The dilute example
+uses `nCouplingIter 1000` as a fixed cap. Its complete inputs, potential
+reference and boundary/flux conventions are in [LIB_NP](LIB_NP/README.md).
 
 The thermal equation uses native SuSp to keep stabilising heat-source
 derivatives implicit, anchored at the source-evaluation temperature. Read the

@@ -15,6 +15,9 @@ checkout.
 | Source style | `style/check_sources.py`, `style/test_style.py` | Header metadata, layout audit and formatter regressions |
 | DGM kernel | `dustyGas/test_kernel.C` | OpenFOAM transport identities and binary/ternary limits |
 | Electric current | `electricCurrent/run_current.py` | Analytic series-conductor current and Joule heating across a conductivity jump |
+| Isothermal battery | `battery/check_particle.C`, `battery/run_battery.py` | Spherical diffusion eigenmode, charge/lithium conservation, rest, charging, restart and MPI |
+| Simple battery profiles | `battery/run_simple.py`, `battery/plot_simple.gp` | Discharge/rest/charge profiles, matched dilute reference, process timing and [report](battery/reports/simple-2026-10-28/README.md) |
+| Ion transport | `ionTransport/check_ions.C`, `ionTransport/run_ions.py` | Einstein migration, junction refinement, diffusion and individual multi-ion conservation |
 | Thermodynamic coupling | `thermoCoupling/run_thermo.py` | Updated-mixture kinetics and manufactured production thermal-source steps |
 | Surface electrochemistry | `surfaceReaction/run_surface.py`, `surfaceReaction/test_current.C` | Signed face-current closure, native Faraday boundary fluxes, heat mapping and serial/MPI startup |
 | PEM surface/membrane water | `surfaceReaction/run_pem.py` | Two-phase boundary fluxes, membrane-water conservation, hydration feedback, sealed membrane, restart and MPI current columns |
