@@ -219,7 +219,13 @@ Non-CHT fuel-cell/electrolyzer tutorials use PBiCGStab for the main temperature 
 `system/fvSolution`, with tolerance 1e-10, relative tolerance 0 and a maximum
 of 200 linear iterations. PEMFC_surface uses DILU preconditioning; the other
 cases use a GAMG preconditioner with DILU smoothing.
-All tutorials omit temperature equation relaxation. The fuel-cell/electrolyzer cases set
+PEMFC, PEMEC, HTPEMEC, hydrogenPump, SOFC, SOFC_CO_H2, SOFC_X and
+SOFC_surface set main-mesh `T` relaxation 1. It enforces diagonal dominance
+without under-relaxing and keeps the steady solution. Without it, GAMG fails
+on the steady `limitedLinear` matrix (PEMEC and hydrogenPump stop), and the
+SOFC thermal iteration oscillates because `dQdotdT` keeps only the entropy
+term. Factors below 1 nearly freeze the global thermal mode.
+The fuel-cell/electrolyzer cases set
 `nCouplingIter 12`; volume electrochemistry re-solves the electric regions after
 the first flow/species correction. Surface models still run once per outer
 step without potential equations. The native CHT solver does not use this key.
@@ -268,8 +274,8 @@ reads this setting once at startup, so restart after changing it. Additional
 corrections re-solve only electric regions after the first flow/species solve,
 increasing the computational cost per outer step.
 
-This can improve electric/heat-source coupling while temperature relaxation
-remains disabled. Check inlet reactant supply and temperature linear-solver
+This can improve electric/heat-source coupling without temperature
+under-relaxation. Check inlet reactant supply and temperature linear-solver
 convergence separately; more electric corrections do not resolve those issues.
 Agreement of the printed galvanostatic `ibar` with its target alone does not
 establish nonlinear convergence. This setting does not iterate the independent

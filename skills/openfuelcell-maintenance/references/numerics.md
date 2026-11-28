@@ -261,10 +261,10 @@ Do not advertise it as a full thermal Newton method. Check total heat budget,
 temperature extrema and drift, thermal boundary fluxes and time-step
 sensitivity in addition to electric convergence.
 
-All tutorials omit temperature equation relaxation. Native
-fvMatrix::relax(1) still modifies diagonal dominance; omission skips that
-operation. Near-unit equation relaxation can strongly damp global thermal
-modes on thin conducting cells. SteadyState removes the solid heat-capacity
+PEMFC, PEMEC, HTPEMEC, hydrogenPump and the SOFC tutorials set temperature
+relaxation 1, which enforces diagonal dominance without under-relaxing.
+Relaxation below 1 nearly freezes smooth global thermal modes on thin
+conducting cells. SteadyState removes the solid heat-capacity
 term, so that damping is numerical storage. SOFC, SOEC and SOFC_CO_H2 use
 electrode overpotential relaxation 0.9. The openFuelCell tutorials
 configure twelve electric corrections; surface mode still runs once per outer

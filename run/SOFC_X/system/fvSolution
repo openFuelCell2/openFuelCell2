@@ -44,4 +44,13 @@ solvers
     }
 }
 
+relaxationFactors
+{
+    equations
+    {
+        // Diagonal dominance without under-relaxation; see run/README.md
+        T               1;
+    }
+}
+
 // ************************************************************************* //

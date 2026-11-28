@@ -2013,3 +2013,37 @@ are no longer retained after cleanup. Reproduce those runs with the documented
 test commands. Isolated build artifacts and unrelated legacy-case results were
 preserved. The local deletion manifest is
 `.validation/battery-cleanup-2026-10-30.json`.
+
+## Main-mesh temperature relaxation (2026-11-28)
+
+OpenFOAM-v2606, `linux64GccDPInt32Opt`, GCC 15.2.0, image
+`/private/OpenFOAM/of2606`; isolated build of b881f45e in
+`.validation/of2606-20261128/`.
+
+Without `T` relaxation, the steady `limitedLinear` matrix is not diagonally
+dominant and GAMG fails: PEMFC and HTPEMEC hit 200 iterations at step 1, PEMEC
+and hydrogenPump diverge and stop, and five Nernst SOFC copies fail. DILU and
+other GAMG coarse-level settings did not help.
+
+Unrelaxed SOFC also oscillates with period 2 (mean 1211/1357 K). A restart
+from the relaxed state near 1219 K is a fixed point, but the unrelaxed
+iteration amplifies its error about 3.5 times per step with alternating sign:
+`dQdotdT` omits the temperature dependence of current and overpotential.
+Factors 0.7 and 0.5 left SOFC and SOEC within 0.1 K of 973 K for 240 steps.
+
+Relaxation 1 is set in PEMFC, PEMEC, HTPEMEC, hydrogenPump, SOFC, SOFC_CO_H2,
+SOFC_X and SOFC_surface. Shipped runs (240 steps, `nCouplingIter 12`) have no
+unconverged `T` solve:
+
+| Tutorial | Result |
+| --- | --- |
+| PEMFC / PEMEC | T 353.1--360.4 K / 313.1--314.4 K |
+| HTPEMEC / hydrogenPump | T 443.1--446.3 K / 343.1--348.0 K |
+| SOFC | mean 1219.54 K, monotonic, residual 6.9e-5 |
+| SOFC_CO_H2 | mean 1081.0 K, monotonic, residual 3.1e-5 |
+| SOFC_X | mean 1125.5 K, monotonic, residual 4.7e-5 |
+| SOFC_surface | mean 1207.5 K, monotonic, residual 9.7e-5 |
+
+The regression suite passed 14 of 14 with no unconverged `T` solve. SOFC-type
+temperatures still change slowly at step 240; this is not steady convergence.
+SOEC still oscillates with relaxation 1.
