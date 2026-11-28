@@ -219,12 +219,17 @@ Non-CHT fuel-cell/electrolyzer tutorials use PBiCGStab for the main temperature 
 `system/fvSolution`, with tolerance 1e-10, relative tolerance 0 and a maximum
 of 200 linear iterations. PEMFC_surface uses DILU preconditioning; the other
 cases use a GAMG preconditioner with DILU smoothing.
-PEMFC, PEMEC, HTPEMEC, hydrogenPump, SOFC, SOFC_CO_H2, SOFC_X and
+PEMFC, PEMEC, HTPEMEC, hydrogenPump, SOEC, SOFC, SOFC_CO_H2, SOFC_X and
 SOFC_surface set main-mesh `T` relaxation 1. It enforces diagonal dominance
 without under-relaxing and keeps the steady solution. Without it, GAMG fails
 on the steady `limitedLinear` matrix (PEMEC and hydrogenPump stop), and the
 SOFC thermal iteration oscillates because `dQdotdT` keeps only the entropy
 term. Factors below 1 nearly freeze the global thermal mode.
+SOEC also oscillates with relaxation 1 and additionally sets the top-level
+`thermalSecant true` (default `false`). It adds the stabilizing part of a
+per-cell secant estimate of the heat-source derivative, anchored at the
+current temperature, and holds it where `T` changed by no more than
+`thermalSecantMinDeltaT` (default 0.1 K).
 The fuel-cell/electrolyzer cases set
 `nCouplingIter 12`; volume electrochemistry re-solves the electric regions after
 the first flow/species correction. Surface models still run once per outer

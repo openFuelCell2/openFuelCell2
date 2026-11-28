@@ -37,6 +37,13 @@ surfaceScalarField& rhoCpPhiCell = fuelCell.rhoCpPhi();
 fvScalarMatrix& QdotCell = fuelCell.Qdot();
 volScalarField& dQdotdTCell = fuelCell.dQdotdT();
 
+// thermalSecant state: previous T [K], explicit heat source [W/m3] and
+// derivative estimate [W/(m3 K)].
+scalarField TSecant(mesh.nCells(), Zero);
+scalarField qSecant(mesh.nCells(), Zero);
+scalarField cSecant(mesh.nCells(), Zero);
+bool secantPrimed = false;
+
 // Enable local time stepping if any participating sub-mesh requests it.
 bool LTS = false;
 

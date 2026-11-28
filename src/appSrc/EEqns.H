@@ -30,12 +30,72 @@ Usage
         + fvm::SuSp(-dQdotdTCell, TCell) + dQdotdTCell*TCell
     );
 
+    // Optional secant estimate of the heat-source derivative [W/(m3 K)].
+    // Only its stabilizing part is added, anchored at the current T, so a
+    // converged solution is unchanged. It is held where T changed by no more
+    // than thermalSecantMinDeltaT [K].
+    if (mesh.solutionDict().getOrDefault<Switch>("thermalSecant", false))
+    {
+        const scalar minDeltaT = mesh.solutionDict().getOrDefault<scalar>
+        (
+            "thermalSecantMinDeltaT",
+            0.1
+        );
+
+        if (minDeltaT <= 0)
+        {
+            FatalIOErrorInFunction(mesh.solutionDict())
+                << "thermalSecantMinDeltaT must be positive"
+                << exit(FatalIOError);
+        }
+
+        // Explicit heat source of this thermal solve [W/m3]
+        const scalarField q(-QdotCell.source()/mesh.V().field());
+
+        if (secantPrimed)
+        {
+            forAll(q, celli)
+            {
+                const scalar dT = TCell[celli] - TSecant[celli];
+
+                if (mag(dT) > minDeltaT)
+                {
+                    cSecant[celli] =
+                        max(-(q[celli] - qSecant[celli])/dT, scalar(0));
+                }
+            }
+        }
+
+        TSecant = TCell.primitiveField();
+        qSecant = q;
+        secantPrimed = true;
+
+        // Coefficient beyond the implicit part of dQdotdT [W/(m3 K)]
+        volScalarField::Internal secantCoeff
+        (
+            IOobject("thermalSecantCoeff", runTime.timeName(), mesh),
+            mesh,
+            dimensionedScalar(dQdotdTCell.dimensions(), Zero)
+        );
+
+        secantCoeff.field() = max
+        (
+            cSecant - max(-dQdotdTCell.primitiveField(), scalar(0)),
+            scalar(0)
+        );
+
+        Info<< "Thermal secant: max coefficient = "
+            << gMax(secantCoeff.field()) << endl;
+
+        E1Eqn += fvm::Sp(secantCoeff, TCell) - secantCoeff*TCell();
+    }
+
     E1Eqn.relax();
 
     E1Eqn.solve();
 
     Info<< "T"
-        << ": min = " << Foam::min(TCell.primitiveField())
-        << ", mean = " << Foam::average(TCell.primitiveField())
-        << ", max = " << Foam::max(TCell.primitiveField()) << endl;
+        << ": min = " << gMin(TCell.primitiveField())
+        << ", mean = " << gAverage(TCell.primitiveField())
+        << ", max = " << gMax(TCell.primitiveField()) << endl;
 }

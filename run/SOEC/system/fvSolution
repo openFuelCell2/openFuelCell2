@@ -18,6 +18,9 @@ FoamFile
 
 nCouplingIter   12;
 
+// Secant heat-source stabilization; see run/README.md
+thermalSecant   true;
+
 solvers
 {
     T
@@ -41,6 +44,15 @@ solvers
         relTol          0;
 
         maxIter         200;
+    }
+}
+
+relaxationFactors
+{
+    equations
+    {
+        // Diagonal dominance without under-relaxation; see run/README.md
+        T               1;
     }
 }
 

@@ -196,6 +196,7 @@ names, phase-allocation closure, liquid thermodynamics and scope.
 | `constant/<fluid>/combustionProperties` | Optional native OpenFOAM chemical combustion model |
 | `constant/<fluid>/diffusivityModel` | Zone transport selection; `type dustyGas` defaults to `general`; explicit `dustyGasCoeffs/formulation wilke` selects the scalar approximation |
 | `system/fvSolution` / `nCouplingIter` | Top-level electric coupling iterations per time step; default 3, minimum 1, read once at startup |
+| `system/fvSolution` / `thermalSecant`, `thermalSecantMinDeltaT` | Optional secant stabilization of the main-mesh heat source; default `false` and 0.1 K (positive), read every thermal solve |
 | `system/decomposeParDict` | Authoritative main method and processor count |
 | `system/<region>/decomposeParDict` | Generated manual sub-mesh partition configuration |
 | `0.orig/` | Initial-field templates, not current solver output |

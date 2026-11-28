@@ -257,12 +257,15 @@ oldTime. Each repeated correction re-anchors at its new source-evaluation state.
 
 The electrochemical heat derivative is not a complete coupled Newton
 derivative: current/overpotential dependencies are not all differentiated.
-Do not advertise it as a full thermal Newton method. Check total heat budget,
+Do not advertise it as a full thermal Newton method. Optional `thermalSecant`
+adds the stabilizing part of `-(q_k - q_{k-1})/(T_k - T_{k-1})` for the explicit
+source `q`, anchored at `T_k`; fixed points are unchanged. Check total heat budget,
 temperature extrema and drift, thermal boundary fluxes and time-step
 sensitivity in addition to electric convergence.
 
-PEMFC, PEMEC, HTPEMEC, hydrogenPump and the SOFC tutorials set temperature
-relaxation 1, which enforces diagonal dominance without under-relaxing.
+PEMFC, PEMEC, HTPEMEC, hydrogenPump and the SOFC/SOEC tutorials set temperature
+relaxation 1, which enforces diagonal dominance without under-relaxing; SOEC
+also sets `thermalSecant`.
 Relaxation below 1 nearly freezes smooth global thermal modes on thin
 conducting cells. SteadyState removes the solid heat-capacity
 term, so that damping is numerical storage. SOFC, SOEC and SOFC_CO_H2 use

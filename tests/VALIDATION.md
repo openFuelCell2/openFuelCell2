@@ -2047,3 +2047,25 @@ unconverged `T` solve:
 The regression suite passed 14 of 14 with no unconverged `T` solve. SOFC-type
 temperatures still change slowly at step 240; this is not steady convergence.
 SOEC still oscillates with relaxation 1.
+
+## SOEC secant heat-source term (2026-11-28)
+
+Same environment; solver rebuilt from this checkout. `thermalSecant` adds
+`max(-(q_k - q_{k-1})/(T_k - T_{k-1}), 0)` beyond the implicit `dQdotdT`
+part, anchored at `T_k`. Printed `T` statistics are now reduced across ranks.
+
+Shipped SOEC settings (240 steps, `nCouplingIter 12`):
+
+| Variant | Mean T [K] | Final `T` residual |
+| --- | --- | --- |
+| No relaxation | 651--1040, oscillating | 4.2e-2 |
+| Secant only | 658--794, erratic | 1.3e-1 |
+| Secant + relaxation 1 | 840.0546 from step ~150 | 2.3e-10 |
+
+Pseudo-time damping `rhoCp/dtau` was rejected: dtau 10 s was too slow and
+dtau 30 s or more oscillated. A fresh SOEC run gave 1.119557 V with both
+catalyst-layer currents at 0.64 A. A 4-rank run matched serial within 2e-4 K.
+The secant left SOFC (1219.52 K) unchanged. HTPEMFC needs no change: its
+largest max-T step change falls from 0.58 K (steps 1--20) to 0.0013 K after
+step 80, with residual 8.3e-7. The regression suite passed 14 of 14 with no
+unconverged `T` solve. This is numerical convergence, not physical validation.
